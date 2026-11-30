@@ -68,16 +68,18 @@ export const CURRENCY_SYMBOL = '₪';
  * server `MAIN_PRODUCT_INTRO_PRICES`. All packages start at ~1 minute; longer lengths add a surcharge.
  */
 export const MAIN_PRODUCT_INTRO_PRICES = {
-  song_only: 200,
-  video_existing_song: 750,
-  video_new_song: 900,
+  song_only: 290,
+  /** Video to an existing song — priced between song-only and the full experience. */
+  video_existing_song: 1190,
+  /** Full experience base at ~1 minute; longer lengths add ₪200 per half-minute. */
+  video_new_song: 1390,
 } as const;
 
-/** Original list prices shown with strikethrough in marketing UI. */
+/** Kept equal to intro prices — strikethrough / “launch price” UI is retired. */
 export const MAIN_PRODUCT_ORIGINAL_PRICES = {
-  song_only: 360,
-  video_existing_song: 1160,
-  video_new_song: 1410,
+  song_only: 290,
+  video_existing_song: 1190,
+  video_new_song: 1390,
 } as const;
 
 /** @deprecated Use MAIN_PRODUCT_INTRO_PRICES.song_only */
@@ -126,6 +128,9 @@ export const PRODUCT_INCLUDES_VIDEO: Record<MainProductId, boolean> = {
   video_new_song: true,
 };
 
+/** Stored Hebrew id for the "surprise us" style choice (no preview audio). */
+export const SURPRISE_SONG_STYLE = 'תפתיעו אותנו';
+
 export const SONG_STYLE_OPTIONS: readonly string[] = [
   'פופ',
   'רוק',
@@ -137,6 +142,7 @@ export const SONG_STYLE_OPTIONS: readonly string[] = [
   'בלוז',
   'אינדי',
   'אחר',
+  SURPRISE_SONG_STYLE,
 ];
 
 /**
@@ -156,6 +162,7 @@ export const SONG_STYLE_LABELS_EN: Readonly<Record<string, string>> = {
   'בלוז': 'Blues',
   'אינדי': 'Indie',
   'אחר': 'Other',
+  [SURPRISE_SONG_STYLE]: 'Surprise us',
 };
 
 /** Display name of a song style (stored Hebrew value) for `locale`. */
@@ -172,7 +179,12 @@ export const VOCALIST_OPTIONS: readonly { id: VocalistId; labelHe: string; label
   { id: 'male', labelHe: 'זמר', labelEn: 'Male singer' },
   { id: 'female', labelHe: 'זמרת', labelEn: 'Female singer' },
   { id: 'both', labelHe: 'שילוב של שניהם', labelEn: 'Both combined' },
+  { id: 'surprise', labelHe: 'תפתיעו אותנו', labelEn: 'Surprise us' },
 ];
+
+export function isVocalistId(value: string | null | undefined): value is VocalistId {
+  return value === 'male' || value === 'female' || value === 'both' || value === 'surprise';
+}
 
 export const VIDEO_SOURCE_OPTIONS: readonly PriceableOptionLike<VideoSourceId>[] = [
   {
@@ -191,9 +203,9 @@ export const DEFAULT_VIDEO_SOURCE: VideoSourceId = 'customer_photos';
 export const DEFAULT_VIDEO_FORMAT: VideoFormatId = 'landscape';
 
 /** Extra half-minute for existing-song videos and as the shared video length step. */
-export const LENGTH_HALF_STEP_PRICE = 150;
-/** Extra half-minute on the full experience. */
-export const FULL_EXPERIENCE_LENGTH_HALF_STEP_PRICE = 150;
+export const LENGTH_HALF_STEP_PRICE = 200;
+/** Extra half-minute on the full experience (₪1390 at ~1 minute + ₪200 per half-minute). */
+export const FULL_EXPERIENCE_LENGTH_HALF_STEP_PRICE = 200;
 /** Extra half-minute on song-only projects. */
 export const SONG_ONLY_LENGTH_HALF_STEP_PRICE = 50;
 /**

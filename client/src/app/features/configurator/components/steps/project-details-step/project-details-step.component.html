@@ -4,8 +4,8 @@
       @case ('weddingIntro') {
         <app-wizard-screen
           [kicker]="i18n.t('details.wedding.kicker')"
-          [heading]="i18n.t('details.wedding.intro.heading')"
-          [description]="i18n.t('details.wedding.intro.description')"
+          [heading]="weddingMsg('details.wedding.intro.heading')"
+          [description]="weddingMsg('details.wedding.intro.description')"
           [showActions]="false"
           [index]="screenIndex()"
           [total]="screenTotal()"
@@ -15,7 +15,7 @@
         <app-wizard-screen
           [kicker]="i18n.t('details.wedding.kicker')"
           [heading]="i18n.t('details.wedding.coupleNames.heading')"
-          [description]="i18n.t('details.wedding.coupleNames.description')"
+          [description]="weddingMsg('details.wedding.coupleNames.description')"
           [showActions]="false"
           [index]="screenIndex()"
           [total]="screenTotal()"
@@ -39,20 +39,20 @@
       @case ('whoPrepares') {
         <app-wizard-screen
           [kicker]="i18n.t('details.wedding.kicker')"
-          [heading]="i18n.t('details.wedding.whoPrepares.heading')"
+          [heading]="weddingMsg('details.wedding.whoPrepares.heading')"
           [description]="i18n.t('details.wedding.whoPrepares.description')"
           [showActions]="false"
           [index]="screenIndex()"
           [total]="screenTotal()"
         >
-          <div class="choice-row project-details-step__choices" role="radiogroup" [attr.aria-label]="i18n.t('details.wedding.whoPrepares.heading')">
+          <div class="choice-row project-details-step__choices" role="radiogroup" [attr.aria-label]="weddingMsg('details.wedding.whoPrepares.heading')">
             @for (option of preparerOptions; track option.id) {
               <button
                 type="button"
                 class="choice-chip"
                 role="radio"
-                [attr.aria-checked]="store.weddingForm.controls.whoPrepares.value === option.id"
-                [class.choice-chip--on]="store.weddingForm.controls.whoPrepares.value === option.id"
+                [attr.aria-checked]="store.weddingPreparer() === option.id"
+                [class.choice-chip--on]="store.weddingPreparer() === option.id"
                 (click)="selectPreparer(option.id)"
               >
                 {{ i18n.t(option.labelKey) }}
@@ -61,7 +61,7 @@
           </div>
           @if (needsPreparerRelation()) {
             <label class="project-details-step__extra-field">
-              <span>{{ i18n.t('details.wedding.preparerRelation.label') }}</span>
+              <span>{{ weddingMsg('details.wedding.preparerRelation.label') }}</span>
               <input
                 class="field__control wizard-input"
                 formControlName="preparerRelation"
@@ -171,40 +171,6 @@
           </div>
         </app-wizard-screen>
       }
-      @case ('vibe') {
-        <app-wizard-screen
-          [kicker]="i18n.t('details.wedding.kicker')"
-          [heading]="weddingMsg('details.wedding.vibe.heading')"
-          [description]="weddingMsg('details.wedding.vibe.description')"
-          [showActions]="false"
-          [index]="screenIndex()"
-          [total]="screenTotal()"
-        >
-          <div class="choice-row project-details-step__choices" role="radiogroup" [attr.aria-label]="weddingMsg('details.wedding.vibe.heading')">
-            @for (option of vibeOptions; track option.id) {
-              <button
-                type="button"
-                class="choice-chip"
-                role="radio"
-                [attr.aria-checked]="store.weddingForm.controls.vibe.value === option.id"
-                [class.choice-chip--on]="store.weddingForm.controls.vibe.value === option.id"
-                (click)="selectVibe(option.id)"
-              >
-                {{ i18n.t(option.labelKey) }}
-              </button>
-            }
-          </div>
-          @if (showCustomVibe()) {
-            <input
-              class="field__control wizard-input"
-              formControlName="customVibe"
-              [placeholder]="i18n.t('details.wedding.vibe.customPlaceholder')"
-              [maxlength]="limits.customVibe"
-              [attr.aria-label]="i18n.t('details.wedding.vibe.customPlaceholder')"
-            />
-          }
-        </app-wizard-screen>
-      }
       @case ('mustInclude') {
         <app-wizard-screen
           [kicker]="i18n.t('details.wedding.kicker')"
@@ -214,13 +180,12 @@
           [index]="screenIndex()"
           [total]="screenTotal()"
         >
-          <div class="choice-row project-details-step__choices" role="radiogroup" [attr.aria-label]="weddingMsg('details.wedding.mustInclude.heading')">
+          <div class="choice-row project-details-step__choices" role="group" [attr.aria-label]="weddingMsg('details.wedding.mustInclude.heading')">
             @for (option of mustIncludeOptions; track option.id) {
               <button
                 type="button"
                 class="choice-chip"
-                role="radio"
-                [attr.aria-checked]="store.weddingForm.controls.mustInclude.value === option.id"
+                [attr.aria-pressed]="store.weddingForm.controls.mustInclude.value === option.id"
                 [class.choice-chip--on]="store.weddingForm.controls.mustInclude.value === option.id"
                 (click)="selectMustInclude(option.id)"
               >
@@ -230,12 +195,12 @@
           </div>
           @if (showProposalStory()) {
             <label class="project-details-step__extra-field">
-              <span>{{ i18n.t('details.wedding.proposal.heading') }}</span>
+              <span>{{ weddingMsg('details.wedding.proposal.heading') }}</span>
               <textarea
                 class="field__control wizard-input project-details-step__story"
                 formControlName="proposalStory"
                 rows="4"
-                [placeholder]="i18n.t('details.wedding.proposal.placeholder')"
+                [placeholder]="weddingMsg('details.wedding.proposal.placeholder')"
                 [maxlength]="limits.proposalStory"
                 (wheel)="onStoryWheel($event)"
               ></textarea>
@@ -243,12 +208,12 @@
           }
           @if (showMemorableMoment()) {
             <label class="project-details-step__extra-field">
-              <span>{{ i18n.t('details.wedding.memorable.heading') }}</span>
+              <span>{{ weddingMsg('details.wedding.memorable.heading') }}</span>
               <textarea
                 class="field__control wizard-input project-details-step__story"
                 formControlName="memorableMoment"
                 rows="4"
-                [placeholder]="i18n.t('details.wedding.memorable.placeholder')"
+                [placeholder]="weddingMsg('details.wedding.memorable.placeholder')"
                 [maxlength]="limits.memorableMoment"
                 (wheel)="onStoryWheel($event)"
               ></textarea>

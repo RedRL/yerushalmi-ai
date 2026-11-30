@@ -19,11 +19,16 @@ export interface PortfolioVideo {
   /** Short genre/style tags shown on the card. */
   tagsHe: readonly string[];
   tagsEn: readonly string[];
-  /** Words or phrases that had to appear in the lyrics — kept as-is in both locales. */
+  /** Words or phrases that had to appear in the lyrics (Hebrew locale). */
   requiredWordsHe?: readonly string[];
+  /** Words or phrases that had to appear in the lyrics (English locale). Falls back to `requiredWordsHe`. */
+  requiredWordsEn?: readonly string[];
   /** Overrides the category badge label on the card when set. */
   categoryLabelHe?: string;
   categoryLabelEn?: string;
+  /** Package type shown above example videos (e.g. "החוויה המלאה"). */
+  packageLabelHe?: string;
+  packageLabelEn?: string;
   /** Overrides the category description on the card when set. */
   descriptionHe?: string;
   descriptionEn?: string;

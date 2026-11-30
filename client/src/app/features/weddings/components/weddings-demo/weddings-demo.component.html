@@ -8,18 +8,26 @@
     />
   </div>
 
-  <figure class="weddings-demo__frame" appReveal>
-    <div class="weddings-demo__player">
-      <iframe
-        class="weddings-demo__iframe"
-        [src]="embedUrl()"
-        [title]="videoTitle()"
-        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen"
-        referrerpolicy="strict-origin-when-cross-origin"
-        allowfullscreen
-        loading="lazy"
-      ></iframe>
+  <div class="weddings-demo__showcase" appReveal>
+    <div class="weddings-demo__card">
+      <app-video-card
+        size="gallery"
+        [video]="video"
+        [summaryLink]="i18n.tx(msg.summaryLink)"
+        (play)="openVideo($event)"
+        (summaryOpen)="openSummary()"
+      />
     </div>
-    <figcaption class="weddings-demo__caption">{{ i18n.tx(msg.label) }}</figcaption>
-  </figure>
+
+    <p class="weddings-demo__ai-note">{{ i18n.tx(msg.aiScenesNote) }}</p>
+    <p class="weddings-demo__language-note">{{ i18n.tx(msg.languageNote) }}</p>
+  </div>
+
+  @if (selectedVideo(); as selected) {
+    <app-video-modal [video]="selected" (closed)="closeVideo()" />
+  }
+
+  @if (summaryOpen()) {
+    <app-babylicious-summary-dialog (closed)="closeSummary()" />
+  }
 </section>

@@ -27,7 +27,7 @@ export type VideoFormatId = 'landscape' | 'portrait' | 'portrait_3_4' | 'classic
 
 export type SubtitlesId = 'none' | 'selected' | 'full';
 
-export type VocalistId = 'male' | 'female' | 'both';
+export type VocalistId = 'male' | 'female' | 'both' | 'surprise';
 
 export type AddonId =
   | 'social_short_version'

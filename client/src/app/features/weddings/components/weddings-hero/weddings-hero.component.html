@@ -33,6 +33,7 @@
   <div #stage id="hero-stage" class="weddings-hero__stage">
     <div class="weddings-hero__content" [style.transform]="stageStyle().transform">
       <span class="weddings-hero__kicker">{{ i18n.tx(msg.kicker) }}</span>
+      <a class="weddings-hero__cross-link" routerLink="/clips">{{ i18n.tx(msg.crossLink) }}</a>
 
       <h1 class="weddings-hero__headline">
         <span class="weddings-hero__line">{{ i18n.tx(msg.headlineLine1) }}</span>

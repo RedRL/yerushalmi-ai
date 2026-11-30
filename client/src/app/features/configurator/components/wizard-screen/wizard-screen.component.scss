@@ -17,6 +17,8 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
+  // Slight inset so RTL Hebrew titles aren't clipped on the inline-start edge.
+  padding-inline: 2px 4px;
 }
 
 .wizard__kicker {

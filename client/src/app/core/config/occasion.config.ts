@@ -22,10 +22,10 @@ export interface OccasionOption {
 }
 
 export const OCCASION_OPTIONS: readonly OccasionOption[] = [
+  { id: 'wedding', label: UI_MESSAGES['occasion.wedding'], voice: 'plural' },
   { id: 'birthday', label: UI_MESSAGES['occasion.birthday'], voice: 'neutral' },
   { id: 'bar_mitzvah', label: UI_MESSAGES['occasion.bar_mitzvah'], voice: 'male' },
   { id: 'bat_mitzvah', label: UI_MESSAGES['occasion.bat_mitzvah'], voice: 'female' },
-  { id: 'wedding', label: UI_MESSAGES['occasion.wedding'], voice: 'plural' },
   { id: 'anniversary', label: UI_MESSAGES['occasion.anniversary'], voice: 'plural' },
   { id: 'just_because', label: UI_MESSAGES['occasion.just_because'], voice: 'neutral' },
   { id: 'other', label: UI_MESSAGES['occasion.other'], voice: 'neutral' },

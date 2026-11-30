@@ -3,6 +3,8 @@
 
 :host {
   display: block;
+  width: 100%;
+  max-width: 100%;
 }
 
 .weddings-hero {
@@ -13,6 +15,7 @@
   background: var(--color-bg-base);
   margin-top: calc(-1 * var(--header-height));
   overflow: visible;
+  width: 100%;
   max-width: 100%;
 }
 
@@ -23,7 +26,7 @@
   justify-content: center;
   align-items: flex-start;
   width: 100%;
-  max-width: 100%;
+  max-width: none;
   padding-top: 0;
   background: var(--color-bg-base);
   z-index: 0;
@@ -45,10 +48,11 @@
   }
 
   @include bp.respond-down('md') {
-    width: 100%;
-    max-width: 100%;
-    padding-top: clamp(var(--space-1), 2vh, var(--space-3));
+    // Full-bleed under the transparent header, edge to edge.
+    padding-top: 0;
     padding-inline: 0;
+    min-height: 0;
+    height: auto;
     background: #f7f3eb;
   }
 
@@ -77,12 +81,21 @@
     #000 calc(100% - var(--hero-banner-fade)),
     transparent 100%
   );
+
+  @include bp.respond-down('md') {
+    height: auto;
+    min-height: 0;
+  }
 }
 
 .weddings-hero__banner-picture {
   display: block;
   width: 100%;
   max-width: 100%;
+
+  @include bp.respond-down('md') {
+    height: auto;
+  }
 }
 
 .weddings-hero__banner-image {
@@ -97,8 +110,12 @@
   aspect-ratio: 1903 / 826;
 
   @include bp.respond-down('md') {
-    aspect-ratio: 1024 / 1536;
-    object-fit: cover;
+    // Show the full mobile artwork edge-to-edge — no viewport-forced crop/zoom.
+    aspect-ratio: auto;
+    width: 100%;
+    height: auto;
+    min-height: 0;
+    object-fit: contain;
     object-position: center top;
   }
 }
@@ -106,7 +123,7 @@
 .weddings-hero__scroll-indicator {
   position: absolute;
   left: 50%;
-  bottom: clamp(1.25rem, 4vw, 2.5rem);
+  bottom: 20%;
   transform: translateX(-50%);
   z-index: 3;
   display: flex;
@@ -172,6 +189,20 @@
   font-weight: var(--font-weight-medium);
   letter-spacing: 0.12em;
   text-transform: uppercase;
+}
+
+.weddings-hero__cross-link {
+  display: inline-flex;
+  margin-top: calc(-1 * var(--space-2));
+  color: var(--color-accent-purple-light);
+  font-size: var(--font-size-small);
+  font-weight: var(--font-weight-semibold);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+
+  &:hover {
+    color: var(--color-text-primary);
+  }
 }
 
 .weddings-hero__headline {

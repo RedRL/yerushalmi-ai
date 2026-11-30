@@ -1,10 +1,19 @@
-<header class="header" [class.header--scrolled]="isHeaderSolid()" [class.header--menu-open]="isMobileMenuOpen() || isMobileMenuClosing()">
+<header
+  class="header"
+  [class.header--scrolled]="isHeaderSolid()"
+  [class.header--menu-open]="isMobileMenuOpen()"
+  [class.header--tools-in-menu]="!toolsInHeader()"
+>
   <div class="header__inner">
     <a class="header__brand" href="#" (click)="$event.preventDefault(); navigateTo('top')">
       {{ brandName }}
     </a>
 
-    <nav class="header__nav" [attr.aria-label]="i18n.t('header.navAria')">
+    <nav
+      class="header__nav"
+      [attr.dir]="i18n.isEnglish() ? 'ltr' : 'rtl'"
+      [attr.aria-label]="i18n.t('header.navAria')"
+    >
       <ul>
         @for (link of navLinks; track link.sectionId) {
           <li>
@@ -20,7 +29,7 @@
       <button
         type="button"
         class="header__lang"
-        (click)="i18n.toggleLocale()"
+        (click)="onLocaleToggle($event)"
         [attr.aria-label]="i18n.t('header.langSwitchAria')"
       >
         {{ i18n.t('header.langSwitch') }}
@@ -29,7 +38,7 @@
       <button
         type="button"
         class="header__lang header__currency"
-        (click)="currency.toggleCurrency()"
+        (click)="onCurrencyToggle($event)"
         [attr.aria-label]="i18n.t('header.currencySwitchAria')"
       >
         {{ currency.switchLabel() }}
@@ -73,22 +82,26 @@
     [attr.aria-label]="i18n.t('header.mobileNavAria')"
     (click)="$event.stopPropagation()"
   >
-    <ul>
+    <ul class="header__mobile-links" [attr.dir]="i18n.isEnglish() ? 'ltr' : 'rtl'">
       @for (link of navLinks; track link.sectionId) {
         <li>
           <button type="button" (click)="navigateTo(link.sectionId)">{{ i18n.t(link.labelKey) }}</button>
         </li>
       }
-      <li>
-        <button type="button" class="header__mobile-lang" (click)="i18n.toggleLocale()">
-          {{ i18n.t('header.langSwitch') }}
-        </button>
-      </li>
-      <li>
-        <button type="button" class="header__mobile-lang" (click)="currency.toggleCurrency()">
-          {{ currency.switchLabel() }}
-        </button>
-      </li>
     </ul>
+    @if (!toolsInHeader()) {
+      <ul class="header__mobile-tools" [attr.dir]="i18n.isEnglish() ? 'ltr' : 'rtl'">
+        <li>
+          <button type="button" class="header__mobile-lang" (click)="onLocaleToggle($event)">
+            {{ i18n.t('header.langSwitch') }}
+          </button>
+        </li>
+        <li>
+          <button type="button" class="header__mobile-lang" (click)="onCurrencyToggle($event)">
+            {{ currency.switchLabel() }}
+          </button>
+        </li>
+      </ul>
+    }
   </nav>
 </header>

@@ -9,11 +9,12 @@ import {
   VOCALIST_OPTIONS,
 } from '../../../../../core/config/pricing.config';
 import { LocaleService } from '../../../../../core/i18n/locale.service';
-import type { UiMessageKey } from '../../../../../core/i18n/messages';
+import { UI_MESSAGES, type UiMessageKey } from '../../../../../core/i18n/messages';
 import type { SongLengthId, VocalistId } from '../../../../../shared/models/pricing.model';
 import { STYLE_TONES, VOICE_TONES } from '../../../experience/experience.config';
 import { StylePreviewPlayer } from '../../../experience/style-preview-player.service';
 import { ConfiguratorStoreService } from '../../../state/configurator-store.service';
+import type { WeddingVibe } from '../../../state/wedding-details.util';
 import { LengthSliderComponent } from '../../length-slider/length-slider.component';
 import { WizardScreenComponent } from '../../wizard-screen/wizard-screen.component';
 
@@ -61,7 +62,8 @@ const ALL_OPTIONAL_FIELDS = [
   max: number;
 }[];
 
-const WEDDING_OPTIONAL_EXCLUDED = new Set(['namesToInclude', 'additionalNotes']);
+/** Weddings: vibe replaces mood; names already collected in the story step. */
+const WEDDING_OPTIONAL_EXCLUDED = new Set(['mood', 'namesToInclude']);
 
 @Component({
   selector: 'app-song-step',
@@ -82,9 +84,22 @@ export class SongStepComponent {
   readonly styleTones = STYLE_TONES;
   readonly voiceTones = VOICE_TONES;
 
+  readonly vibeOptions: ReadonlyArray<{ id: WeddingVibe; labelKey: UiMessageKey }> = [
+    { id: 'funny_upbeat', labelKey: 'details.wedding.vibe.funny_upbeat' },
+    { id: 'emotional_romantic', labelKey: 'details.wedding.vibe.emotional_romantic' },
+    { id: 'party', labelKey: 'details.wedding.vibe.party' },
+    { id: 'mix', labelKey: 'details.wedding.vibe.mix' },
+    { id: 'other', labelKey: 'details.wedding.vibe.other' },
+  ];
+
   readonly optionalFields = computed(() => {
     if (!this.store.isWeddingsMode()) return ALL_OPTIONAL_FIELDS;
     return ALL_OPTIONAL_FIELDS.filter((field) => !WEDDING_OPTIONAL_EXCLUDED.has(field.id));
+  });
+
+  readonly isThirdPerson = computed(() => {
+    const value = this.store.weddingPreparer();
+    return value === 'friends' || value === 'family';
   });
 
   readonly lengthOptions = computed(() => getSongLengthOptions(this.store.mainProduct()));
@@ -181,5 +196,25 @@ export class SongStepComponent {
   setLength(id: string): void {
     this.store.songForm.controls.length.setValue(id as SongLengthId);
     this.store.songForm.controls.length.markAsTouched();
+  }
+
+  weddingMsg(base: UiMessageKey): string {
+    if (!this.isThirdPerson()) return this.i18n.t(base);
+    const theyKey = `${base}.they`;
+    if (Object.prototype.hasOwnProperty.call(UI_MESSAGES, theyKey)) {
+      return this.i18n.t(theyKey as UiMessageKey);
+    }
+    return this.i18n.t(base);
+  }
+
+  showCustomVibe(): boolean {
+    return this.store.weddingForm.controls.vibe.value === 'other';
+  }
+
+  selectVibe(id: WeddingVibe): void {
+    this.store.weddingForm.controls.vibe.setValue(id);
+    if (id !== 'other') {
+      this.store.weddingForm.controls.customVibe.setValue('');
+    }
   }
 }

@@ -184,17 +184,23 @@ export const UI_MESSAGES = {
     'לדוגמה: עלייה לכיתה א׳, סיום שירות...',
     'e.g. starting first grade, finishing military service...',
   ),
-  'details.occasion.weddingNote': l10n('לחתונות יש לנו דף ייעודי —', 'We have a dedicated page for weddings —'),
+  'details.occasion.weddingNote': l10n(
+    'לחתונות יש לנו דף ייעודי (המחירים שם זהים) —',
+    'We have a dedicated page for weddings (prices there are the same) —',
+  ),
   'details.occasion.weddingLink': l10n('למעבר לדף החתונות', 'Go to the weddings page'),
   'details.story.placeholder': l10n('כתבו כאן בחופשיות...', 'Write freely here...'),
   'details.story.tooShort': l10n(
     'לפחות 10 תווים, כדי שיהיה לנו ממה להתחיל',
     'At least 10 characters, so we have something to start from',
   ),
-  'details.eventDate.heading': l10n('למתי צריך את הפרויקט?', 'When do you need the project?'),
+  'details.eventDate.heading': l10n(
+    'מתי האירוע — או מתי צריך את הפרויקט מוכן?',
+    'When is the event — or when do you need the project ready?',
+  ),
   'details.eventDate.description': l10n(
-    'רשות. רק כדי לדעת מתי האירוע, בלי להשפיע על זמן ההכנה.',
-    "Optional. Just so we know when the event is — it doesn't affect preparation time.",
+    'נשמח לדעת את תאריך האירוע, או את התאריך שבו צריך שהפרויקט יהיה מוכן — כדי שנוכל להיערך בהתאם.',
+    'Please share the event date, or the date you need the project ready — so we can prepare accordingly.',
   ),
   'details.calendar.open': l10n('פתיחת לוח שנה', 'Open calendar'),
   'details.calendar.pick': l10n('בחירת תאריך', 'Choose a date'),
@@ -265,8 +271,8 @@ export const UI_MESSAGES = {
   'song.style.groupAria': l10n('סגנונות מוזיקליים', 'Music styles'),
   'song.style.other': l10n('אחר', 'Other'),
   'song.style.customPlaceholder': l10n(
-    'איזה סגנון? אפשר כמה, מופרדים בפסיקים',
-    'Which style? You can list several, separated by commas',
+    'איזה סגנונות או כלים?',
+    'Which styles or instruments?',
   ),
   'song.style.customAria': l10n('סגנון מותאם אישית', 'Custom style'),
   'song.voice.heading': l10n('איזה קול ישיר?', 'Which voice should sing?'),
@@ -313,11 +319,21 @@ export const UI_MESSAGES = {
   'video.karaoke.offTitle': l10n('בלי קריוקי', 'No karaoke'),
   'video.karaoke.offHint': l10n('כל המילים באותו צבע', 'All words in the same color'),
   'video.karaoke.onTitle': l10n('קריוקי', 'Karaoke'),
-  'video.karaoke.onHint': l10n('כל מילה מושרת מודגשת', 'Each sung word is highlighted'),
+  'video.karaoke.onHint': l10n('המילה המושרת בצבע אחר', 'Sung word in a different color'),
+  'video.karaoke.surroundTitle': l10n('קריוקי עם הדגשה', 'Karaoke with highlight'),
+  'video.karaoke.surroundHint': l10n('צבע מסביב למילה המושרת', 'Color around the sung word'),
   'video.subtitles.color': l10n('צבע הכתוביות', 'Subtitle color'),
   'video.subtitles.highlightColor': l10n('צבע המילה המודגשת', 'Highlighted word color'),
+  'video.notes.heading': l10n('הערות או בקשות מיוחדות?', 'Any notes or special requests?'),
+  'video.notes.description': l10n(
+    'רשות — כל דבר שתרצו לציין על הסרטון, העריכה או הכתוביות.',
+    'Optional — anything you want to note about the video, editing, or subtitles.',
+  ),
   'video.notes.label': l10n('הערות', 'Notes'),
-  'video.notes.placeholder': l10n('משהו שחשוב לנו לדעת על הכתוביות...', 'Anything we should know about the subtitles...'),
+  'video.notes.placeholder': l10n(
+    'למשל: בלי סצנות AI שנוצרו מאפס על בסיס התמונות. בקשות מיוחדות או הערות לעריכה…',
+    'e.g. no AI scenes invented from scratch based on the photos. Special requests or editing notes…',
+  ),
 
   // ---------------------------------------------------------------------------
   // Optional details (extras) step
@@ -359,6 +375,66 @@ export const UI_MESSAGES = {
   'upload.orderGuidance': l10n(
     'אם חשוב לכם שהתמונות/סרטונים יופיעו בסדר מסוים, כדאי לתת שמות כרונולוגיים ברורים (למשל 1, 2, 3...). אחרת, נסדר אותם כפי שנראה לנו לנכון בהתאם לחומרים עצמם ולשיר ברקע.',
     "If the order of your photos/videos matters, give them clear chronological names (e.g. 1, 2, 3...). Otherwise we'll arrange them as we see fit, based on the materials themselves and the background song.",
+  ),
+  'upload.qualityNote': l10n(
+    'חשוב: אין צורך לדאוג מאיכות ירודה, מצילומי מסך, טקסטים על התמונות או תמונות ישנות — התמונות עוברות עריכה באמצעות AI בכל מקרה, והן ישובצו וייראו טוב בסוף.',
+    'Important: don’t worry about low quality, screenshots, text on photos, or old pictures — photos are AI-edited either way, and they will be placed and look good in the end.',
+  ),
+  'upload.clips.intro.kicker': l10n('החומרים', 'Media'),
+  'upload.clips.intro.heading': l10n('עכשיו מוסיפים אתכם לתמונה 📸', "Now let's add you to the picture 📸"),
+  'upload.clips.intro.qualityNote': l10n(
+    'חשוב: אין צורך לדאוג מאיכות ירודה, מצילומי מסך, טקסטים על התמונות או תמונות ישנות — התמונות עוברות עריכה באמצעות AI בכל מקרה, והן ישובצו וייראו טוב בסוף.',
+    'Important: don’t worry about low quality, screenshots, text on photos, or old pictures — photos are AI-edited either way, and they will be placed and look good in the end.',
+  ),
+  'upload.clips.intro.lead': l10n(
+    'העלו כאן את התמונות (והסרטונים, אם יש) שישמשו לבניית הקליפ:',
+    'Upload the photos (and videos, if you have them) that will be used to build the clip:',
+  ),
+  'upload.clips.intro.item1': l10n(
+    'תמונות עדכניות וברורות של האדם או האנשים שהקליפ עבורם — רצוי מכמה זוויות.',
+    'Recent, clear photos of the person or people the clip is for — ideally from a few angles.',
+  ),
+  'upload.clips.intro.item2': l10n(
+    'תמונות מרגעים משמעותיים, מחגיגות, מטיולים ומהיומיום שקשורים לסיפור.',
+    'Photos from meaningful moments, celebrations, trips, and everyday life that relate to the story.',
+  ),
+  'upload.clips.intro.item3': l10n(
+    'תמונות ילדות או מתקופות קודמות — אם תרצו שנשלב את הדרך שעברתם.',
+    'Childhood or earlier-period photos — if you want us to weave in the journey over time.',
+  ),
+  'upload.clips.intro.item4': l10n(
+    'תמונות של אנשים, מקומות או פרטים שציינתם בסיפור.',
+    'Photos of people, places, or details you mentioned in the story.',
+  ),
+  'upload.clips.intro.videosTitle': l10n('אפשר להוסיף גם סרטונים — ברשות בלבד.', 'You can also add videos — optional only.'),
+  'upload.clips.intro.videosBody': l10n(
+    'סרטונים קצרים מרגעים רלוונטיים יכולים להשתלב יפה בקליפ.',
+    'Short videos from relevant moments can blend nicely into the clip.',
+  ),
+  'upload.clips.intro.namingTitle': l10n('איך נדע מי בתמונה?', 'How will we know who is in the photo?'),
+  'upload.clips.intro.namingBody': l10n(
+    'רשות — רק אם תרצו להדגיש משהו בתמונות עצמן. אפשר לתת לקבצים שמות שמציינים מי מופיע בהם, ובמידת הצורך גם גיל, תקופה או אירוע.',
+    'Optional — only if you want to emphasize something in the photos themselves. You can name files to say who appears in them, and if needed also age, period or event.',
+  ),
+  'upload.clips.intro.namingExamples': l10n(
+    '״דני_ילדות.jpg״ · ״משפחה_ביום_הולדת.jpg״ · ״הטיול_לאילת.jpg״',
+    '"Dani_childhood.jpg" · "family_birthday.jpg" · "Eilat_trip.jpg"',
+  ),
+  'upload.clips.intro.namingNote': l10n(
+    'אין חובה לשנות שמות — רק כשרוצים להדגיש זהות או הקשר בתמונה.',
+    'Renaming is not required — only when you want to emphasize who is pictured or the context.',
+  ),
+  'upload.clips.intro.orderTitle': l10n(
+    'רוצים שהתמונות או הסרטונים יופיעו בסדר מסוים?',
+    'Want the photos or videos in a specific order?',
+  ),
+  'upload.clips.intro.orderBody': l10n(
+    'הוסיפו מספר בתחילת שם הקובץ לפי הסדר הרצוי. למשל: ״01.jpg״, ״02_נעורים.jpg״, ״03_החגיגה.mp4״.',
+    'Add a number at the start of the filename in the desired order. For example: "01.jpg", "02_youth.jpg", "03_celebration.mp4".',
+  ),
+  'upload.clips.intro.orderNote': l10n(
+    'אין צורך לכתוב תיאור נפרד לכל תמונה או סרטון.',
+    'No need to write a separate description for every photo or video.',
   ),
   'upload.accept.images': l10n('JPEG, PNG, WEBP או HEIC', 'JPEG, PNG, WEBP or HEIC'),
   'upload.accept.videos': l10n('MP4, MOV או WEBM', 'MP4, MOV or WEBM'),
@@ -512,17 +588,29 @@ export const UI_MESSAGES = {
   'validation.personNameRequired': l10n('נא למלא שם כדי להמשיך', 'Please enter a name to continue'),
   'validation.occasionCustomRequired': l10n('נא לכתוב מהו האירוע', 'Please write what the occasion is'),
   'validation.occasionRequired': l10n('נא לבחור סוג אירוע', 'Please choose an occasion type'),
+  'validation.occasionWeddingBlocked': l10n(
+    'לחתונות יש דף ייעודי — עברו אליו דרך הקישור למעלה',
+    'Weddings have a dedicated page — use the link above to go there',
+  ),
   'validation.storyRequired': l10n(
     'מה חשוב שנדע על הפרויקט? (לפחות 10 תווים)',
     'What should we know about the project? (at least 10 characters)',
   ),
   'validation.eventDatePast': l10n('תאריך האירוע לא יכול להיות לפני היום', "The event date can't be before today"),
   'validation.eventDateInvalid': l10n('נא להזין תאריך תקין', 'Please enter a valid date'),
+  'validation.eventDateRequired': l10n(
+    'נא למלא את תאריך האירוע או את התאריך שבו צריך את הפרויקט מוכן — כדי שנוכל להיערך בהתאם',
+    'Please enter the event date or the date you need the project ready — so we can prepare accordingly',
+  ),
   'validation.textTooLong': l10n('הטקסט ארוך מדי — קצרו אותו כדי להמשיך', 'The text is too long — please shorten it to continue'),
 
   // Validation: missing-field names (used with `validation.completeFields`)
   'validation.missing.personName': l10n('שם האדם/האנשים', "The person's / people's name"),
   'validation.missing.occasion': l10n('סוג האירוע', 'Occasion type'),
+  'validation.missing.eventDate': l10n(
+    'תאריך האירוע / מועד מוכן',
+    'Event date / ready-by date',
+  ),
   'validation.missing.story': l10n(
     'מה חשוב שנדע על הפרויקט? (לפחות 10 תווים)',
     'What should we know about the project? (at least 10 characters)',
@@ -554,18 +642,44 @@ export const UI_MESSAGES = {
   // ---------------------------------------------------------------------------
   'details.wedding.kicker': l10n('הסיפור שלכם', 'Your story'),
   'details.wedding.intro.heading': l10n('הסיפור שלכם, בדרך לקליפ 🎬', 'Your story, on the way to a clip 🎬'),
+  'details.wedding.intro.heading.song': l10n('הסיפור שלכם, בדרך לשיר 🎵', 'Your story, on the way to a song 🎵'),
+  'details.wedding.intro.heading.full': l10n(
+    'הסיפור שלכם, בדרך לשיר ולקליפ 🎬',
+    'Your story, on the way to a song and clip 🎬',
+  ),
   'details.wedding.intro.description': l10n(
+    'כמה פרטים קטנים יעזרו לנו ליצור קליפ שמרגיש בדיוק אתם. כתבו בחופשיות — לא צריך לחרוז או לנסח יפה.',
+    'A few small details will help us create a clip that feels exactly like you. Write freely — no need to rhyme or polish.',
+  ),
+  'details.wedding.intro.description.song': l10n(
+    'כמה פרטים קטנים יעזרו לנו ליצור שיר שמרגיש בדיוק אתם. כתבו בחופשיות — לא צריך לחרוז או לנסח יפה.',
+    'A few small details will help us create a song that feels exactly like you. Write freely — no need to rhyme or polish.',
+  ),
+  'details.wedding.intro.description.full': l10n(
     'כמה פרטים קטנים יעזרו לנו ליצור שיר וקליפ שמרגישים בדיוק אתם. כתבו בחופשיות — לא צריך לחרוז או לנסח יפה.',
     'A few small details will help us create a song and clip that feel exactly like you. Write freely — no need to rhyme or polish.',
   ),
   'details.wedding.coupleNames.heading': l10n('מה השמות של בני הזוג?', "What are the couple's names?"),
   'details.wedding.coupleNames.description': l10n(
+    'שני שמות — סביבם נבנה את הקליפ.',
+    'Two names — we will build the clip around them.',
+  ),
+  'details.wedding.coupleNames.description.song': l10n(
+    'שני שמות — סביבם נבנה את השיר.',
+    'Two names — we will build the song around them.',
+  ),
+  'details.wedding.coupleNames.description.full': l10n(
     'שני שמות — סביבם נבנה את השיר והקליפ.',
     'Two names — we will build the song and clip around them.',
   ),
   'details.wedding.partner1.placeholder': l10n('שם בן/בת הזוג הראשון/ה', "First partner's name"),
   'details.wedding.partner2.placeholder': l10n('שם בן/בת הזוג השני/ה', "Second partner's name"),
   'details.wedding.whoPrepares.heading': l10n('מי מכין את הקליפ?', 'Who is preparing the clip?'),
+  'details.wedding.whoPrepares.heading.song': l10n('מי מכין את השיר?', 'Who is preparing the song?'),
+  'details.wedding.whoPrepares.heading.full': l10n(
+    'מי מכין את השיר והקליפ?',
+    'Who is preparing the song and clip?',
+  ),
   'details.wedding.whoPrepares.description': l10n(
     'כדי שנדע איך לפנות אליכם ומה הקשר לסיפור.',
     'So we know how to address you and how you relate to the story.',
@@ -577,21 +691,29 @@ export const UI_MESSAGES = {
     'ממי הקליפ, ומה הקשר שלכם לזוג?',
     'Who is this from, and how are you related to the couple?',
   ),
+  'details.wedding.preparerRelation.label.song': l10n(
+    'ממי השיר, ומה הקשר שלכם לזוג?',
+    'Who is this song from, and how are you related to the couple?',
+  ),
+  'details.wedding.preparerRelation.label.full': l10n(
+    'ממי השיר והקליפ, ומה הקשר שלכם לזוג?',
+    'Who are the song and clip from, and how are you related to the couple?',
+  ),
   'details.wedding.preparerRelation.placeholder': l10n(
     'לדוגמה: החברה הכי טובה של הכלה',
     "e.g. the bride's best friend",
   ),
   'details.wedding.partnerAbout.heading': l10n(
-    'מה הכי מאפיין כל אחד מבני הזוג?',
-    'What best describes each partner?',
+    'מה הכי מאפיין כל אחד מכם?',
+    'What best describes each of you?',
   ),
   'details.wedding.partnerAbout.heading.they': l10n(
     'מה הכי מאפיין כל אחד מבני הזוג?',
     'What best describes each partner?',
   ),
   'details.wedding.partnerAbout.description': l10n(
-    'שתיים־שלוש תכונות, תחביבים או הרגלים שממש מזוהים איתו או איתה. למשל: אוהב לישון, תמיד מאחרת, מוזיקאי בנשמה או זאת שמדברת עם כולם.',
-    'Two or three traits, hobbies or habits that really define them. For example: loves sleeping in, always late, a musician at heart, or the one who talks to everyone.',
+    'שתיים־שלוש תכונות, תחביבים או הרגלים שממש מזוהים איתכם. למשל: אוהב לישון, תמיד מאחרת, מוזיקאי בנשמה או זאת שמדברת עם כולם.',
+    'Two or three traits, hobbies or habits that really define you. For example: loves sleeping in, always late, a musician at heart, or the one who talks to everyone.',
   ),
   'details.wedding.partnerAbout.description.they': l10n(
     'שתיים־שלוש תכונות, תחביבים או הרגלים שממש מזוהים איתו או איתה. למשל: אוהב לישון, תמיד מאחרת, מוזיקאי בנשמה או זאת שמדברת עם כולם.',
@@ -638,16 +760,32 @@ export const UI_MESSAGES = {
   'details.wedding.nicknames.placeholder.they': l10n('איך הם קוראים זה לזו?', 'What do they call each other?'),
   'details.wedding.hasPet': l10n('יש לנו חיית מחמד שתיכנס לקליפ', 'We have a pet that should be in the clip'),
   'details.wedding.hasPet.they': l10n('יש להם חיית מחמד שתיכנס לקליפ', 'They have a pet that should be in the clip'),
+  'details.wedding.hasPet.song': l10n('יש לנו חיית מחמד שתיכנס לשיר', 'We have a pet that should be in the song'),
+  'details.wedding.hasPet.song.they': l10n(
+    'יש להם חיית מחמד שתיכנס לשיר',
+    'They have a pet that should be in the song',
+  ),
+  'details.wedding.hasPet.full': l10n(
+    'יש לנו חיית מחמד שתיכנס לשיר ולקליפ',
+    'We have a pet that should be in the song and clip',
+  ),
+  'details.wedding.hasPet.full.they': l10n(
+    'יש להם חיית מחמד שתיכנס לשיר ולקליפ',
+    'They have a pet that should be in the song and clip',
+  ),
   'details.wedding.pet.placeholder': l10n('מה השם שלה ואיזו חיה היא?', "What's their name and what animal are they?"),
-  'details.wedding.vibe.heading': l10n('איזה וייב תרצו לקליפ?', 'What vibe do you want for the clip?'),
-  'details.wedding.vibe.heading.they': l10n('איזה וייב ירצו לקליפ?', 'What vibe will they want for the clip?'),
+  'details.wedding.vibe.heading': l10n('איזה וייב תרצו לשיר?', 'What vibe do you want for the song?'),
+  'details.wedding.vibe.heading.they': l10n(
+    'איזה וייב תרצו לשיר שלהם?',
+    'What vibe do you want for their song?',
+  ),
   'details.wedding.vibe.description': l10n(
-    'בחרו את האווירה שתרצו שהקליפ ישדר.',
-    'Choose the atmosphere you want the clip to convey.',
+    'בחרו את האווירה שתרצו שהשיר ישדר.',
+    'Choose the atmosphere you want the song to convey.',
   ),
   'details.wedding.vibe.description.they': l10n(
-    'בחרו את האווירה שירצו שהקליפ ישדר.',
-    'Choose the atmosphere they want the clip to convey.',
+    'בחרו את האווירה שתרצו שהשיר שלהם ישדר.',
+    'Choose the atmosphere you want their song to convey.',
   ),
   'details.wedding.vibe.funny_upbeat': l10n('מצחיק וקצבי', 'Funny and upbeat'),
   'details.wedding.vibe.emotional_romantic': l10n('מרגש ורומנטי', 'Emotional and romantic'),
@@ -655,10 +793,29 @@ export const UI_MESSAGES = {
   'details.wedding.vibe.mix': l10n('שילוב של צחוק ורגש', 'A mix of laughs and emotion'),
   'details.wedding.vibe.other': l10n('אחר', 'Other'),
   'details.wedding.vibe.customPlaceholder': l10n('תארו את הוייב הרצוי…', 'Describe the vibe you want…'),
-  'details.wedding.mustInclude.heading': l10n('יש סיפור שחייב להיכנס לשיר?', 'Is there a story that must be in the song?'),
+  'details.wedding.mustInclude.heading': l10n(
+    'יש סיפור שחייב להיכנס לקליפ?',
+    'Is there a story that must be in the clip?',
+  ),
   'details.wedding.mustInclude.heading.they': l10n(
+    'יש סיפור שחייב להיכנס לקליפ שלהם?',
+    'Is there a story that must be in their clip?',
+  ),
+  'details.wedding.mustInclude.heading.song': l10n(
+    'יש סיפור שחייב להיכנס לשיר?',
+    'Is there a story that must be in the song?',
+  ),
+  'details.wedding.mustInclude.heading.song.they': l10n(
     'יש סיפור שחייב להיכנס לשיר שלהם?',
     'Is there a story that must be in their song?',
+  ),
+  'details.wedding.mustInclude.heading.full': l10n(
+    'יש סיפור שחייב להיכנס לשיר ולקליפ?',
+    'Is there a story that must be in the song and clip?',
+  ),
+  'details.wedding.mustInclude.heading.full.they': l10n(
+    'יש סיפור שחייב להיכנס לשיר ולקליפ שלהם?',
+    'Is there a story that must be in their song and clip?',
   ),
   'details.wedding.mustInclude.description': l10n(
     'רשות — אפשר גם להמשיך בלי.',
@@ -672,14 +829,27 @@ export const UI_MESSAGES = {
   'details.wedding.mustInclude.funny_moment': l10n('רגע מצחיק או בלתי נשכח', 'A funny or unforgettable moment'),
   'details.wedding.mustInclude.both': l10n('גם וגם', 'Both'),
   'details.wedding.proposal.heading': l10n('איך הייתה הצעת הנישואים?', 'How was the proposal?'),
+  'details.wedding.proposal.heading.they': l10n(
+    'איך הייתה הצעת הנישואים שלהם?',
+    'How was their proposal?',
+  ),
   'details.wedding.proposal.placeholder': l10n(
     'איפה זה קרה, איך זה התגלגל והאם משהו השתבש או הפתיע?',
     'Where it happened, how it unfolded, and whether anything went wrong or surprised you.',
   ),
+  'details.wedding.proposal.placeholder.they': l10n(
+    'איפה זה קרה, איך זה התגלגל והאם משהו השתבש או הפתיע?',
+    'Where it happened, how it unfolded, and whether anything went wrong or surprised them.',
+  ),
   'details.wedding.memorable.heading': l10n('ספרו על הרגע שלכם', 'Tell us about your moment'),
+  'details.wedding.memorable.heading.they': l10n('ספרו על הרגע שלהם', 'Tell us about their moment'),
   'details.wedding.memorable.placeholder': l10n(
     'מה קרה, ואיזה פרט הופך את הסיפור הזה לשלכם?',
     'What happened, and which detail makes this story yours?',
+  ),
+  'details.wedding.memorable.placeholder.they': l10n(
+    'מה קרה, ואיזה פרט הופך את הסיפור הזה לשלהם?',
+    'What happened, and which detail makes this story theirs?',
   ),
   'details.wedding.notes.heading': l10n('יש משהו נוסף שחשוב שנדע?', 'Anything else we should know?'),
   'details.wedding.notes.heading.they': l10n(
@@ -694,10 +864,33 @@ export const UI_MESSAGES = {
     'משפט קבוע, בדיחה פרטית, משהו שחייב להופיע — או נושא שכדאי להשאיר מחוץ לקליפ.',
     'A catchphrase, an inside joke, something that must appear — or a topic to leave out of the clip.',
   ),
-  'details.wedding.notes.placeholder': l10n('רשות…', 'Optional…'),
+  'details.wedding.notes.description.song': l10n(
+    'משפט קבוע, בדיחה פרטית, משהו שחייב להופיע — או נושא שתרצו להשאיר מחוץ לשיר.',
+    'A catchphrase, an inside joke, something that must appear — or a topic you want left out of the song.',
+  ),
+  'details.wedding.notes.description.song.they': l10n(
+    'משפט קבוע, בדיחה פרטית, משהו שחייב להופיע — או נושא שכדאי להשאיר מחוץ לשיר.',
+    'A catchphrase, an inside joke, something that must appear — or a topic to leave out of the song.',
+  ),
+  'details.wedding.notes.description.full': l10n(
+    'משפט קבוע, בדיחה פרטית, משהו שחייב להופיע — או נושא שתרצו להשאיר מחוץ לשיר ולקליפ.',
+    'A catchphrase, an inside joke, something that must appear — or a topic you want left out of the song and clip.',
+  ),
+  'details.wedding.notes.description.full.they': l10n(
+    'משפט קבוע, בדיחה פרטית, משהו שחייב להופיע — או נושא שכדאי להשאיר מחוץ לשיר ולקליפ.',
+    'A catchphrase, an inside joke, something that must appear — or a topic to leave out of the song and clip.',
+  ),
+  'details.wedding.notes.placeholder': l10n(
+    'רשות… למשל: משפט קבוע, בדיחה פרטית, או נושא להשאיר בחוץ',
+    'Optional… e.g. a catchphrase, an inside joke, or a topic to leave out',
+  ),
 
   'upload.wedding.intro.kicker': l10n('החומרים', 'Media'),
   'upload.wedding.intro.heading': l10n('עכשיו מוסיפים אתכם לתמונה 📸', "Now let's add you to the picture 📸"),
+  'upload.wedding.intro.qualityNote': l10n(
+    'חשוב: אין צורך לדאוג מאיכות ירודה, מצילומי מסך, טקסטים על התמונות או תמונות ישנות — התמונות עוברות עריכה באמצעות AI בכל מקרה, והן ישובצו וייראו טוב בסוף.',
+    'Important: don’t worry about low quality, screenshots, text on photos, or old pictures — photos are AI-edited either way, and they will be placed and look good in the end.',
+  ),
   'upload.wedding.intro.lead': l10n('העלו כאן את כל התמונות יחד:', 'Upload all the photos here together:'),
   'upload.wedding.intro.item1': l10n(
     'תמונות עדכניות של כל אחד מבני הזוג: פנים ברורות, רצוי מכמה זוויות.',
@@ -722,24 +915,24 @@ export const UI_MESSAGES = {
   ),
   'upload.wedding.intro.namingTitle': l10n('איך נדע מי בתמונה?', 'How will we know who is in the photo?'),
   'upload.wedding.intro.namingBody': l10n(
-    'לפני ההעלאה, תנו לקבצים שמות ברורים שמציינים מי מופיע בהם, ובמידת הצורך גם גיל, תקופה או אירוע. למשל:',
-    'Before uploading, give files clear names that say who appears in them, and if needed also age, period or event. For example:',
+    'רשות — רק אם תרצו להדגיש משהו בתמונות עצמן. אפשר לתת לקבצים שמות שמציינים מי מופיע בהם, ובמידת הצורך גם גיל, תקופה או אירוע. למשל:',
+    'Optional — only if you want to emphasize something in the photos themselves. You can name files to say who appears in them, and if needed also age, period or event. For example:',
   ),
   'upload.wedding.intro.namingExamples': l10n(
-    '״הראל_ילדות_גיל_6.jpg״ · ״פז_נעורים.jpg״ · ״הראל_ופז_טיול_בפריז.jpg״ · ״סנפי_הכלב.jpg״',
-    '"Harel_childhood_age_6.jpg" · "Paz_youth.jpg" · "Harel_and_Paz_Paris_trip.jpg" · "Snufi_the_dog.jpg"',
+    '״הראל_ילדות_גיל_6.jpg״ · ״פז_נעורים.jpg״ · ״הראל_ופז_טיול_בפריז.jpg״ · ״סנאפי_הכלב.jpg״',
+    '"Harel_childhood_age_6.jpg" · "Paz_youth.jpg" · "Harel_and_Paz_Paris_trip.jpg" · "Snafi_the_dog.jpg"',
   ),
   'upload.wedding.intro.namingNote': l10n(
-    'אין צורך לשנות שם לכל קובץ — רק כשזהות המצולמים או ההקשר לא ברורים.',
-    'No need to rename every file — only when who is pictured or the context is unclear.',
+    'אין חובה לשנות שמות — רק כשרוצים להדגיש זהות או הקשר בתמונה.',
+    'Renaming is not required — only when you want to emphasize who is pictured or the context.',
   ),
   'upload.wedding.intro.orderTitle': l10n(
     'רוצים שהתמונות או הסרטונים יופיעו בסדר מסוים?',
     'Want the photos or videos in a specific order?',
   ),
   'upload.wedding.intro.orderBody': l10n(
-    'הוסיפו מספר בתחילת שם הקובץ לפי הסדר הרצוי. למשל: ״01_הראל_ילדות.jpg״, ״02_פז_ילדות.jpg״, ״03_הדייט_הראשון.mp4״.',
-    'Add a number at the start of the filename in the desired order. For example: "01_Harel_childhood.jpg", "02_Paz_childhood.jpg", "03_first_date.mp4".',
+    'הוסיפו מספר בתחילת שם הקובץ לפי הסדר הרצוי. למשל: ״01.jpg״, ״02_פז_ילדות.jpg״, ״03_הדייט_הראשון.mp4״.',
+    'Add a number at the start of the filename in the desired order. For example: "01.jpg", "02_Paz_childhood.jpg", "03_first_date.mp4".',
   ),
   'upload.wedding.intro.orderNote': l10n(
     'אין צורך לכתוב תיאור נפרד לכל תמונה או סרטון.',
@@ -748,13 +941,41 @@ export const UI_MESSAGES = {
   'upload.wedding.intro.continue': l10n('הבנתי, בואו נעלה', "Got it, let's upload"),
 
   'validation.wedding.coupleNames': l10n('נא למלא את שני שמות בני הזוג', "Please enter both partners' names"),
+  'validation.wedding.partner1Name': l10n('נא למלא את שם בן/בת הזוג הראשון/ה', "Please enter the first partner's name"),
+  'validation.wedding.partner2Name': l10n('נא למלא את שם בן/בת הזוג השני/ה', "Please enter the second partner's name"),
   'validation.wedding.whoPrepares': l10n('נא לבחור מי מכין את הקליפ', 'Please choose who is preparing the clip'),
+  'validation.wedding.whoPrepares.song': l10n('נא לבחור מי מכין את השיר', 'Please choose who is preparing the song'),
+  'validation.wedding.whoPrepares.full': l10n(
+    'נא לבחור מי מכין את השיר והקליפ',
+    'Please choose who is preparing the song and clip',
+  ),
+  'validation.wedding.preparerRelation': l10n(
+    'נא לציין מה הקשר שלכם לבני הזוג',
+    'Please tell us how you are related to the couple',
+  ),
   'validation.wedding.partnerAbout': l10n('נא לספר קצת על כל אחד מבני הזוג', 'Please tell us a bit about each partner'),
+  'validation.wedding.partner1About': l10n('נא לספר קצת על בן/בת הזוג הראשון/ה', 'Please tell us a bit about the first partner'),
+  'validation.wedding.partner2About': l10n('נא לספר קצת על בן/בת הזוג השני/ה', 'Please tell us a bit about the second partner'),
   'validation.wedding.howMet': l10n('נא לספר איך הכרתם (לפחות כמה מילים)', 'Please tell us how you met (at least a few words)'),
   'validation.wedding.lifeTogether': l10n('נא לספר על החיים המשותפים שלכם', 'Please tell us about your life together'),
-  'validation.wedding.vibe': l10n('נא לבחור וייב לקליפ', 'Please choose a vibe for the clip'),
+  'validation.wedding.nicknames': l10n('נא למלא את כינויי החיבה', 'Please fill in the pet names'),
+  'validation.wedding.petDetails': l10n('נא לספר על חיית המחמד שתיכנס לקליפ', 'Please tell us about the pet that should be in the clip'),
+  'validation.wedding.petDetails.song': l10n(
+    'נא לספר על חיית המחמד שתיכנס לשיר',
+    'Please tell us about the pet that should be in the song',
+  ),
+  'validation.wedding.petDetails.full': l10n(
+    'נא לספר על חיית המחמד שתיכנס לשיר ולקליפ',
+    'Please tell us about the pet that should be in the song and clip',
+  ),
+  'validation.wedding.vibe': l10n('נא לבחור וייב לשיר', 'Please choose a vibe for the song'),
   'validation.wedding.customVibe': l10n('נא לתאר את הוייב הרצוי', 'Please describe the vibe you want'),
   'validation.wedding.mustInclude': l10n('נא להשלים את פרטי הסיפור שבחרתם', 'Please complete the story details you selected'),
+  'validation.wedding.proposalStory': l10n('נא לספר על הצעת הנישואים', 'Please tell us about the proposal'),
+  'validation.wedding.memorableMoment': l10n(
+    'נא לספר על הרגע המצחיק או הבלתי נשכח',
+    'Please tell us about the funny or unforgettable moment',
+  ),
 
   // ---------------------------------------------------------------------------
   // Email compose dialog
@@ -781,6 +1002,14 @@ export const UI_MESSAGES = {
     'רשות. מה שתמלאו כאן נכנס לשיר.',
     'Optional. Whatever you fill in here goes into the song.',
   ),
+  'extras.who.description.video': l10n(
+    'רשות. מה שתמלאו כאן נכנס לקליפ.',
+    'Optional. Whatever you fill in here goes into the clip.',
+  ),
+  'extras.who.description.full': l10n(
+    'רשות. מה שתמלאו כאן נכנס לשיר ולקליפ.',
+    'Optional. Whatever you fill in here goes into the song and clip.',
+  ),
   'song.length.heading': l10n('כמה ארוך השיר?', 'How long should the song be?'),
   'song.length.headingCombined': l10n('כמה ארוכים השיר והסרטון?', 'How long should the song and video be?'),
   'song.length.headingCombinedWedding': l10n(
@@ -794,7 +1023,10 @@ export const UI_MESSAGES = {
   'song.field.words.title': l10n('מילים שחייבות להיכנס', 'Words that must be included'),
   'song.field.excluded.title': l10n('מה לא להכניס לשיר?', 'What should stay out of the song?'),
   'song.field.notes.title': l10n('עוד משהו על השיר?', 'Anything else about the song?'),
-  'song.field.notes.placeholder': l10n('הערה קצרה', 'A short note'),
+  'song.field.notes.placeholder': l10n(
+    'כל דבר שתרצו לציין או לבקש…',
+    'Anything you want to note or request…',
+  ),
   'song.field.commaSeparated': l10n('הפרידו בפסיקים', 'Separate with commas'),
   'video.length.descriptionExistingSong': l10n(
     'מומלץ לבחור אורך שמתאים לשיר שבחרתם.',
@@ -851,10 +1083,16 @@ export const UI_MESSAGES = {
   'portfolio.watchAria': l10n('צפייה בקליפ: {title}', 'Watch clip: {title}'),
   'portfolio.styleLabel': l10n('סגנון:', 'Style:'),
   'portfolio.stylesAria': l10n('סגנונות מוזיקליים', 'Music styles'),
+  'portfolio.packageLabel': l10n('חבילה:', 'Package:'),
+  'portfolio.packageAria': l10n('החבילה שנבחרה', 'Selected package'),
   'portfolio.requiredWordsLabel': l10n('מילים שצריכות להופיע:', 'Words that must appear:'),
   'portfolio.requiredWordsAria': l10n('מילים שצריכות להופיע', 'Required words'),
   'portfolio.songOnly': l10n('שיר בלבד — בלי קליפ', 'Song only — no video'),
   'portfolio.close': l10n('סגירת החלון', 'Close'),
+  'portfolio.aiScenesNote': l10n(
+    'לפעמים נשלב בקליפ סרטונים שנוצרים על בסיס התמונות שסיפקתם — לא רק תמונות מונפשות ישירות — כדי לספר את הסיפור טוב יותר. אפשר לראות זאת ב״בייבילישס״ ברוב סצנות הבתים בשיר. הדמויות בסצנות האלה לא תמיד זהות ב־100% לתמונות. אם אינכם רוצים שימוש כזה, ציינו זאת בהערות בבניית הפרויקט.',
+    'Sometimes we include clips generated from the photos you provided — not only directly animated photos — to tell the story better. You can see this in "Babylicious" in most of the verse scenes of the song. Characters in those scenes are not always 100% identical to the photos. If you prefer not to use this, note it in the comments when building your project.',
+  ),
 } as const satisfies Record<string, L10nText>;
 
 export type UiMessageKey = keyof typeof UI_MESSAGES;

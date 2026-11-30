@@ -47,7 +47,7 @@ describe('calculatePriceBreakdown', () => {
     expect(breakdown.total).toBe(MAIN_PRODUCT_INTRO_PRICES.video_new_song);
   });
 
-  it('adds a linear 2-minute surcharge on the full experience (2 × ₪150)', () => {
+  it('adds a linear 2-minute surcharge on the full experience (2 × ₪200)', () => {
     const selection: PricingSelection = {
       mainProduct: 'video_new_song',
       songLength: 'min_2_0',
@@ -58,8 +58,8 @@ describe('calculatePriceBreakdown', () => {
     };
     const breakdown = calculatePriceBreakdown(selection);
 
-    expect(breakdown.total).toBe(MAIN_PRODUCT_INTRO_PRICES.video_new_song + 300);
-    expect(breakdown.lineItems.some((item) => item.id === 'song_length:min_2_0' && item.amount === 300)).toBe(
+    expect(breakdown.total).toBe(MAIN_PRODUCT_INTRO_PRICES.video_new_song + 400);
+    expect(breakdown.lineItems.some((item) => item.id === 'song_length:min_2_0' && item.amount === 400)).toBe(
       true,
     );
   });
@@ -75,7 +75,7 @@ describe('calculatePriceBreakdown', () => {
     };
     const breakdown = calculatePriceBreakdown(selection);
 
-    expect(breakdown.total).toBe(MAIN_PRODUCT_INTRO_PRICES.video_new_song + 900);
+    expect(breakdown.total).toBe(MAIN_PRODUCT_INTRO_PRICES.video_new_song + 1200);
   });
 
   it('adds a song_only surcharge for a 1.5-minute length', () => {
@@ -158,10 +158,10 @@ describe('calculatePriceBreakdown', () => {
     expect(breakdown.couponCode).toBe('BACKSTAGE');
   });
 
-  it('applies a 30% discount for the ALMOGUSHI coupon, ignoring letter case', () => {
+  it('applies a 50% discount for the ALMOGUSHI coupon, ignoring letter case', () => {
     const selection: PricingSelection = { mainProduct: 'song_only', addons: [], couponCode: 'almogushi' };
     const breakdown = calculatePriceBreakdown(selection);
-    const discount = Math.round(MAIN_PRODUCT_INTRO_PRICES.song_only * 0.3);
+    const discount = Math.round(MAIN_PRODUCT_INTRO_PRICES.song_only * 0.5);
 
     expect(breakdown.subtotal).toBe(MAIN_PRODUCT_INTRO_PRICES.song_only);
     expect(breakdown.discount).toBe(discount);

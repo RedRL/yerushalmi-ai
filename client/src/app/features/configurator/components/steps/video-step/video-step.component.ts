@@ -79,6 +79,10 @@ export class VideoStepComponent {
     return this.store.subtitleStyle().karaoke;
   }
 
+  karaokeHighlightMode(): 'word' | 'surround' {
+    return this.store.subtitleStyle().karaokeHighlightMode;
+  }
+
   subtitlesColor(): string {
     return this.store.subtitleStyle().color;
   }
@@ -146,8 +150,13 @@ export class VideoStepComponent {
     });
   }
 
-  selectKaraoke(enabled: boolean): void {
-    this.store.videoForm.controls.subtitlesKaraoke.setValue(enabled);
+  selectKaraoke(mode: 'off' | 'word' | 'surround'): void {
+    if (mode === 'off') {
+      this.store.videoForm.controls.subtitlesKaraoke.setValue(false);
+      return;
+    }
+    this.store.videoForm.controls.subtitlesKaraoke.setValue(true);
+    this.store.videoForm.controls.subtitlesKaraokeHighlightMode.setValue(mode);
   }
 
   onSubtitlesColorInput(event: Event): void {

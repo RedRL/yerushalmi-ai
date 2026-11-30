@@ -31,9 +31,9 @@ export const VIDEO_BASE_PRICE = 750;
  * All packages start at ~1 minute; longer lengths add a surcharge.
  */
 export const MAIN_PRODUCT_INTRO_PRICES: Record<MainProductId, number> = {
-  song_only: 200,
-  video_existing_song: 750,
-  video_new_song: 900,
+  song_only: 290,
+  video_existing_song: 1190,
+  video_new_song: 1390,
 };
 
 export const MAIN_PRODUCT_LABELS: Record<MainProductId, string> = {
@@ -64,9 +64,9 @@ export const VIDEO_SOURCE_PRICES: Record<VideoSourceId, { labelHe: string; price
 };
 
 /** Extra half-minute for existing-song videos and as the shared video length step. */
-export const LENGTH_HALF_STEP_PRICE = 150;
+export const LENGTH_HALF_STEP_PRICE = 200;
 /** Extra half-minute on the full experience. */
-export const FULL_EXPERIENCE_LENGTH_HALF_STEP_PRICE = 150;
+export const FULL_EXPERIENCE_LENGTH_HALF_STEP_PRICE = 200;
 /** Extra half-minute on song-only projects. */
 export const SONG_ONLY_LENGTH_HALF_STEP_PRICE = 50;
 /** Shortest selectable length for all packages. */

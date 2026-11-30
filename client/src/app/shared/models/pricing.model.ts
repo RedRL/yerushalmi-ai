@@ -18,7 +18,10 @@ export type VideoFormatId = 'landscape' | 'portrait' | 'portrait_3_4' | 'classic
 
 export type SubtitlesId = 'none' | 'selected' | 'full';
 
-export type VocalistId = 'male' | 'female' | 'both';
+/** How karaoke highlights the currently sung word. */
+export type KaraokeHighlightMode = 'word' | 'surround';
+
+export type VocalistId = 'male' | 'female' | 'both' | 'surprise';
 
 export type AddonId =
   | 'social_short_version'

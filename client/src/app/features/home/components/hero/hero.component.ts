@@ -12,6 +12,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { DomSanitizer, type SafeResourceUrl } from '@angular/platform-browser';
+import { RouterLink } from '@angular/router';
 import { LocaleService } from '../../../../core/i18n/locale.service';
 import { HOME_MESSAGES } from '../../home.messages';
 import { scrollToConfigurator, scrollToSectionFromNav } from '../../../../shared/utils/scroll-to.util';
@@ -34,6 +35,7 @@ const DESKTOP_BANNER_HEIGHT = 826;
 
 @Component({
   selector: 'app-hero',
+  imports: [RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './hero.component.html',
   styleUrl: './hero.component.scss',

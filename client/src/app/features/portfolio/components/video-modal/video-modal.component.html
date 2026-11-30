@@ -28,9 +28,10 @@
         <iframe
           #youtubeFrame
           [src]="url"
+          dir="ltr"
           [attr.aria-label]="title()"
           frameborder="0"
-          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen"
           allowfullscreen
           (load)="onYouTubeLoad()"
         ></iframe>

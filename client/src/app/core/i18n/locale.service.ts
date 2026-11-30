@@ -9,6 +9,7 @@ import {
   pickL10n,
 } from './locale.types';
 import { UI_MESSAGES, type UiMessageKey } from './messages';
+import { shareLocalePreference } from './share-preferences.util';
 
 const STORAGE_KEY = 'yerushalmi.locale';
 
@@ -33,11 +34,15 @@ function readStoredLocale(): Locale {
   }
 }
 
+function readInitialLocale(): Locale {
+  return shareLocalePreference() ?? readStoredLocale();
+}
+
 @Injectable({ providedIn: 'root' })
 export class LocaleService {
   private readonly title = inject(Title);
 
-  readonly locale = signal<Locale>(readStoredLocale());
+  readonly locale = signal<Locale>(readInitialLocale());
   readonly dir = computed(() => localeDir(this.locale()));
   readonly htmlLang = computed(() => localeHtmlLang(this.locale()));
   readonly isHebrew = computed(() => this.locale() === 'he');

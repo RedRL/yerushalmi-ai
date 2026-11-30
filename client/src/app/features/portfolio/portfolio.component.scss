@@ -18,6 +18,20 @@
   margin-bottom: var(--space-4);
 }
 
+.portfolio__ai-note {
+  @include container('lg');
+  margin: var(--space-5) auto 0;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md, 12px);
+  border: 1px solid var(--color-border-subtle);
+  border-inline-start: 3px solid var(--color-border-accent);
+  background: var(--color-bg-elevated);
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-small);
+  line-height: 1.6;
+  text-align: start;
+}
+
 .portfolio__gallery {
   // Physical layout never follows document dir — Hebrew and English keep the
   // same left/right chrome (next on the left, prev on the right).

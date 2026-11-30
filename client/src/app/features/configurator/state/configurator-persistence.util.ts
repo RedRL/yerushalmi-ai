@@ -16,6 +16,7 @@ export interface ProductPricingSnapshot {
   videoFormat: VideoFormatId;
   subtitles: SubtitlesId;
   subtitlesKaraoke: boolean;
+  subtitlesKaraokeHighlightMode: 'word' | 'surround';
   subtitlesColor: string;
   subtitlesHighlightColor: string;
   revisionNotes: string;
@@ -37,6 +38,7 @@ export interface PersistedConfiguratorState {
     format: string;
     subtitles: string;
     subtitlesKaraoke?: boolean;
+    subtitlesKaraokeHighlightMode?: 'word' | 'surround';
     subtitlesColor?: string;
     subtitlesHighlightColor?: string;
     revisionNotes?: string;

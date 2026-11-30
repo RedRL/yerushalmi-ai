@@ -13,7 +13,7 @@ const STYLE_FILES: Record<string, string> = {
   'אינדי': 'indie.mp3',
 };
 
-const VOICE_FILES: Record<VocalistId, string> = {
+const VOICE_FILES: Partial<Record<VocalistId, string>> = {
   male: 'male.mp3',
   female: 'female.mp3',
   both: 'male & female.mp3',
@@ -35,7 +35,12 @@ export class StylePreviewPlayer {
   }
 
   playVoice(id: VocalistId): void {
-    this.play(`voice:${id}`, audioUrl('voices', VOICE_FILES[id]));
+    const file = VOICE_FILES[id];
+    if (!file) {
+      this.stop();
+      return;
+    }
+    this.play(`voice:${id}`, audioUrl('voices', file));
   }
 
   stop(): void {

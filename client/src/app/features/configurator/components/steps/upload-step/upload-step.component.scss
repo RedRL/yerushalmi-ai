@@ -1,4 +1,5 @@
 @use 'breakpoints' as bp;
+@use 'scrollbars';
 
 :host {
   display: flex;
@@ -23,6 +24,30 @@
   flex-shrink: 0;
 }
 
+.upload-step__quality-note {
+  flex-shrink: 0;
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid color-mix(in srgb, var(--color-accent-purple-light) 35%, transparent);
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--color-accent-purple) 12%, transparent);
+  color: var(--color-text-primary);
+  font-size: var(--font-size-small);
+  font-weight: var(--font-weight-semibold);
+  line-height: 1.45;
+}
+
+.upload-step__quality-note--emphasis {
+  padding: var(--space-3) var(--space-4);
+  border-width: 2px;
+  border-color: color-mix(in srgb, var(--color-accent-purple-light) 55%, transparent);
+  background: color-mix(in srgb, var(--color-accent-purple) 18%, transparent);
+  font-size: var(--font-size-body);
+  font-weight: var(--font-weight-bold);
+  line-height: 1.5;
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--color-accent-purple-light) 20%, transparent);
+}
+
 .upload-step__error {
   color: var(--color-error);
 }
@@ -30,6 +55,7 @@
 .upload-step__intro {
   gap: var(--space-3);
   overflow: auto;
+  @include scrollbars.app-scrollbar;
 }
 
 .upload-step__intro-lead,
@@ -182,7 +208,7 @@
 
   .upload-step__tabs {
     padding-block: var(--space-1);
-    background: var(--color-bg-elevated);
+    background: transparent;
   }
 
   .upload-step__pane {

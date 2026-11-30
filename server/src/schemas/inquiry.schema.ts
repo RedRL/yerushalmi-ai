@@ -70,7 +70,7 @@ function normalizeOptionalHttpUrl(value: string): string {
   return trimmed;
 }
 
-export const vocalistSchema = z.enum(['male', 'female', 'both']);
+export const vocalistSchema = z.enum(['male', 'female', 'both', 'surprise']);
 
 export const songConfigSchema = z.object({
   style: z.string().trim().max(100).optional(),
@@ -98,6 +98,7 @@ export const videoConfigSchema = z
     format: videoFormatSchema.optional(),
     subtitles: subtitlesSchema.optional(),
     subtitlesKaraoke: z.boolean().optional(),
+    subtitlesKaraokeHighlightMode: z.enum(['word', 'surround']).optional(),
     subtitlesColor: hexColorSchema.optional(),
     subtitlesHighlightColor: hexColorSchema.optional(),
     revisionNotes: z.string().trim().max(1000).optional(),

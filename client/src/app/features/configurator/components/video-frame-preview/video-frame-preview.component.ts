@@ -24,6 +24,7 @@ export class VideoFramePreviewComponent {
   readonly compact = input(false);
   readonly badge = input('');
   readonly karaoke = input(false);
+  readonly karaokeHighlightMode = input<'word' | 'surround'>('word');
   readonly captionColor = input(DEFAULT_SUBTITLES_COLOR);
   readonly highlightColor = input(DEFAULT_SUBTITLES_HIGHLIGHT_COLOR);
 

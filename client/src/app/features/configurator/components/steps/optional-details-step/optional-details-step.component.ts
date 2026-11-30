@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { ReactiveFormsModule } from '@angular/forms';
 import { FIELD_LIMITS } from '../../../../../core/config/field-limits.config';
 import { LocaleService } from '../../../../../core/i18n/locale.service';
@@ -19,6 +19,8 @@ export class OptionalDetailsStepComponent {
 
   /** Bilingual occasion copy (`L10nText` fields) — resolve with `i18n.tx()`. */
   readonly copy = this.store.occasionCopy;
+
+  readonly whoDescription = computed(() => this.store.productMsg('extras.who.description'));
 
   screenIndex(): number {
     return this.store.subStepPosition();

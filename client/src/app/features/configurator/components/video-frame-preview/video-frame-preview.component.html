@@ -11,6 +11,7 @@
         <span
           class="frame-preview__caption"
           [class.frame-preview__caption--karaoke]="karaoke()"
+          [class.frame-preview__caption--surround]="karaoke() && karaokeHighlightMode() === 'surround'"
           [style.--caption-color]="resolvedCaptionColor()"
           [style.--highlight-color]="resolvedHighlightColor()"
         >

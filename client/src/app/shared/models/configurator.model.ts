@@ -21,6 +21,7 @@ export interface VideoConfiguration {
   format?: VideoFormatId;
   subtitles?: SubtitlesId;
   subtitlesKaraoke?: boolean;
+  subtitlesKaraokeHighlightMode?: 'word' | 'surround';
   subtitlesColor?: string;
   subtitlesHighlightColor?: string;
   revisionNotes?: string;

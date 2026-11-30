@@ -1,33 +1,72 @@
 @if (store.isUploadIntroScreen()) {
   <div class="step upload-step__intro">
-    <p class="wizard__kicker">{{ i18n.t('upload.wedding.intro.kicker') }}</p>
-    <h3 class="step__title">{{ i18n.t('upload.wedding.intro.heading') }}</h3>
+    @if (store.isWeddingsMode()) {
+      <p class="wizard__kicker">{{ i18n.t('upload.wedding.intro.kicker') }}</p>
+      <h3 class="step__title">{{ i18n.t('upload.wedding.intro.heading') }}</h3>
 
-    <p class="upload-step__intro-lead">{{ i18n.t('upload.wedding.intro.lead') }}</p>
-    <ul class="upload-step__intro-list">
-      <li>{{ i18n.t('upload.wedding.intro.item1') }}</li>
-      <li>{{ i18n.t('upload.wedding.intro.item2') }}</li>
-      <li>{{ i18n.t('upload.wedding.intro.item3') }}</li>
-      <li>{{ i18n.t('upload.wedding.intro.item4') }}</li>
-    </ul>
+      <p class="upload-step__quality-note upload-step__quality-note--emphasis">
+        {{ i18n.t('upload.wedding.intro.qualityNote') }}
+      </p>
 
-    <p class="upload-step__intro-block">
-      <strong>{{ i18n.t('upload.wedding.intro.videosTitle') }}</strong>
-      {{ i18n.t('upload.wedding.intro.videosBody') }}
-    </p>
+      <p class="upload-step__intro-lead">{{ i18n.t('upload.wedding.intro.lead') }}</p>
+      <ul class="upload-step__intro-list">
+        <li>{{ i18n.t('upload.wedding.intro.item1') }}</li>
+        <li>{{ i18n.t('upload.wedding.intro.item2') }}</li>
+        <li>{{ i18n.t('upload.wedding.intro.item3') }}</li>
+        <li>{{ i18n.t('upload.wedding.intro.item4') }}</li>
+      </ul>
 
-    <p class="upload-step__intro-block">
-      <strong>{{ i18n.t('upload.wedding.intro.namingTitle') }}</strong>
-      {{ i18n.t('upload.wedding.intro.namingBody') }}
-    </p>
-    <p class="upload-step__intro-examples">{{ i18n.t('upload.wedding.intro.namingExamples') }}</p>
-    <p class="upload-step__intro-note">{{ i18n.t('upload.wedding.intro.namingNote') }}</p>
+      <p class="upload-step__intro-block">
+        <strong>{{ i18n.t('upload.wedding.intro.videosTitle') }}</strong>
+        {{ i18n.t('upload.wedding.intro.videosBody') }}
+      </p>
 
-    <p class="upload-step__intro-block">
-      <strong>{{ i18n.t('upload.wedding.intro.orderTitle') }}</strong>
-      {{ i18n.t('upload.wedding.intro.orderBody') }}
-    </p>
-    <p class="upload-step__intro-note">{{ i18n.t('upload.wedding.intro.orderNote') }}</p>
+      <p class="upload-step__intro-block">
+        <strong>{{ i18n.t('upload.wedding.intro.namingTitle') }}</strong>
+        {{ i18n.t('upload.wedding.intro.namingBody') }}
+      </p>
+      <p class="upload-step__intro-examples">{{ i18n.t('upload.wedding.intro.namingExamples') }}</p>
+      <p class="upload-step__intro-note">{{ i18n.t('upload.wedding.intro.namingNote') }}</p>
+
+      <p class="upload-step__intro-block">
+        <strong>{{ i18n.t('upload.wedding.intro.orderTitle') }}</strong>
+        {{ i18n.t('upload.wedding.intro.orderBody') }}
+      </p>
+      <p class="upload-step__intro-note">{{ i18n.t('upload.wedding.intro.orderNote') }}</p>
+    } @else {
+      <p class="wizard__kicker">{{ i18n.t('upload.clips.intro.kicker') }}</p>
+      <h3 class="step__title">{{ i18n.t('upload.clips.intro.heading') }}</h3>
+
+      <p class="upload-step__quality-note upload-step__quality-note--emphasis">
+        {{ i18n.t('upload.clips.intro.qualityNote') }}
+      </p>
+
+      <p class="upload-step__intro-lead">{{ i18n.t('upload.clips.intro.lead') }}</p>
+      <ul class="upload-step__intro-list">
+        <li>{{ i18n.t('upload.clips.intro.item1') }}</li>
+        <li>{{ i18n.t('upload.clips.intro.item2') }}</li>
+        <li>{{ i18n.t('upload.clips.intro.item3') }}</li>
+        <li>{{ i18n.t('upload.clips.intro.item4') }}</li>
+      </ul>
+
+      <p class="upload-step__intro-block">
+        <strong>{{ i18n.t('upload.clips.intro.videosTitle') }}</strong>
+        {{ i18n.t('upload.clips.intro.videosBody') }}
+      </p>
+
+      <p class="upload-step__intro-block">
+        <strong>{{ i18n.t('upload.clips.intro.namingTitle') }}</strong>
+        {{ i18n.t('upload.clips.intro.namingBody') }}
+      </p>
+      <p class="upload-step__intro-examples">{{ i18n.t('upload.clips.intro.namingExamples') }}</p>
+      <p class="upload-step__intro-note">{{ i18n.t('upload.clips.intro.namingNote') }}</p>
+
+      <p class="upload-step__intro-block">
+        <strong>{{ i18n.t('upload.clips.intro.orderTitle') }}</strong>
+        {{ i18n.t('upload.clips.intro.orderBody') }}
+      </p>
+      <p class="upload-step__intro-note">{{ i18n.t('upload.clips.intro.orderNote') }}</p>
+    }
   </div>
 } @else {
   <div class="step">
@@ -95,6 +134,7 @@
             <p>{{ videoCountGuidance() }}</p>
           }
           <p>{{ i18n.t('upload.orderGuidance') }}</p>
+          <p><strong>{{ i18n.t('upload.qualityNote') }}</strong></p>
         </div>
       }
     </div>

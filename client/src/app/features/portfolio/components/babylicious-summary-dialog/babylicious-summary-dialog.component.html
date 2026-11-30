@@ -1,0 +1,41 @@
+<div class="babylicious-summary__overlay" (click)="onBackdropClick($event)">
+  <div
+    #dialog
+    class="babylicious-summary__dialog"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="babylicious-summary-title"
+    tabindex="-1"
+  >
+    <header class="babylicious-summary__header">
+      <h3 id="babylicious-summary-title" class="babylicious-summary__title">
+        {{ i18n.tx(msg.title) }}
+      </h3>
+      <button
+        type="button"
+        class="babylicious-summary__close"
+        (click)="close()"
+        [attr.aria-label]="i18n.tx(msg.close)"
+      >
+        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+          <path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none" />
+        </svg>
+      </button>
+    </header>
+
+    <div class="babylicious-summary__body">
+      <p class="babylicious-summary__intro">{{ i18n.tx(msg.intro) }}</p>
+      @for (section of msg.sections; track section.id) {
+        <section class="babylicious-summary__section">
+          <h4 class="babylicious-summary__heading">{{ i18n.tx(section.title) }}</h4>
+          @for (row of section.rows; track row.label.he) {
+            <p class="babylicious-summary__row">
+              <span class="babylicious-summary__label">{{ i18n.tx(row.label) }}:</span>
+              {{ i18n.tx(row.value) }}
+            </p>
+          }
+        </section>
+      }
+    </div>
+  </div>
+</div>

@@ -11,6 +11,7 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { LocaleService } from '../../../../core/i18n/locale.service';
 import { scrollToConfigurator, scrollToSectionFromNav } from '../../../../shared/utils/scroll-to.util';
 import { WEDDINGS_MESSAGES } from '../../weddings.messages';
@@ -20,6 +21,7 @@ const DESKTOP_BANNER_HEIGHT = 826;
 
 @Component({
   selector: 'app-weddings-hero',
+  imports: [RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './weddings-hero.component.html',
   styleUrl: './weddings-hero.component.scss',

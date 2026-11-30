@@ -45,6 +45,10 @@ export const HOME_MESSAGES = {
     ),
     ctaPrimary: l10n('בנו את הפרויקט שלכם', 'Build your project'),
     ctaSecondary: l10n('צפו בדוגמאות', 'See examples'),
+    crossLink: l10n(
+      'מחפשים קליפ לחתונה? עברו לדף החתונות',
+      'Looking for a wedding clip? Go to the weddings page',
+    ),
   },
 
   services: {
@@ -129,8 +133,8 @@ export const HOME_MESSAGES = {
         step: 3,
         title: l10n('שולחים פרטים וחומרים', 'Send details and materials'),
         description: l10n(
-          'מספיקות תמונות ותיאור קצר — אנחנו בונים את הקליפ מהתמונות עצמן, יחד עם כל הפרטים החשובים.',
-          'A few photos and a short description are enough — we build the video from the photos themselves, along with all the important details.',
+          'מספיקות תמונות ותיאור קצר — אנחנו בונים את הקליפ מהתמונות, ולעיתים משלימים סצנות שהומצאו ב-AI על בסיסן, יחד עם כל הפרטים החשובים.',
+          'A few photos and a short description are enough — we build the video from your photos, sometimes adding AI-invented scenes based on them, along with all the important details.',
         ),
       },
       {
@@ -191,8 +195,8 @@ export const HOME_MESSAGES = {
         step: 4,
         title: l10n('הנפשה', 'Animation'),
         description: l10n(
-          'התמונות מונפשות באמצעות כלי AI שונים, והופכות לסצנות וידאו. גם כאן יש תהליך ידני: אנחנו בוחרים אילו תמונות מתאימות להיות מונפשות יחד — לכדי סרטון אחד שמשלב שתי תמונות.',
-          'The photos are animated using various AI tools and turned into video scenes. Here too there is a manual process: we choose which photos work well animated together — into a single clip that combines two images.',
+          'התמונות מונפשות באמצעות כלי AI שונים, והופכות לסצנות וידאו. גם כאן יש תהליך ידני: אנחנו בוחרים אילו תמונות מתאימות להיות מונפשות יחד — לכדי סרטון אחד שמשלב שתי תמונות. חלק מהסרטונים נוצרים לפעמים רק על סמך התמונות, כדי לקדם טוב יותר את העלילה בקליפ — הדמויות שם לא תמיד זהות ב־100% לתמונות, ואפשר לבקש בהערות שלא לשלב קטעים כאלה.',
+          'The photos are animated using various AI tools and turned into video scenes. Here too there is a manual process: we choose which photos work well animated together — into a single clip that combines two images. Some clips are sometimes created from the photos alone to better advance the story in the video — characters there are not always 100% identical to the photos, and you can ask in the notes not to include such segments.',
         ),
         method: 'hybrid',
         methodLabel: l10n('AI + ידני', 'AI + manual'),

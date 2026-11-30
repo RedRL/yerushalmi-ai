@@ -2,7 +2,7 @@
 
 export const COUPONS = {
   BACKSTAGE: { discountRate: 0.2 },
-  ALMOGUSHI: { discountRate: 0.3 },
+  ALMOGUSHI: { discountRate: 0.5 },
 } as const;
 
 export type CouponCode = keyof typeof COUPONS;

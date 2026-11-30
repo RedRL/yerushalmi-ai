@@ -16,7 +16,7 @@ import { FIELD_LIMITS } from '../../../../../core/config/field-limits.config';
 import { OCCASION_OPTIONS } from '../../../../../core/config/occasion.config';
 import { SITE_CONFIG } from '../../../../../core/config/site.config';
 import { LocaleService } from '../../../../../core/i18n/locale.service';
-import type { UiMessageKey } from '../../../../../core/i18n/messages';
+import { UI_MESSAGES, type UiMessageKey } from '../../../../../core/i18n/messages';
 import { l10n, type L10nText } from '../../../../../core/i18n/locale.types';
 import { containScrollWheel } from '../../../../../shared/utils/contain-scroll-wheel.util';
 import {
@@ -130,8 +130,7 @@ export class ProjectDetailsStepComponent {
   ];
 
   readonly isThirdPerson = computed(() => {
-    this.store.isCurrentStepValid();
-    const value = this.store.weddingForm.controls.whoPrepares.value;
+    const value = this.store.weddingPreparer();
     return value === 'friends' || value === 'family';
   });
 
@@ -151,14 +150,29 @@ export class ProjectDetailsStepComponent {
     });
   });
 
+  /** Resolve copy by selected product (song / clip / full), then אתם/הם. */
   weddingMsg(base: UiMessageKey): string {
-    if (!this.isThirdPerson()) return this.i18n.t(base);
-    const theyKey = `${base}.they` as UiMessageKey;
-    return this.i18n.t(theyKey);
+    const product = this.store.mainProduct();
+    const productSuffix =
+      product === 'song_only' ? 'song' : product === 'video_new_song' ? 'full' : null;
+    const they = this.isThirdPerson();
+
+    const candidates: string[] = [];
+    if (productSuffix && they) candidates.push(`${base}.${productSuffix}.they`);
+    if (productSuffix) candidates.push(`${base}.${productSuffix}`);
+    if (they) candidates.push(`${base}.they`);
+    candidates.push(base);
+
+    for (const key of candidates) {
+      if (Object.prototype.hasOwnProperty.call(UI_MESSAGES, key)) {
+        return this.i18n.t(key as UiMessageKey);
+      }
+    }
+    return this.i18n.t(base);
   }
 
   needsPreparerRelation(): boolean {
-    const value = this.store.weddingForm.controls.whoPrepares.value;
+    const value = this.store.weddingPreparer();
     return value === 'friends' || value === 'family';
   }
 
@@ -191,6 +205,13 @@ export class ProjectDetailsStepComponent {
   }
 
   selectMustInclude(id: WeddingMustInclude): void {
+    const current = this.store.weddingForm.controls.mustInclude.value;
+    if (current === id) {
+      this.store.weddingForm.controls.mustInclude.setValue('');
+      this.store.weddingForm.controls.proposalStory.setValue('');
+      this.store.weddingForm.controls.memorableMoment.setValue('');
+      return;
+    }
     this.store.weddingForm.controls.mustInclude.setValue(id);
     if (id === 'funny_moment') {
       this.store.weddingForm.controls.proposalStory.setValue('');
@@ -265,6 +286,7 @@ export class ProjectDetailsStepComponent {
     this.dateFieldTouched();
     const control = this.store.projectDetailsForm.controls.eventDate;
     if (!control.touched && !this.dateFieldTouched()) return null;
+    if (control.hasError('required')) return this.i18n.t('validation.eventDateRequired');
     if (control.hasError('pastDate')) return this.i18n.t('validation.eventDatePast');
     if (control.hasError('invalidDate')) return this.i18n.t('validation.eventDateInvalid');
     return null;

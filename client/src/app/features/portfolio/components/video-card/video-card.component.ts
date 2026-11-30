@@ -18,8 +18,11 @@ export class VideoCardComponent {
   readonly descriptionHe = input<string | null>(null);
   readonly descriptionEn = input<string | null>(null);
   readonly size = input<VideoCardSize>('default');
+  /** Optional link under the media (e.g. Babylicious submission summary). */
+  readonly summaryLink = input<string | null>(null);
 
   readonly play = output<PortfolioVideo>();
+  readonly summaryOpen = output<void>();
   readonly audioPlaying = signal(false);
 
   readonly title = computed(() =>
@@ -37,6 +40,21 @@ export class VideoCardComponent {
     this.i18n.isEnglish() ? this.video().tagsEn : this.video().tagsHe,
   );
 
+  readonly requiredWords = computed(() => {
+    const video = this.video();
+    if (this.i18n.isEnglish()) {
+      return video.requiredWordsEn?.length ? video.requiredWordsEn : (video.requiredWordsHe ?? []);
+    }
+    return video.requiredWordsHe ?? [];
+  });
+
+  readonly packageLabel = computed(() => {
+    const video = this.video();
+    return this.i18n.isEnglish()
+      ? (video.packageLabelEn ?? video.packageLabelHe ?? '')
+      : (video.packageLabelHe ?? '');
+  });
+
   readonly watchAria = computed(() =>
     this.i18n.tf('portfolio.watchAria', { title: this.title() }),
   );
@@ -51,5 +69,11 @@ export class VideoCardComponent {
   onActivate(): void {
     if (this.isAudioSong()) return;
     this.play.emit(this.video());
+  }
+
+  onSummaryClick(event: Event): void {
+    event.preventDefault();
+    event.stopPropagation();
+    this.summaryOpen.emit();
   }
 }

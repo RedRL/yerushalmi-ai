@@ -13,12 +13,14 @@ import { LocaleService } from '../../core/i18n/locale.service';
 import { SectionHeadingComponent } from '../../shared/components/section-heading/section-heading.component';
 import { RevealOnScrollDirective } from '../../shared/directives/reveal-on-scroll.directive';
 import type { PortfolioCategory, PortfolioVideo } from '../../shared/models/portfolio-video.model';
+import { WEDDINGS_MESSAGES } from '../weddings/weddings.messages';
 import {
   PORTFOLIO_CATEGORIES,
   PORTFOLIO_REACTIONS,
   PORTFOLIO_SONGS,
   PORTFOLIO_VIDEOS,
 } from './data/portfolio-data';
+import { BabyliciousSummaryDialogComponent } from './components/babylicious-summary-dialog/babylicious-summary-dialog.component';
 import { VideoCardComponent } from './components/video-card/video-card.component';
 import { VideoModalComponent } from './components/video-modal/video-modal.component';
 
@@ -33,7 +35,13 @@ const FEATURED_VIDEO =
 
 @Component({
   selector: 'app-portfolio',
-  imports: [SectionHeadingComponent, VideoCardComponent, VideoModalComponent, RevealOnScrollDirective],
+  imports: [
+    SectionHeadingComponent,
+    VideoCardComponent,
+    VideoModalComponent,
+    BabyliciousSummaryDialogComponent,
+    RevealOnScrollDirective,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './portfolio.component.html',
   styleUrl: './portfolio.component.scss',
@@ -57,7 +65,9 @@ export class PortfolioComponent implements OnDestroy {
   readonly reactions = PORTFOLIO_REACTIONS;
   readonly loopVideos = Array.from({ length: LOOP_SETS }, () => [...DISPLAY_VIDEOS]).flat();
   readonly selectedVideo = signal<PortfolioVideo | null>(null);
+  readonly summaryOpen = signal(false);
   readonly centeredIndex = signal(this.middleSetIndexOf(FEATURED_VIDEO_ID));
+  readonly babyliciousSummaryLink = WEDDINGS_MESSAGES.demo.summaryLink;
 
   constructor() {
     effect(() => {
@@ -103,6 +113,18 @@ export class PortfolioComponent implements OnDestroy {
 
   closeModal(): void {
     this.selectedVideo.set(null);
+  }
+
+  summaryLinkFor(video: PortfolioVideo): string | null {
+    return video.id === FEATURED_VIDEO_ID ? this.i18n.tx(this.babyliciousSummaryLink) : null;
+  }
+
+  openSummary(): void {
+    this.summaryOpen.set(true);
+  }
+
+  closeSummary(): void {
+    this.summaryOpen.set(false);
   }
 
   /** Visually to the right in RTL reading order */

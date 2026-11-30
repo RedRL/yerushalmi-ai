@@ -128,7 +128,13 @@ export function buildInquiryEmailHtml(
           ${row('כתוביות', resolveSubtitlesLabel(payload.video.subtitles))}
           ${
             hasSubtitles
-              ? `${row('קריוקי', resolveSubtitlesKaraokeLabel(payload.video.subtitlesKaraoke))}
+              ? `${row(
+                  'קריוקי',
+                  resolveSubtitlesKaraokeLabel(
+                    payload.video.subtitlesKaraoke,
+                    payload.video.subtitlesKaraokeHighlightMode,
+                  ),
+                )}
           ${colorRow('צבע כתוביות', payload.video.subtitlesColor)}
           ${
             payload.video.subtitlesKaraoke

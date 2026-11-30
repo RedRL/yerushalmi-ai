@@ -69,6 +69,15 @@
   color: var(--highlight-color, #ffd60a);
 }
 
+.frame-preview__caption--surround .frame-preview__word--on {
+  color: inherit;
+  padding: 0.05em 0.28em;
+  border-radius: 0.35em;
+  background: color-mix(in srgb, var(--highlight-color, #ffd60a) 88%, transparent);
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+
 .frame-preview__badge {
   position: absolute;
   top: 8px;

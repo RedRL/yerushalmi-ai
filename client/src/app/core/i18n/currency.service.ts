@@ -1,4 +1,5 @@
 import { Injectable, computed, effect, signal } from '@angular/core';
+import { shareCurrencyPreference } from './share-preferences.util';
 
 export type CurrencyCode = 'ILS' | 'USD';
 
@@ -25,9 +26,13 @@ function readStoredCurrency(): CurrencyCode {
   }
 }
 
+function readInitialCurrency(): CurrencyCode {
+  return shareCurrencyPreference() ?? readStoredCurrency();
+}
+
 @Injectable({ providedIn: 'root' })
 export class CurrencyService {
-  readonly currency = signal<CurrencyCode>(readStoredCurrency());
+  readonly currency = signal<CurrencyCode>(readInitialCurrency());
   readonly isIls = computed(() => this.currency() === 'ILS');
   readonly isUsd = computed(() => this.currency() === 'USD');
   readonly symbol = computed(() => (this.currency() === 'USD' ? '$' : '₪'));

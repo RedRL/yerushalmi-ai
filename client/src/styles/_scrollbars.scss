@@ -19,6 +19,48 @@
   );
 }
 
+.document-scrollbar {
+  position: fixed;
+  top: 0;
+  // Physical right — sits on top of the page, never reserves layout space.
+  right: 0;
+  bottom: 0;
+  width: var(--scrollbar-size);
+  z-index: 10000;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 160ms ease;
+
+  &--visible {
+    pointer-events: auto;
+    opacity: 1;
+  }
+
+  &--dragging {
+    user-select: none;
+  }
+}
+
+.document-scrollbar__thumb {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  min-height: 2.5rem;
+  border-radius: var(--radius-full);
+  background: var(--scrollbar-gradient);
+  background-repeat: no-repeat;
+  box-shadow: 0 0 8px rgba(155, 109, 246, 0.45);
+  cursor: default;
+  touch-action: none;
+  will-change: transform;
+
+  &:hover,
+  &--dragging {
+    background: var(--scrollbar-gradient-hover);
+  }
+}
+
 @mixin app-scrollbar {
   /* Firefox: standard properties only. Do not set these on Chromium — they
      replace `::-webkit-scrollbar` with a solid/gray OS thumb. */

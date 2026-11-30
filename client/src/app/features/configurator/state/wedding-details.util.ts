@@ -199,8 +199,7 @@ export function isWeddingDetailsComplete(form: WeddingFormValue): boolean {
   if (!trim(form.partner1About) || !trim(form.partner2About)) return false;
   if (trim(form.howMet).length < 10) return false;
   if (trim(form.lifeTogether).length < 10) return false;
-  if (!form.vibe) return false;
-  if (form.vibe === 'other' && !trim(form.customVibe)) return false;
+  // Vibe is collected on the song step (weddings), not in the story questionnaire.
   if (form.hasNicknames && !trim(form.nicknames)) return false;
   if (form.hasPet && !trim(form.petDetails)) return false;
   if (

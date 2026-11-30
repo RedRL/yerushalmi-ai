@@ -29,6 +29,8 @@ export interface InquiryVideoPayload {
   subtitles?: SubtitlesId;
   /** Karaoke-style word highlighting while the lyrics are sung. */
   subtitlesKaraoke?: boolean;
+  /** When karaoke is on: color the word itself, or paint a surround highlight. */
+  subtitlesKaraokeHighlightMode?: 'word' | 'surround';
   /** Preferred subtitle text color as `#RRGGBB`. */
   subtitlesColor?: string;
   /** Preferred karaoke highlight color as `#RRGGBB`. */

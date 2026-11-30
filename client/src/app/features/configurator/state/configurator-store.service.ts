@@ -6,7 +6,7 @@ import { firstValueFrom, merge } from 'rxjs';
 import { InquiryApiService } from '../../../core/services/inquiry-api.service';
 import { UploadApiService } from '../../../core/services/upload-api.service';
 import { PricingCalculatorService, type PriceTotals } from '../../../core/services/pricing-calculator.service';
-import { ADDON_OPTIONS, ALWAYS_INCLUDED_VIDEO_ADDONS, DEFAULT_SUBTITLES_COLOR, DEFAULT_SUBTITLES_HIGHLIGHT_COLOR, DEFAULT_VIDEO_SOURCE, DEFAULT_LENGTH_ID, DEFAULT_VIDEO_FORMAT, normalizeHexColor, normalizeLengthId, normalizeVideoFormatId, getSongLengthOptions, VIDEO_LENGTH_OPTIONS, findAddon, isSelectableAddon, PRODUCT_INCLUDES_VIDEO } from '../../../core/config/pricing.config';
+import { ADDON_OPTIONS, ALWAYS_INCLUDED_VIDEO_ADDONS, DEFAULT_SUBTITLES_COLOR, DEFAULT_SUBTITLES_HIGHLIGHT_COLOR, DEFAULT_VIDEO_SOURCE, DEFAULT_LENGTH_ID, DEFAULT_VIDEO_FORMAT, normalizeHexColor, normalizeLengthId, normalizeVideoFormatId, getSongLengthOptions, VIDEO_LENGTH_OPTIONS, findAddon, isSelectableAddon, PRODUCT_INCLUDES_VIDEO, SURPRISE_SONG_STYLE, isVocalistId } from '../../../core/config/pricing.config';
 import { getMinimumImageCountForVideoLength, getRecommendedMaxImageCountForVideoLength, getMaximumImageCountForVideoLength, getMaximumVideoCountForVideoLength } from '../../../core/config/upload-requirements.config';
 import type { AddonId, MainProductId, PriceBreakdown, PricingSelection, SongLengthId, VideoFormatId, VideoLengthId, VocalistId } from '../../../shared/models/pricing.model';
 import type { UploadedFileReference } from '../../../shared/models/upload.model';
@@ -31,7 +31,7 @@ import {
 } from '../../../core/config/coupon.config';
 import { FIELD_LIMITS } from '../../../core/config/field-limits.config';
 import { LocaleService } from '../../../core/i18n/locale.service';
-import type { UiMessageKey } from '../../../core/i18n/messages';
+import { UI_MESSAGES, type UiMessageKey } from '../../../core/i18n/messages';
 import {
   isOccasionId,
   migrateLegacyOccasion,
@@ -165,6 +165,12 @@ export class ConfiguratorStoreService {
   readonly experienceMode = signal<ExperienceMode>(this.experienceModeValue);
   readonly isWeddingsMode = computed(() => this.experienceMode() === 'weddings');
 
+  /** Who is filling the wedding form — drives אתם/הם copy. */
+  readonly weddingPreparer = computed(() => {
+    this.formRevision();
+    return this.weddingForm.controls.whoPrepares.value;
+  });
+
   readonly steps = CONFIGURATOR_STEPS;
 
   readonly currentStepIndex = signal(0);
@@ -209,6 +215,7 @@ export class ConfiguratorStoreService {
     format: this.fb.control<VideoFormatId>(DEFAULT_VIDEO_FORMAT),
     subtitles: this.fb.control<'none' | 'selected' | 'full'>('none'),
     subtitlesKaraoke: this.fb.control(false),
+    subtitlesKaraokeHighlightMode: this.fb.control<'word' | 'surround'>('word'),
     subtitlesColor: this.fb.control(DEFAULT_SUBTITLES_COLOR),
     subtitlesHighlightColor: this.fb.control(DEFAULT_SUBTITLES_HIGHLIGHT_COLOR),
     revisionNotes: this.fb.control('', Validators.maxLength(FIELD_LIMITS.videoRevisionNotes)),
@@ -219,6 +226,7 @@ export class ConfiguratorStoreService {
     occasionId: this.fb.control<OccasionId | ''>('', Validators.required),
     customOccasion: this.fb.control('', Validators.maxLength(FIELD_LIMITS.occasion)),
     eventDate: this.fb.control('', [
+      Validators.required,
       (control) => {
         const value = String(control.value ?? '').trim();
         if (!value) return null;
@@ -450,6 +458,8 @@ export class ConfiguratorStoreService {
     return {
       hasSubtitles,
       karaoke: Boolean(video.subtitlesKaraoke),
+      karaokeHighlightMode:
+        video.subtitlesKaraokeHighlightMode === 'surround' ? ('surround' as const) : ('word' as const),
       color: normalizeHexColor(video.subtitlesColor, DEFAULT_SUBTITLES_COLOR),
       highlightColor: normalizeHexColor(
         video.subtitlesHighlightColor,
@@ -503,6 +513,11 @@ export class ConfiguratorStoreService {
     if (!this.mainProduct()) return false;
     const value = this.songValue();
     if (this.songForm.controls.additionalNotes.invalid) return false;
+    if (this.isWeddingsMode()) {
+      const wedding = this.weddingValue();
+      if (!wedding.vibe) return false;
+      if (wedding.vibe === 'other' && !wedding.customVibe.trim()) return false;
+    }
     if (this.requiresExistingSongRights()) {
       return value.existingSongName.trim().length > 0 && isValidExistingSongLink(value.existingSongLink);
     }
@@ -510,10 +525,9 @@ export class ConfiguratorStoreService {
       if (!value.length) return false;
       const styles = parseSongStyles(value.style);
       if (styles.length === 0) return false;
-      const vocalist = value.vocalist;
-      if (vocalist !== 'male' && vocalist !== 'female' && vocalist !== 'both') return false;
+      if (!isVocalistId(value.vocalist)) return false;
       const onlyOther = styles.length === 1 && styles[0] === 'אחר';
-      if (onlyOther) return value.customStyle.trim().length > 0;
+      if (onlyOther && value.customStyle.trim().length === 0) return false;
       return true;
     }
     return true;
@@ -533,6 +547,7 @@ export class ConfiguratorStoreService {
         this.projectDetailsForm.controls.eventDate.valid
       );
     }
+    if (this.isWeddingOccasion()) return false;
     return this.projectDetailsForm.valid && this.isOccasionSelectionValid();
   });
 
@@ -634,7 +649,17 @@ export class ConfiguratorStoreService {
 
   readonly isExtrasStepValid = computed(() => {
     this.formRevision();
-    return this.projectDetailsForm.valid;
+    // Only the extras controls — not the whole projectDetailsForm (story/date/etc.).
+    // Requiring the full form here made "Next" on the notes screen a silent no-op.
+    const form = this.projectDetailsForm.controls;
+    return (
+      form.age.valid &&
+      form.relationship.valid &&
+      form.occupation.valid &&
+      form.characterTraits.valid &&
+      form.hobbies.valid &&
+      form.additionalNotes.valid
+    );
   });
 
   readonly isSummaryStepValid = computed(() => true);
@@ -724,7 +749,7 @@ export class ConfiguratorStoreService {
     if (!step) return false;
     if (step === 'song') return this.isActiveSongScreenReady();
     if (step === 'details') return this.isActiveDetailsScreenReady();
-    if (step === 'video') return true;
+    if (step === 'video') return this.isActiveVideoScreenReady();
     if (step === 'extras') return this.isActiveExtrasScreenReady();
     if (step === 'upload') return this.isActiveUploadScreenReady();
     return this.isStepValid(step);
@@ -789,6 +814,14 @@ export class ConfiguratorStoreService {
   private getSongStepValidationMessage(): string {
     this.formRevision();
     const value = this.songValue();
+    const field = this.activeScreen().field;
+    if (field === 'vibe') {
+      const wedding = this.weddingValue();
+      if (wedding.vibe === 'other' && !wedding.customVibe.trim()) {
+        return this.i18n.t('validation.wedding.customVibe');
+      }
+      return this.i18n.t('validation.wedding.vibe');
+    }
 
     if (this.requiresExistingSongRights()) {
       if (value.existingSongName.trim().length === 0) {
@@ -807,8 +840,7 @@ export class ConfiguratorStoreService {
       if (styles.length === 1 && styles[0] === 'אחר' && value.customStyle.trim().length === 0) {
         return this.i18n.t('validation.songCustomStyleRequired');
       }
-      const vocalist = value.vocalist;
-      if (vocalist !== 'male' && vocalist !== 'female' && vocalist !== 'both') {
+      if (!isVocalistId(value.vocalist)) {
         return this.i18n.t('validation.vocalistRequired');
       }
       if (!value.length) {
@@ -858,6 +890,9 @@ export class ConfiguratorStoreService {
     }
     if (form.controls.story.hasError('required') || form.controls.story.hasError('minlength')) {
       missing.push(this.i18n.t('validation.missing.story'));
+    }
+    if (form.controls.eventDate.hasError('required')) {
+      missing.push(this.i18n.t('validation.missing.eventDate'));
     }
     if (form.controls.eventDate.hasError('pastDate')) {
       return this.i18n.t('validation.eventDatePast');
@@ -1002,7 +1037,8 @@ export class ConfiguratorStoreService {
 
   beginWithPackage(id: MainProductId): void {
     this.selectMainProduct(id);
-    this.navigateToStep(1, 0);
+    // Skip scroll hold — the pricing CTA scrolls to the configurator on purpose.
+    this.navigateToStep(1, 0, { holdScroll: false });
   }
 
   isAddonSelected(id: AddonId): boolean {
@@ -1027,6 +1063,10 @@ export class ConfiguratorStoreService {
       videoFormat: this.videoForm.controls.format.value || DEFAULT_VIDEO_FORMAT,
       subtitles: this.videoForm.controls.subtitles.value || 'none',
       subtitlesKaraoke: this.videoForm.controls.subtitlesKaraoke.value,
+      subtitlesKaraokeHighlightMode:
+        this.videoForm.controls.subtitlesKaraokeHighlightMode.value === 'surround'
+          ? 'surround'
+          : 'word',
       subtitlesColor: normalizeHexColor(
         this.videoForm.controls.subtitlesColor.value,
         DEFAULT_SUBTITLES_COLOR,
@@ -1046,6 +1086,7 @@ export class ConfiguratorStoreService {
     this.videoForm.controls.format.setValue(DEFAULT_VIDEO_FORMAT, { emitEvent: false });
     this.videoForm.controls.subtitles.setValue('none', { emitEvent: false });
     this.videoForm.controls.subtitlesKaraoke.setValue(false, { emitEvent: false });
+    this.videoForm.controls.subtitlesKaraokeHighlightMode.setValue('word', { emitEvent: false });
     this.videoForm.controls.subtitlesColor.setValue(DEFAULT_SUBTITLES_COLOR, { emitEvent: false });
     this.videoForm.controls.subtitlesHighlightColor.setValue(DEFAULT_SUBTITLES_HIGHLIGHT_COLOR, {
       emitEvent: false,
@@ -1062,6 +1103,10 @@ export class ConfiguratorStoreService {
     const subtitles = snapshot.subtitles === 'selected' || snapshot.subtitles === 'full' ? snapshot.subtitles : 'none';
     this.videoForm.controls.subtitles.setValue(subtitles, { emitEvent: false });
     this.videoForm.controls.subtitlesKaraoke.setValue(Boolean(snapshot.subtitlesKaraoke), { emitEvent: false });
+    this.videoForm.controls.subtitlesKaraokeHighlightMode.setValue(
+      snapshot.subtitlesKaraokeHighlightMode === 'surround' ? 'surround' : 'word',
+      { emitEvent: false },
+    );
     this.videoForm.controls.subtitlesColor.setValue(
       normalizeHexColor(snapshot.subtitlesColor, DEFAULT_SUBTITLES_COLOR),
       { emitEvent: false },
@@ -1090,16 +1135,21 @@ export class ConfiguratorStoreService {
 
   toggleSongStyle(style: string): void {
     const current = parseSongStyles(this.songForm.controls.style.value);
+    const withoutSurprise = current.filter((item) => item !== SURPRISE_SONG_STYLE);
 
-    if (style === 'אחר') {
-      const next = current.includes('אחר')
-        ? current.filter((item) => item !== 'אחר')
-        : [...current, 'אחר'];
+    if (style === SURPRISE_SONG_STYLE) {
+      const next = current.includes(SURPRISE_SONG_STYLE) ? [] : [SURPRISE_SONG_STYLE];
+      this.songForm.controls.style.setValue(joinSongStyles(next));
+      this.songForm.controls.customStyle.setValue('', { emitEvent: false });
+    } else if (style === 'אחר') {
+      const next = withoutSurprise.includes('אחר')
+        ? withoutSurprise.filter((item) => item !== 'אחר')
+        : [...withoutSurprise, 'אחר'];
       this.songForm.controls.style.setValue(joinSongStyles(next));
     } else {
-      const next = current.includes(style)
-        ? current.filter((item) => item !== style)
-        : [...current, style];
+      const next = withoutSurprise.includes(style)
+        ? withoutSurprise.filter((item) => item !== style)
+        : [...withoutSurprise, style];
       this.songForm.controls.style.setValue(joinSongStyles(next));
     }
 
@@ -1222,11 +1272,16 @@ export class ConfiguratorStoreService {
     const screens = this.currentScreens();
     const index = this.subStepPosition();
     if (index < screens.length - 1) {
+      holdWindowScroll();
       this.subStepIndex.set(index + 1);
       this.persistState();
       return;
     }
-    this.goNext();
+    // Screen-level checks already passed via canContinueForward — advance the step
+    // without re-validating unrelated controls on the same form group.
+    const total = this.visibleSteps().length;
+    const nextIndex = Math.min(this.currentStepIndex() + 1, total - 1);
+    this.navigateToStep(nextIndex, 0);
   }
 
   private isActiveSongScreenReady(): boolean {
@@ -1241,6 +1296,12 @@ export class ConfiguratorStoreService {
         this.songForm.controls.additionalNotes.valid
       );
     }
+    if (field === 'vibe') {
+      const wedding = this.weddingValue();
+      if (!wedding.vibe) return false;
+      if (wedding.vibe === 'other' && !wedding.customVibe.trim()) return false;
+      return this.weddingForm.controls.vibe.valid && this.weddingForm.controls.customVibe.valid;
+    }
     if (field === 'existingSongName') return value.existingSongName.trim().length > 0;
     if (field === 'existingSongLink') return isValidExistingSongLink(value.existingSongLink);
     if (field === 'styles') {
@@ -1250,8 +1311,7 @@ export class ConfiguratorStoreService {
       return true;
     }
     if (field === 'vocalist') {
-      const vocalist = value.vocalist;
-      return vocalist === 'male' || vocalist === 'female' || vocalist === 'both';
+      return isVocalistId(value.vocalist);
     }
     if (field === 'length') return Boolean(value.length);
     return false;
@@ -1265,7 +1325,11 @@ export class ConfiguratorStoreService {
       return this.isActiveWeddingScreenReady(field);
     }
     if (field === 'personName') return form.controls.personName.valid;
-    if (field === 'occasion') return this.isOccasionSelectionValid();
+    if (field === 'occasion') {
+      // Wedding projects belong on the dedicated weddings page — block Next here.
+      if (this.isWeddingOccasion()) return false;
+      return this.isOccasionSelectionValid();
+    }
     if (field === 'story') return form.controls.story.valid;
     if (field === 'eventDate') return form.controls.eventDate.valid;
     return false;
@@ -1326,6 +1390,12 @@ export class ConfiguratorStoreService {
     return this.isUploadStepValid();
   }
 
+  private isActiveVideoScreenReady(): boolean {
+    const field = this.activeScreen().field;
+    if (field === 'notes') return this.videoForm.controls.revisionNotes.valid;
+    return true;
+  }
+
   private isOccasionSelectionValid(): boolean {
     const { occasionId, customOccasion } = this.projectDetailsValue();
     if (!isOccasionId(occasionId)) return false;
@@ -1377,6 +1447,9 @@ export class ConfiguratorStoreService {
     }
     if (field === 'personName') return this.i18n.t('validation.personNameRequired');
     if (field === 'occasion') {
+      if (this.isWeddingOccasion()) {
+        return this.i18n.t('validation.occasionWeddingBlocked');
+      }
       if (form.controls.occasionId.value === 'other') {
         return this.i18n.t('validation.occasionCustomRequired');
       }
@@ -1384,6 +1457,7 @@ export class ConfiguratorStoreService {
     }
     if (field === 'story') return this.i18n.t('validation.storyRequired');
     if (field === 'eventDate') {
+      if (form.controls.eventDate.hasError('required')) return this.i18n.t('validation.eventDateRequired');
       if (form.controls.eventDate.hasError('pastDate')) return this.i18n.t('validation.eventDatePast');
       return this.i18n.t('validation.eventDateInvalid');
     }
@@ -1391,27 +1465,77 @@ export class ConfiguratorStoreService {
   }
 
   private getActiveWeddingDetailsMessage(field: string | undefined): string {
+    const form = this.weddingForm;
+    const value = this.weddingValue();
     switch (field) {
-      case 'coupleNames':
+      case 'coupleNames': {
+        if (form.controls.partner1Name.invalid && form.controls.partner2Name.invalid) {
+          return this.i18n.t('validation.wedding.coupleNames');
+        }
+        if (form.controls.partner1Name.invalid) {
+          return this.i18n.t('validation.wedding.partner1Name');
+        }
+        if (form.controls.partner2Name.invalid) {
+          return this.i18n.t('validation.wedding.partner2Name');
+        }
         return this.i18n.t('validation.wedding.coupleNames');
-      case 'whoPrepares':
-        return this.i18n.t('validation.wedding.whoPrepares');
-      case 'partnerAbout':
+      }
+      case 'whoPrepares': {
+        if (!value.whoPrepares) {
+          return this.productMsg('validation.wedding.whoPrepares');
+        }
+        if (
+          (value.whoPrepares === 'friends' || value.whoPrepares === 'family') &&
+          !value.preparerRelation.trim()
+        ) {
+          return this.i18n.t('validation.wedding.preparerRelation');
+        }
+        return this.productMsg('validation.wedding.whoPrepares');
+      }
+      case 'partnerAbout': {
+        if (form.controls.partner1About.invalid && form.controls.partner2About.invalid) {
+          return this.i18n.t('validation.wedding.partnerAbout');
+        }
+        if (form.controls.partner1About.invalid) {
+          return this.i18n.t('validation.wedding.partner1About');
+        }
+        if (form.controls.partner2About.invalid) {
+          return this.i18n.t('validation.wedding.partner2About');
+        }
         return this.i18n.t('validation.wedding.partnerAbout');
+      }
       case 'howMet':
         return this.i18n.t('validation.wedding.howMet');
-      case 'lifeTogether':
-        return this.i18n.t('validation.wedding.lifeTogether');
-      case 'vibe': {
-        const vibe = this.weddingValue().vibe;
-        if (vibe === 'other' && !this.weddingValue().customVibe.trim()) {
-          return this.i18n.t('validation.wedding.customVibe');
+      case 'lifeTogether': {
+        if (!form.controls.lifeTogether.valid) {
+          return this.i18n.t('validation.wedding.lifeTogether');
         }
-        return this.i18n.t('validation.wedding.vibe');
+        if (value.hasNicknames && !value.nicknames.trim()) {
+          return this.i18n.t('validation.wedding.nicknames');
+        }
+        if (value.hasPet && !value.petDetails.trim()) {
+          return this.productMsg('validation.wedding.petDetails');
+        }
+        return this.i18n.t('validation.wedding.lifeTogether');
       }
-      case 'mustInclude':
+      case 'mustInclude': {
+        const choice = value.mustInclude;
+        if (choice === 'proposal' || choice === 'both') {
+          if (value.proposalStory.trim().length < 5) {
+            return this.i18n.t('validation.wedding.proposalStory');
+          }
+        }
+        if (choice === 'funny_moment' || choice === 'both') {
+          if (value.memorableMoment.trim().length < 5) {
+            return this.i18n.t('validation.wedding.memorableMoment');
+          }
+        }
         return this.i18n.t('validation.wedding.mustInclude');
+      }
       case 'eventDate':
+        if (this.projectDetailsForm.controls.eventDate.hasError('required')) {
+          return this.i18n.t('validation.eventDateRequired');
+        }
         if (this.projectDetailsForm.controls.eventDate.hasError('pastDate')) {
           return this.i18n.t('validation.eventDatePast');
         }
@@ -1458,6 +1582,7 @@ export class ConfiguratorStoreService {
 
   goBack(): void {
     if (this.subStepIndex() > 0) {
+      holdWindowScroll();
       this.subStepIndex.update((value) => value - 1);
       this.persistState();
       return;
@@ -1486,8 +1611,16 @@ export class ConfiguratorStoreService {
     this.navigateToStep(index, 0);
   }
 
-  private navigateToStep(index: number, subStep = 0): void {
-    holdWindowScroll();
+  private navigateToStep(
+    index: number,
+    subStep = 0,
+    options: { holdScroll?: boolean } = {},
+  ): void {
+    // Keep the page pinned while step content remounts / height changes (esp. upload ↔ prior).
+    // Skip when an intentional page scroll (e.g. package CTA → configurator) is in progress.
+    if (options.holdScroll !== false) {
+      holdWindowScroll(900);
+    }
     this.currentStepIndex.set(index);
     this.subStepIndex.set(subStep);
     this.clearStepErrors(this.visibleSteps()[index]?.id);
@@ -1577,6 +1710,13 @@ export class ConfiguratorStoreService {
       this.songForm.controls.existingSongLink.markAsTouched();
       return;
     }
+    if (field === 'vibe') {
+      this.weddingForm.controls.vibe.markAsTouched();
+      if (this.weddingForm.controls.vibe.value === 'other') {
+        this.weddingForm.controls.customVibe.markAsTouched();
+      }
+      return;
+    }
     if (field === 'styles') {
       this.songForm.controls.style.markAsTouched();
       if (this.isOtherStyleOnly()) this.songForm.controls.customStyle.markAsTouched();
@@ -1584,6 +1724,26 @@ export class ConfiguratorStoreService {
     }
     if (field === 'vocalist') this.songForm.controls.vocalist.markAsTouched();
     if (field === 'length') this.songForm.controls.length.markAsTouched();
+  }
+
+  /** Product-aware UI string: prefers `.song` / `.full` / `.video` variants when present. */
+  productMsg(base: UiMessageKey): string {
+    const product = this.mainProduct();
+    const suffix =
+      product === 'song_only'
+        ? 'song'
+        : product === 'video_new_song'
+          ? 'full'
+          : product === 'video_existing_song'
+            ? 'video'
+            : null;
+    if (suffix) {
+      const key = `${base}.${suffix}`;
+      if (Object.prototype.hasOwnProperty.call(UI_MESSAGES, key)) {
+        return this.i18n.t(key as UiMessageKey);
+      }
+    }
+    return this.i18n.t(base);
   }
 
   private focusBlockingScreen(): void {
@@ -1596,8 +1756,8 @@ export class ConfiguratorStoreService {
         return;
       }
       const form = this.projectDetailsForm;
-      if (form.controls.personName.invalid) this.subStepIndex.set(0);
-      else if (!this.isOccasionSelectionValid()) this.subStepIndex.set(1);
+      if (!this.isOccasionSelectionValid() || this.isWeddingOccasion()) this.subStepIndex.set(0);
+      else if (form.controls.personName.invalid) this.subStepIndex.set(1);
       else if (form.controls.story.invalid) this.subStepIndex.set(2);
       else if (form.controls.eventDate.invalid) this.subStepIndex.set(3);
       return;
@@ -1614,7 +1774,7 @@ export class ConfiguratorStoreService {
       const stylesMissing =
         styles.length === 0 ||
         (styles.length === 1 && styles[0] === 'אחר' && value.customStyle.trim().length === 0);
-      const voiceMissing = vocalist !== 'male' && vocalist !== 'female' && vocalist !== 'both';
+      const voiceMissing = !isVocalistId(vocalist);
       if (stylesMissing) this.subStepIndex.set(0);
       else if (voiceMissing) this.subStepIndex.set(1);
       else if (!value.length) this.subStepIndex.set(2);
@@ -1716,7 +1876,7 @@ export class ConfiguratorStoreService {
       payload.song = {
         style: undefinedIfEmpty(song.style),
         customStyle: styles.includes('אחר') ? undefinedIfEmpty(song.customStyle) : undefined,
-        vocalist: song.vocalist === 'male' || song.vocalist === 'female' || song.vocalist === 'both' ? song.vocalist : undefined,
+        vocalist: isVocalistId(song.vocalist) ? song.vocalist : undefined,
         mood: undefinedIfEmpty(song.mood),
         length: undefinedIfEmpty(song.length),
         namesToInclude: splitToList(song.namesToInclude),
@@ -1746,6 +1906,8 @@ export class ConfiguratorStoreService {
               subtitlesColor: normalizeHexColor(video.subtitlesColor, DEFAULT_SUBTITLES_COLOR),
               ...(video.subtitlesKaraoke
                 ? {
+                    subtitlesKaraokeHighlightMode:
+                      video.subtitlesKaraokeHighlightMode === 'surround' ? 'surround' : 'word',
                     subtitlesHighlightColor: normalizeHexColor(
                       video.subtitlesHighlightColor,
                       DEFAULT_SUBTITLES_HIGHLIGHT_COLOR,
@@ -2030,6 +2192,7 @@ export class ConfiguratorStoreService {
       format: DEFAULT_VIDEO_FORMAT,
       subtitles: 'none',
       subtitlesKaraoke: false,
+      subtitlesKaraokeHighlightMode: 'word',
       subtitlesColor: DEFAULT_SUBTITLES_COLOR,
       subtitlesHighlightColor: DEFAULT_SUBTITLES_HIGHLIGHT_COLOR,
       revisionNotes: '',
@@ -2185,6 +2348,8 @@ export class ConfiguratorStoreService {
       DEFAULT_SUBTITLES_HIGHLIGHT_COLOR,
     );
     savedVideoForm.subtitlesKaraoke = Boolean(savedVideoForm.subtitlesKaraoke);
+    savedVideoForm.subtitlesKaraokeHighlightMode =
+      savedVideoForm.subtitlesKaraokeHighlightMode === 'surround' ? 'surround' : 'word';
     this.videoForm.patchValue(savedVideoForm as typeof this.videoForm.value, { emitEvent: false });
     this.projectDetailsForm.patchValue(saved.projectDetailsForm ?? {}, { emitEvent: false });
     this.restoreOccasionSelection(saved.projectDetailsForm ?? {});

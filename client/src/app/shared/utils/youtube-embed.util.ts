@@ -53,4 +53,7 @@ export function bindYouTubePlayer(iframe: HTMLIFrameElement | null | undefined):
 export function disableYouTubeCaptions(iframe: HTMLIFrameElement | null | undefined): void {
   postToYouTubePlayer(iframe, 'unloadModule', ['captions']);
   postToYouTubePlayer(iframe, 'unloadModule', ['cc']);
+  // Clear any active caption track (auto-generated / burned-in menu CC).
+  postToYouTubePlayer(iframe, 'setOption', ['captions', 'track', {}]);
+  postToYouTubePlayer(iframe, 'setOption', ['cc', 'track', {}]);
 }

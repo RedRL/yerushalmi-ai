@@ -43,12 +43,14 @@ export const STYLE_TONES: Record<string, ToneVisual> = {
   'בלוז': { color: '#3b82f6', ink: '#f4f8ff' },
   'אינדי': { color: '#2dd4bf', ink: '#042f2e' },
   'אחר': { color: '#c084fc', ink: '#1e1033' },
+  'תפתיעו אותנו': { color: '#f59e0b', ink: '#1c1304' },
 };
 
 export const VOICE_TONES: Record<VocalistId, ToneVisual> = {
   male: { color: '#1d4ed8', ink: '#f5f8ff' },
   female: { color: '#e11d48', ink: '#fff5f7' },
   both: { color: '#7c3aed', ink: '#f7f3ff' },
+  surprise: { color: '#f59e0b', ink: '#1c1304' },
 };
 
 export const FORMAT_CAPTIONS: Record<VideoFormatId, L10nText> = {

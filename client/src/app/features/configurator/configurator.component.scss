@@ -317,7 +317,7 @@ $configurator-sidebar-width: clamp(16.5rem, 22vw, 23.75rem);
     position: relative;
     z-index: 6;
     padding-top: var(--space-2);
-    background: var(--color-bg-elevated);
+    background: transparent;
   }
 }
 

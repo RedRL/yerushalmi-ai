@@ -16,6 +16,7 @@
           [filled]="true"
           [badge]="lengthLabel()"
           [karaoke]="karaokeEnabled()"
+          [karaokeHighlightMode]="karaokeHighlightMode()"
           [captionColor]="subtitlesColor()"
           [highlightColor]="highlightColor()"
         />
@@ -41,6 +42,7 @@
           [subtitles]="subtitles()"
           [filled]="true"
           [karaoke]="karaokeEnabled()"
+          [karaokeHighlightMode]="karaokeHighlightMode()"
           [captionColor]="subtitlesColor()"
           [highlightColor]="highlightColor()"
         />
@@ -77,6 +79,7 @@
           [subtitles]="subtitles()"
           [filled]="true"
           [karaoke]="karaokeEnabled()"
+          [karaokeHighlightMode]="karaokeHighlightMode()"
           [captionColor]="subtitlesColor()"
           [highlightColor]="highlightColor()"
         />
@@ -100,14 +103,18 @@
 
         @if (hasSubtitles()) {
           <div #subtitleOptions class="subtitle-options" [formGroup]="store.videoForm">
-            <div class="choice-pair" role="radiogroup" [attr.aria-label]="i18n.t('video.karaoke.groupAria')">
+            <div
+              class="choice-pair choice-pair--triple"
+              role="radiogroup"
+              [attr.aria-label]="i18n.t('video.karaoke.groupAria')"
+            >
               <button
                 type="button"
                 class="choice-chip"
                 role="radio"
                 [attr.aria-checked]="!karaokeEnabled()"
                 [class.choice-chip--on]="!karaokeEnabled()"
-                (click)="selectKaraoke(false)"
+                (click)="selectKaraoke('off')"
               >
                 <span>{{ i18n.t('video.karaoke.offTitle') }}</span>
                 <small>{{ i18n.t('video.karaoke.offHint') }}</small>
@@ -116,12 +123,23 @@
                 type="button"
                 class="choice-chip"
                 role="radio"
-                [attr.aria-checked]="karaokeEnabled()"
-                [class.choice-chip--on]="karaokeEnabled()"
-                (click)="selectKaraoke(true)"
+                [attr.aria-checked]="karaokeEnabled() && karaokeHighlightMode() === 'word'"
+                [class.choice-chip--on]="karaokeEnabled() && karaokeHighlightMode() === 'word'"
+                (click)="selectKaraoke('word')"
               >
                 <span>{{ i18n.t('video.karaoke.onTitle') }}</span>
                 <small>{{ i18n.t('video.karaoke.onHint') }}</small>
+              </button>
+              <button
+                type="button"
+                class="choice-chip"
+                role="radio"
+                [attr.aria-checked]="karaokeEnabled() && karaokeHighlightMode() === 'surround'"
+                [class.choice-chip--on]="karaokeEnabled() && karaokeHighlightMode() === 'surround'"
+                (click)="selectKaraoke('surround')"
+              >
+                <span>{{ i18n.t('video.karaoke.surroundTitle') }}</span>
+                <small>{{ i18n.t('video.karaoke.surroundHint') }}</small>
               </button>
             </div>
 
@@ -156,20 +174,33 @@
                 </label>
               }
             </div>
-
-            <label class="notes-field" for="videoRevisionNotes">
-              <span class="notes-field__label">{{ i18n.t('video.notes.label') }} <span class="notes-field__optional">{{ i18n.t('common.optionalParen') }}</span></span>
-              <textarea
-                id="videoRevisionNotes"
-                class="field__control notes-field__input"
-                formControlName="revisionNotes"
-                rows="3"
-                [maxlength]="limits.videoRevisionNotes"
-                [placeholder]="i18n.t('video.notes.placeholder')"
-              ></textarea>
-            </label>
           </div>
         }
+      </app-wizard-screen>
+    }
+    @case ('notes') {
+      <app-wizard-screen
+        [showActions]="false"
+        [kicker]="i18n.t('video.kicker')"
+        [heading]="i18n.t('video.notes.heading')"
+        [description]="i18n.t('video.notes.description')"
+        [index]="screenIndex()"
+        [total]="screenTotal()"
+        (continued)="advance()"
+      >
+        <div [formGroup]="store.videoForm">
+          <label class="notes-field" for="videoRevisionNotes">
+            <span class="notes-field__label">{{ i18n.t('video.notes.label') }} <span class="notes-field__optional">{{ i18n.t('common.optionalParen') }}</span></span>
+            <textarea
+              id="videoRevisionNotes"
+              class="field__control notes-field__input"
+              formControlName="revisionNotes"
+              rows="5"
+              [maxlength]="limits.videoRevisionNotes"
+              [placeholder]="i18n.t('video.notes.placeholder')"
+            ></textarea>
+          </label>
+        </div>
       </app-wizard-screen>
     }
   }

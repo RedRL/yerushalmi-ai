@@ -130,9 +130,11 @@ export class SummaryStepComponent {
   readonly karaokeLabel = computed(() => {
     const style = this.store.subtitleStyle();
     if (!style.hasSubtitles) return null;
-    return style.karaoke
-      ? `${this.i18n.t('video.karaoke.onTitle')} — ${this.i18n.t('video.karaoke.onHint')}`
-      : this.i18n.t('video.karaoke.offTitle');
+    if (!style.karaoke) return this.i18n.t('video.karaoke.offTitle');
+    if (style.karaokeHighlightMode === 'surround') {
+      return `${this.i18n.t('video.karaoke.surroundTitle')} — ${this.i18n.t('video.karaoke.surroundHint')}`;
+    }
+    return `${this.i18n.t('video.karaoke.onTitle')} — ${this.i18n.t('video.karaoke.onHint')}`;
   });
 
   readonly subtitlesColorLabel = computed(() => {

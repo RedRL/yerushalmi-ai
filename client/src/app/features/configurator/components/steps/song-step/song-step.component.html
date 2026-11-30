@@ -89,6 +89,40 @@
         />
       </app-wizard-screen>
     }
+    @case ('vibe') {
+      <app-wizard-screen
+        [kicker]="i18n.t('song.kicker')"
+        [heading]="weddingMsg('details.wedding.vibe.heading')"
+        [description]="weddingMsg('details.wedding.vibe.description')"
+        [showActions]="false"
+        [index]="screenIndex()"
+        [total]="screenTotal()"
+      >
+        <div class="choice-row" role="radiogroup" [attr.aria-label]="weddingMsg('details.wedding.vibe.heading')">
+          @for (option of vibeOptions; track option.id) {
+            <button
+              type="button"
+              class="choice-chip"
+              role="radio"
+              [attr.aria-checked]="store.weddingForm.controls.vibe.value === option.id"
+              [class.choice-chip--on]="store.weddingForm.controls.vibe.value === option.id"
+              (click)="selectVibe(option.id)"
+            >
+              {{ i18n.t(option.labelKey) }}
+            </button>
+          }
+        </div>
+        @if (showCustomVibe()) {
+          <input
+            class="field__control wizard-input"
+            [formControl]="store.weddingForm.controls.customVibe"
+            [placeholder]="i18n.t('details.wedding.vibe.customPlaceholder')"
+            [maxlength]="limits.customVibe"
+            [attr.aria-label]="i18n.t('details.wedding.vibe.customPlaceholder')"
+          />
+        }
+      </app-wizard-screen>
+    }
     @case ('optional') {
       <app-wizard-screen
         [kicker]="i18n.t('song.kicker')"

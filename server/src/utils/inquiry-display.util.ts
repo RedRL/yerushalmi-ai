@@ -51,9 +51,15 @@ export function resolveSubtitlesLabel(subtitlesId: string | undefined): string |
   return SUBTITLES_PRICES[subtitlesId as SubtitlesId]?.labelHe ?? subtitlesId;
 }
 
-export function resolveSubtitlesKaraokeLabel(value: boolean | undefined): string | undefined {
+export function resolveSubtitlesKaraokeLabel(
+  value: boolean | undefined,
+  mode?: 'word' | 'surround',
+): string | undefined {
   if (value == null) return undefined;
-  return value ? 'כן — כל מילה מושרת מודגשת' : 'לא';
+  if (!value) return 'לא';
+  return mode === 'surround'
+    ? 'כן — צבע מסביב למילה המושרת'
+    : 'כן — המילה המושרת בצבע אחר';
 }
 
 export function resolveVocalistLabel(vocalistId: string | undefined): string | undefined {
@@ -61,6 +67,7 @@ export function resolveVocalistLabel(vocalistId: string | undefined): string | u
   if (vocalistId === 'male') return 'זמר';
   if (vocalistId === 'female') return 'זמרת';
   if (vocalistId === 'both') return 'שילוב של זמר וזמרת';
+  if (vocalistId === 'surprise') return 'תפתיעו אותנו';
   return vocalistId;
 }
 

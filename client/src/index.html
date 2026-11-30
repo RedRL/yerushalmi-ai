@@ -2,6 +2,19 @@
 <html lang="he" dir="rtl">
 <head>
   <meta charset="utf-8">
+  <script>
+    // Share links (?lang=en) — set dir/lang before paint to avoid a Hebrew flash.
+    (function () {
+      try {
+        var p = new URLSearchParams(location.search);
+        var lang = (p.get('lang') || p.get('locale') || '').toLowerCase();
+        if (lang === 'en' || lang === 'english') {
+          document.documentElement.lang = 'en';
+          document.documentElement.dir = 'ltr';
+        }
+      } catch (e) {}
+    })();
+  </script>
   <title>YERUSHALMI.AI | קליפים מוזיקליים ושירים בהתאמה אישית</title>
   <base href="/">
   <meta name="viewport" content="width=device-width, initial-scale=1">

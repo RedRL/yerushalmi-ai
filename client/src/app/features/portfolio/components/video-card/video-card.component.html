@@ -50,6 +50,14 @@
   <div class="video-card__body">
     <h3 class="video-card__title">{{ title() }}</h3>
     <p class="video-card__description">{{ description() }}</p>
+    @if (packageLabel()) {
+      <div class="video-card__genres" [attr.aria-label]="i18n.t('portfolio.packageAria')">
+        <span class="video-card__genre-label">{{ i18n.t('portfolio.packageLabel') }}</span>
+        <ul class="video-card__tags">
+          <li class="video-card__tag video-card__tag--package">{{ packageLabel() }}</li>
+        </ul>
+      </div>
+    }
     @if (tags().length) {
       <div class="video-card__genres">
         <span class="video-card__genre-label">{{ i18n.t('portfolio.styleLabel') }}</span>
@@ -60,15 +68,20 @@
         </ul>
       </div>
     }
-    @if (video().requiredWordsHe?.length) {
-      <div class="video-card__genres video-card__genres--words">
+    @if (requiredWords().length) {
+      <div class="video-card__genres">
         <span class="video-card__genre-label">{{ i18n.t('portfolio.requiredWordsLabel') }}</span>
         <ul class="video-card__tags" [attr.aria-label]="i18n.t('portfolio.requiredWordsAria')">
-          @for (word of video().requiredWordsHe; track word) {
+          @for (word of requiredWords(); track word) {
             <li class="video-card__tag video-card__tag--words">{{ word }}</li>
           }
         </ul>
       </div>
+    }
+    @if (summaryLink(); as link) {
+      <button type="button" class="video-card__summary-link" (click)="onSummaryClick($event)">
+        {{ link }}
+      </button>
     }
   </div>
 </article>

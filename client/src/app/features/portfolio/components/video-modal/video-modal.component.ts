@@ -49,7 +49,9 @@ export class VideoModalComponent implements OnInit, OnDestroy {
   private readonly youtubeFrame = viewChild<ElementRef<HTMLIFrameElement>>('youtubeFrame');
   private previouslyFocusedElement: HTMLElement | null = null;
   private lockedScrollY = 0;
+  private savedDocumentDir: string | null = null;
   private readonly onPlayerMessage = (event: MessageEvent): void => this.onYouTubeMessage(event);
+  private readonly onFullscreenChange = (): void => this.syncFullscreenDirection();
 
   readonly isSong = computed(() => this.video().kind === 'song');
   readonly audioSrc = computed(() => {
@@ -79,11 +81,16 @@ export class VideoModalComponent implements OnInit, OnDestroy {
     this.previouslyFocusedElement = document.activeElement as HTMLElement | null;
     this.lockBodyScroll();
     window.addEventListener('message', this.onPlayerMessage);
+    document.addEventListener('fullscreenchange', this.onFullscreenChange);
+    document.addEventListener('webkitfullscreenchange', this.onFullscreenChange);
     queueMicrotask(() => this.dialogRef()?.nativeElement.focus());
   }
 
   ngOnDestroy(): void {
     window.removeEventListener('message', this.onPlayerMessage);
+    document.removeEventListener('fullscreenchange', this.onFullscreenChange);
+    document.removeEventListener('webkitfullscreenchange', this.onFullscreenChange);
+    this.restoreDocumentDirection();
     this.unlockBodyScroll();
     this.restoreFocusWithoutScroll();
   }
@@ -98,6 +105,38 @@ export class VideoModalComponent implements OnInit, OnDestroy {
     if (event.source !== this.youtubeFrame()?.nativeElement?.contentWindow) return;
     if (typeof event.data !== 'string' || !event.data.includes('info')) return;
     disableYouTubeCaptions(this.youtubeFrame()?.nativeElement);
+  }
+
+  /**
+   * RTL pages can pin YouTube's native fullscreen to the physical right in
+   * landscape. Force LTR on <html> while fullscreen, then restore.
+   */
+  private syncFullscreenDirection(): void {
+    const doc = document as Document & { webkitFullscreenElement?: Element | null };
+    const fullscreenEl = document.fullscreenElement ?? doc.webkitFullscreenElement ?? null;
+    const iframe = this.youtubeFrame()?.nativeElement ?? null;
+    const isOurPlayer =
+      !!fullscreenEl &&
+      !!iframe &&
+      (fullscreenEl === iframe ||
+        fullscreenEl === this.hostRef.nativeElement ||
+        this.hostRef.nativeElement.contains(fullscreenEl));
+
+    if (isOurPlayer) {
+      if (this.savedDocumentDir === null) {
+        this.savedDocumentDir = document.documentElement.getAttribute('dir') || 'rtl';
+        document.documentElement.setAttribute('dir', 'ltr');
+      }
+      return;
+    }
+
+    this.restoreDocumentDirection();
+  }
+
+  private restoreDocumentDirection(): void {
+    if (this.savedDocumentDir === null) return;
+    document.documentElement.setAttribute('dir', this.savedDocumentDir);
+    this.savedDocumentDir = null;
   }
 
   private lockBodyScroll(): void {

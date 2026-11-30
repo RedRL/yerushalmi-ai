@@ -4,7 +4,7 @@
       <app-wizard-screen
         [kicker]="i18n.t('extras.kicker')"
         [heading]="i18n.tx(copy().whoHeading)"
-        [description]="i18n.t('extras.who.description')"
+        [description]="whoDescription()"
         [showActions]="false"
         [index]="screenIndex()"
         [total]="screenTotal()"

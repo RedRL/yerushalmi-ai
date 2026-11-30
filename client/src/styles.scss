@@ -23,10 +23,22 @@
 
 html {
   scroll-behavior: smooth;
-  overflow-y: scroll;
+  // Page scrolls, but the native document scrollbar must take ZERO layout
+  // space — otherwise banners leave a reserved strip on the right. The visible
+  // thumb is the fixed overlay from `app-document-scrollbar`.
+  // Use overflow-x: clip (not hidden) so position:sticky on the header still works.
+  overflow-y: auto;
+  overflow-x: clip;
   overflow-anchor: none;
-  scrollbar-gutter: stable;
-  @include scrollbars.app-scrollbar;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+
+  &::-webkit-scrollbar {
+    width: 0 !important;
+    height: 0 !important;
+    display: none !important;
+    background: transparent;
+  }
 
   &.scroll-restoring,
   &.is-js-scrolling {
@@ -40,11 +52,6 @@ html {
   }
 }
 
-body {
-  @include scrollbars.app-scrollbar;
-}
-
-
 html,
 body {
   margin: 0;
@@ -53,6 +60,8 @@ body {
 
 body {
   min-height: 100vh;
+  width: 100%;
+  max-width: 100%;
   background-color: var(--color-bg-base);
   background-image:
     radial-gradient(ellipse 90% 60% at 15% -5%, rgba(79, 124, 255, 0.18), transparent 55%),
@@ -65,12 +74,22 @@ body {
   line-height: var(--line-height-body);
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
+  // Do not set overflow-x:hidden here — it breaks sticky header.
   overflow-x: clip;
-  max-width: 100%;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+
+  &::-webkit-scrollbar {
+    width: 0 !important;
+    height: 0 !important;
+    display: none !important;
+  }
 }
 
 main {
+  // clip avoids creating a scrollport that would break sticky descendants.
   overflow-x: clip;
+  width: 100%;
   max-width: 100%;
 }
 
@@ -133,6 +152,13 @@ body.scroll-locked {
   width: 100%;
   left: 0;
   right: 0;
+}
+
+/* Hide the custom page scrollbar while a modal owns the screen. */
+body.scroll-locked .document-scrollbar {
+  opacity: 0 !important;
+  visibility: hidden;
+  pointer-events: none !important;
 }
 
 .visually-hidden {
@@ -485,6 +511,7 @@ select.field__control {
 /* Styled scrollbars for overflow containers (configurator body uses appPersistentScrollbar). */
 :where(
   .summary-step__dialog-body,
+  .babylicious-summary__body,
   .file-upload__gallery,
   .file-upload__list,
   .header__mobile-nav,
@@ -495,6 +522,7 @@ select.field__control {
 
 :where(
   .summary-step__dialog-body,
+  .babylicious-summary__body,
   .file-upload__gallery,
   .header__mobile-nav
 ) {
