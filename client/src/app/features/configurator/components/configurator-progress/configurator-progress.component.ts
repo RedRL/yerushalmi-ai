@@ -29,6 +29,7 @@ export class ConfiguratorProgressComponent {
   }
 
   onStepClick(index: number): void {
+    if (this.store.submitResult()) return;
     this.store.goToStep(index);
   }
 }

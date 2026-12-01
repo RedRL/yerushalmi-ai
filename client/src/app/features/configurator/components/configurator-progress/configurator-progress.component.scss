@@ -99,6 +99,12 @@
   @include bp.respond-down('lg') {
     gap: var(--space-1);
   }
+
+  &--locked,
+  &:disabled {
+    cursor: default;
+    pointer-events: none;
+  }
 }
 
 .progress__dot {

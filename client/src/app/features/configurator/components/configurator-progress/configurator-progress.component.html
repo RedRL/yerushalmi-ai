@@ -10,6 +10,8 @@
         <button
           type="button"
           class="progress__button"
+          [class.progress__button--locked]="!!store.submitResult()"
+          [disabled]="!!store.submitResult()"
           (mousedown)="$event.preventDefault()"
           (click)="onStepClick(index)"
           [attr.aria-current]="stepState(index) === 'current' ? 'step' : null"

@@ -1018,6 +1018,10 @@ export class ConfiguratorStoreService {
   }
 
   selectMainProduct(id: MainProductId): void {
+    if (this.submitResult()) {
+      this.reset();
+    }
+
     const previous = this.mainProduct();
     if (previous === id) {
       this.persistState();
@@ -1051,6 +1055,7 @@ export class ConfiguratorStoreService {
   }
 
   beginWithPackage(id: MainProductId): void {
+    // Clears a completed submission first (via selectMainProduct), then jumps to details.
     this.selectMainProduct(id);
     // Skip scroll hold — the pricing CTA scrolls to the configurator on purpose.
     this.navigateToStep(1, 0, { holdScroll: false });
@@ -1306,6 +1311,7 @@ export class ConfiguratorStoreService {
   }
 
   continueForward(): void {
+    if (this.submitResult()) return;
     if (!this.canContinueForward()) {
       this.markCurrentStepTouched();
       this.focusBlockingScreen();
@@ -1592,6 +1598,7 @@ export class ConfiguratorStoreService {
   }
 
   goNext(): void {
+    if (this.submitResult()) return;
     if (!this.isCurrentStepValid()) {
       this.markCurrentStepTouched();
       return;
@@ -1623,6 +1630,7 @@ export class ConfiguratorStoreService {
   }
 
   goBack(): void {
+    if (this.submitResult()) return;
     if (this.subStepIndex() > 0) {
       holdWindowScroll();
       this.subStepIndex.update((value) => value - 1);
@@ -1640,6 +1648,7 @@ export class ConfiguratorStoreService {
   }
 
   goToStep(index: number): void {
+    if (this.submitResult()) return;
     if (index === this.currentStepIndex()) return;
     if (index <= this.currentStepIndex()) {
       this.navigateToStep(index, 0);
@@ -1658,6 +1667,7 @@ export class ConfiguratorStoreService {
     subStep = 0,
     options: { holdScroll?: boolean } = {},
   ): void {
+    if (this.submitResult()) return;
     // Keep the page pinned while step content remounts / height changes (esp. upload ↔ prior).
     // Skip when an intentional page scroll (e.g. package CTA → configurator) is in progress.
     if (options.holdScroll !== false) {
