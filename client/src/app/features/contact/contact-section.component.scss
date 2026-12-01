@@ -99,11 +99,7 @@
   font-size: var(--font-size-body);
   font-weight: var(--font-weight-semibold);
   text-decoration: none;
-  transition: transform var(--transition-fast) var(--ease-out), box-shadow var(--transition-fast);
-
-  &:hover:not(:disabled) {
-    transform: translateY(-2px);
-  }
+  @include button-hover-elevate;
 
   &:disabled {
     opacity: 0.6;
@@ -114,7 +110,7 @@
 .contact__cta--primary {
   background: var(--gradient-brand);
   color: var(--color-text-on-accent);
-  box-shadow: var(--shadow-glow-purple);
+  @include button-hover-elevate;
 }
 
 .contact__cta--secondary {

@@ -192,39 +192,19 @@ export class ProjectDetailsStepComponent {
 
   selectPreparer(id: WeddingPreparer): void {
     this.store.weddingForm.controls.whoPrepares.setValue(id);
-    if (id === 'couple') {
-      this.store.weddingForm.controls.preparerRelation.setValue('');
-    }
   }
 
   selectVibe(id: WeddingVibe): void {
     this.store.weddingForm.controls.vibe.setValue(id);
-    if (id !== 'other') {
-      this.store.weddingForm.controls.customVibe.setValue('');
-    }
   }
 
   selectMustInclude(id: WeddingMustInclude): void {
     const current = this.store.weddingForm.controls.mustInclude.value;
-    if (current === id) {
-      this.store.weddingForm.controls.mustInclude.setValue('');
-      this.store.weddingForm.controls.proposalStory.setValue('');
-      this.store.weddingForm.controls.memorableMoment.setValue('');
-      return;
-    }
-    this.store.weddingForm.controls.mustInclude.setValue(id);
-    if (id === 'funny_moment') {
-      this.store.weddingForm.controls.proposalStory.setValue('');
-    }
-    if (id === 'proposal') {
-      this.store.weddingForm.controls.memorableMoment.setValue('');
-    }
+    // Keep proposalStory / memorableMoment filled — hide via show*(); submit ignores unused fields.
+    this.store.weddingForm.controls.mustInclude.setValue(current === id ? '' : id);
   }
 
   onOccasionChange(): void {
-    if (this.store.projectDetailsForm.controls.occasionId.value !== 'other') {
-      this.store.projectDetailsForm.controls.customOccasion.setValue('');
-    }
     if (this.store.isCustomOccasion()) {
       setTimeout(() => this.scrollCustomOccasionIntoView());
     }

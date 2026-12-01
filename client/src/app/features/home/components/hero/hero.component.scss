@@ -340,18 +340,13 @@
   border-radius: var(--radius-full);
   font-size: var(--font-size-body);
   font-weight: var(--font-weight-semibold);
-  transition: transform var(--transition-fast) var(--ease-out), box-shadow var(--transition-fast) var(--ease-out);
+  @include button-hover-elevate;
 }
 
 .hero__cta--primary {
   background: var(--gradient-brand);
   color: var(--color-text-on-accent);
-  box-shadow: var(--shadow-glow-blue);
-
-  &:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 0 48px rgba(79, 124, 255, 0.45);
-  }
+  @include button-hover-elevate;
 }
 
 .hero__cta--secondary {
@@ -359,11 +354,6 @@
   color: var(--color-text-primary);
   background: rgba(8, 7, 20, 0.6);
   backdrop-filter: blur(8px);
-
-  &:hover {
-    border-color: var(--color-accent-purple-light);
-    transform: translateY(-2px);
-  }
 }
 
 .hero__scroll-indicator {

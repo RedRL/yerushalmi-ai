@@ -426,19 +426,19 @@ $configurator-sidebar-width: clamp(16.5rem, 22vw, 23.75rem);
 .configurator__nav-back,
 .configurator__nav-next {
   @include button-reset;
+  @include button-hover-elevate;
 
   padding: var(--space-3) var(--space-6);
   border-radius: var(--radius-full);
   font-weight: var(--font-weight-semibold);
-  transition: transform var(--transition-fast) var(--ease-out), opacity var(--transition-fast);
+  transition:
+    transform var(--transition-fast) var(--ease-out),
+    box-shadow var(--transition-fast) var(--ease-out),
+    opacity var(--transition-fast);
 
   &:disabled {
     opacity: 0.4;
     cursor: not-allowed;
-  }
-
-  &:hover:not(:disabled) {
-    transform: translateY(-2px);
   }
 }
 
@@ -460,7 +460,7 @@ $configurator-sidebar-width: clamp(16.5rem, 22vw, 23.75rem);
 .configurator__nav-next {
   background: var(--gradient-brand);
   color: var(--color-text-on-accent);
-  box-shadow: var(--shadow-glow-blue);
+  @include button-hover-elevate;
 }
 
 .configurator__nav-submit {

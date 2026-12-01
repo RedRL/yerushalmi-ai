@@ -365,12 +365,12 @@ export const UI_MESSAGES = {
   'upload.imagesInfoAria': l10n('מידע על העלאת תמונות', 'About uploading photos'),
   'upload.videosInfoAria': l10n('מידע על העלאת סרטונים', 'About uploading videos'),
   'upload.imageGuidance': l10n(
-    'יש לספק {min}-{recommended} תמונות ועד {max} לכל היותר - בהתאם לאורך הסרטון שנבחר.',
-    'Please provide {min}-{recommended} photos, up to {max} at most — depending on the selected video length.',
+    'יש לספק {min}-{recommended} תמונות ועד {max} לכל היותר - בהתאם לאורך הסרטון שנבחר. בהינתן מספר גדול של תמונות, לא מובטח שכולן ייכנסו לקליפ.',
+    'Please provide {min}-{recommended} photos, up to {max} at most — depending on the selected video length. With a large number of photos, not all are guaranteed to appear in the clip.',
   ),
   'upload.videoGuidance': l10n(
-    'אפשר להוסיף סרטונים של עד חצי דקה, ועד {max} סרטונים לכל היותר - בהתאם לאורך הסרטון שנבחר.',
-    'You can add videos of up to 30 seconds, with up to {max} videos at most — depending on the selected video length.',
+    'אפשר להוסיף סרטונים של עד חצי דקה, ועד {max} סרטונים לכל היותר - בהתאם לאורך הסרטון שנבחר. לא מובטח שכל הסרטונים ייכנסו לקליפ.',
+    'You can add videos of up to 30 seconds, with up to {max} videos at most — depending on the selected video length. Not all videos are guaranteed to appear in the clip.',
   ),
   'upload.orderGuidance': l10n(
     'אם חשוב לכם שהתמונות/סרטונים יופיעו בסדר מסוים, כדאי לתת שמות כרונולוגיים ברורים (למשל 1, 2, 3...). אחרת, נסדר אותם כפי שנראה לנו לנכון בהתאם לחומרים עצמם ולשיר ברקע.',
@@ -543,6 +543,10 @@ export const UI_MESSAGES = {
   'contact.success.delivery': l10n(
     'העבודה תימסר עד שבעה ימי עסקים ממועד האישור שלנו שהעבודה החלה.',
     'Your work will be delivered within seven business days of our confirmation that work has started.',
+  ),
+  'contact.success.deliverySong': l10n(
+    'השיר יימסר עד שלושה ימי עסקים ממועד האישור שלנו שהעבודה החלה.',
+    'Your song will be delivered within three business days of our confirmation that work has started.',
   ),
   'contact.success.emailSent': l10n(
     'שלחנו אליכם מייל אישור. אם הוא לא מופיע בדואר הנכנס, בדקו גם בתיקיית ספאם או קידומי מכירות — זה עלול לקרות וזה תקין.',

@@ -6,4 +6,7 @@
   --shadow-glow-blue: 0 0 48px rgba(79, 124, 255, 0.3);
   --shadow-glow-pink: 0 0 48px rgba(244, 114, 182, 0.25);
   --shadow-inset-border: inset 0 0 0 1px var(--color-border-subtle);
+  /* Under-button elevation — hover should deepen this, not recolor the button. */
+  --shadow-button: 0 2px 8px rgba(99, 102, 241, 0.12);
+  --shadow-button-hover: 0 4px 12px rgba(99, 102, 241, 0.2);
 }

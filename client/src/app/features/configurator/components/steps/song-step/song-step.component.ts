@@ -213,8 +213,5 @@ export class SongStepComponent {
 
   selectVibe(id: WeddingVibe): void {
     this.store.weddingForm.controls.vibe.setValue(id);
-    if (id !== 'other') {
-      this.store.weddingForm.controls.customVibe.setValue('');
-    }
   }
 }

@@ -1,9 +1,10 @@
 import type { VideoLengthId } from '../pricing/pricing.types';
 
-/** Keep in sync with client upload-requirements.config.ts — ~120 max at 3 minutes. */
-export const MIN_IMAGES_PER_VIDEO_MINUTE = 25;
+/** Keep in sync with client upload-requirements.config.ts — 120 max at 3 minutes. */
+export const MIN_IMAGES_PER_VIDEO_MINUTE = 20;
 
-export const RECOMMENDED_MAX_IMAGES_PER_VIDEO_MINUTE = 35;
+/** Upper end of the recommended range (100 at 3 min). */
+export const RECOMMENDED_MAX_IMAGES_PER_VIDEO_MINUTE = 100 / 3;
 
 /** Hard maximum photos allowed per minute of finished video (40 × 3 min = 120). */
 export const MAX_IMAGES_PER_VIDEO_MINUTE = 40;

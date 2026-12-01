@@ -113,7 +113,12 @@ export async function processInquiry(payload: InquiryInput): Promise<InquiryResu
 
   const customerEmail = payload.contact.email?.trim();
   const customerEmailResult = customerEmail
-    ? await sendInquiryConfirmationEmail(customerEmail, payload.contact.name, inquiryId)
+    ? await sendInquiryConfirmationEmail(
+        customerEmail,
+        payload.contact.name,
+        inquiryId,
+        payload.mainProduct,
+      )
     : { delivered: false, provider: 'dev-log' as const };
 
   return {

@@ -82,11 +82,13 @@ export async function sendInquiryConfirmationEmail(
   customerEmail: string,
   customerName: string,
   inquiryId: string,
+  mainProduct?: 'song_only' | 'video_existing_song' | 'video_new_song',
 ): Promise<SendInquiryEmailResult> {
   const replyTo = parseEmailFromHeader(env.emailFrom);
   const { subject, html, text } = buildInquiryConfirmationEmail({
     customerName,
     inquiryId,
+    mainProduct,
   });
 
   if (!env.isEmailConfigured) {

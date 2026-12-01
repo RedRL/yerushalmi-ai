@@ -102,9 +102,9 @@ export const MAIN_PRODUCT_OPTIONS: readonly MainProductOption[] = [
     titleHe: 'סרטון עם שיר קיים לבחירתכם',
     titleEn: 'Video with an existing song of your choice',
     descriptionHe:
-      'יוצרים סרטון מרגש ומרשים שמספר את הסיפור שלכם, לרקע שיר שכבר קיים שתבחרו — בלי כתיבת שיר חדש בהתאמה אישית.',
+      'יוצרים סרטון מרגש ומרשים שמספר את הסיפור שלכם, לרקע שיר שכבר קיים שתבחרו.',
     descriptionEn:
-      'We create a moving, impressive video that tells your story, set to an existing song you choose — not a newly written custom song.',
+      'We create a moving, impressive video that tells your story, set to an existing song you choose.',
   },
   {
     id: 'video_new_song',

@@ -54,6 +54,8 @@ html.weddings-theme {
   --shadow-glow-purple: 0 0 40px rgba(184, 148, 90, 0.22);
   --shadow-glow-blue: 0 0 40px rgba(212, 184, 122, 0.24);
   --shadow-glow-pink: 0 0 40px rgba(201, 160, 120, 0.2);
+  --shadow-button: 0 2px 8px rgba(184, 148, 90, 0.12);
+  --shadow-button-hover: 0 4px 12px rgba(154, 120, 64, 0.2);
 
   --scrollbar-thumb: rgba(184, 148, 90, 0.75);
   --scrollbar-thumb-hover: rgba(154, 120, 64, 0.9);
@@ -145,11 +147,7 @@ html.weddings-theme .header__mobile-nav {
 }
 
 html.weddings-theme .header__cta {
-  box-shadow: 0 6px 20px rgba(184, 148, 90, 0.35);
-
-  &:hover {
-    box-shadow: 0 10px 28px rgba(184, 148, 90, 0.45);
-  }
+  box-shadow: var(--shadow-button);
 }
 
 html.weddings-theme .header__backdrop {
@@ -302,6 +300,35 @@ html.weddings-theme .video-card__play-icon {
 html.weddings-theme .video-card--gallery:hover,
 html.weddings-theme .video-card--gallery:has(.video-card__media:focus-visible) {
   box-shadow: var(--shadow-lg), 0 0 50px rgba(184, 148, 90, 0.28);
+}
+
+/* Email compose dialog — cream / champagne instead of dark purple glass. */
+html.weddings-theme .email-dialog {
+  background: rgba(44, 36, 24, 0.48);
+}
+
+html.weddings-theme .email-dialog__panel {
+  border-color: rgba(184, 148, 90, 0.4);
+  background:
+    linear-gradient(
+      160deg,
+      rgba(212, 184, 122, 0.22),
+      rgba(255, 253, 248, 0.96) 42%,
+      rgba(239, 232, 220, 0.9)
+    ),
+    var(--color-bg-elevated);
+  box-shadow: var(--shadow-lg);
+}
+
+html.weddings-theme .email-dialog__option {
+  background: var(--color-bg-surface);
+  border-color: var(--color-border-strong);
+}
+
+html.weddings-theme .email-dialog__option--gmail {
+  background: var(--gradient-brand);
+  color: var(--color-text-on-accent);
+  box-shadow: var(--shadow-button);
 }
 
 /* Portfolio / demo video modal — warm cream overlay instead of purple night. */

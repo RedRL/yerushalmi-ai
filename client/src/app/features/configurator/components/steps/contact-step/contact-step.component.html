@@ -7,7 +7,7 @@
         {{ i18n.t('contact.success.reference') }} <strong>{{ formatShortInquiryReference(result.inquiryId) }}</strong>
       </p>
       <p class="step__description">
-        {{ i18n.t('contact.success.delivery') }}
+        {{ i18n.t(store.mainProduct() === 'song_only' ? 'contact.success.deliverySong' : 'contact.success.delivery') }}
       </p>
       <p class="step__description contact-step__inbox-tip">
         {{ i18n.t('contact.success.emailSent') }}

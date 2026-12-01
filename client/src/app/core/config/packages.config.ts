@@ -36,7 +36,7 @@ export const PACKAGE_DEFINITIONS: readonly PackageDefinition[] = [
     features: [
       l10n('✔ שיר מקורי בהתאמה אישית', '✔ Original, personalized song'),
       l10n('✔ סבב תיקונים אחד לשיר', '✔ One revision round for the song'),
-      l10n('✔ מסירה עד 7 ימי עסקים', '✔ Delivery within 7 business days'),
+      l10n('✔ מסירה עד 3 ימי עסקים', '✔ Delivery within 3 business days'),
       l10n('✔ קובץ שמע באיכות גבוהה', '✔ High-quality audio file'),
     ],
     introPrice: 290,
@@ -50,8 +50,8 @@ export const PACKAGE_DEFINITIONS: readonly PackageDefinition[] = [
     emoji: '🎬',
     title: l10n('קליפ לשיר קיים לבחירתכם', 'Video for an existing song of your choice'),
     description: l10n(
-      'יוצרים סרטון מרגש ומרשים שמספר את הסיפור שלכם, לרקע שיר שכבר קיים שתבחרו — בלי כתיבת שיר חדש בהתאמה אישית.',
-      'We create a moving, impressive video that tells your story, set to an existing song you choose — not a newly written custom song.',
+      'יוצרים סרטון מרגש ומרשים שמספר את הסיפור שלכם, לרקע שיר שכבר קיים שתבחרו.',
+      'We create a moving, impressive video that tells your story, set to an existing song you choose.',
     ),
     features: [
       l10n('✔ קליפ בהתאמה אישית', '✔ Personalized music video'),

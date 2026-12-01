@@ -10,11 +10,14 @@ export interface InquiryConfirmationEmailContent {
 export function buildInquiryConfirmationEmail(params: {
   customerName: string;
   inquiryId: string;
+  mainProduct?: 'song_only' | 'video_existing_song' | 'video_new_song';
 }): InquiryConfirmationEmailContent {
   const shortId = formatShortInquiryReference(params.inquiryId);
   const safeName = escapeHtml(params.customerName);
   const safeShortId = escapeHtml(shortId);
   const subject = `אישור קבלת בקשה · מס' ${shortId}`;
+  const deliveryDays = params.mainProduct === 'song_only' ? 'שלושה' : 'שבעה';
+  const deliveryStep = `לאחר האישור שלנו שהעבודה החלה — מתחילים ליצור. המסירה היא עד ${deliveryDays} ימי עסקים מאותו מועד (בקשה אחרי 17:00 נספרת מיום העסקים הבא)`;
 
   const bodyLines = [
     `שלום ${params.customerName},`,
@@ -27,7 +30,7 @@ export function buildInquiryConfirmationEmail(params: {
     'מה קורה עכשיו?',
     '1. נעבור על הפרטים והחומרים ששלחתם',
     '2. נחזור אליכם לאישור סופי ותיאום',
-    '3. לאחר האישור שלנו שהעבודה החלה — מתחילים ליצור. המסירה היא עד שבעה ימי עסקים מאותו מועד (בקשה אחרי 17:00 נספרת מיום העסקים הבא)',
+    `3. ${deliveryStep}`,
     '',
     'שימו לב: שליחת הבקשה אינה מהווה תחילת עבודה בפועל, ולא בוצע כל תשלום בשלב זה.',
     '',
@@ -116,7 +119,7 @@ export function buildInquiryConfirmationEmail(params: {
                     <table role="presentation" cellpadding="0" cellspacing="0">
                       <tr>
                         <td width="28" valign="top" style="width:28px;padding-left:12px;font-size:14px;font-weight:bold;color:#6366f1;">3</td>
-                        <td style="font-size:15px;line-height:1.6;color:#374151;">לאחר האישור שלנו שהעבודה החלה — מתחילים ליצור. המסירה היא עד שבעה ימי עסקים מאותו מועד (בקשה אחרי 17:00 נספרת מיום העסקים הבא)</td>
+                        <td style="font-size:15px;line-height:1.6;color:#374151;">${escapeHtml(deliveryStep)}</td>
                       </tr>
                     </table>
                   </td>

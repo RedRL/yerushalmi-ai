@@ -1140,7 +1140,6 @@ export class ConfiguratorStoreService {
     if (style === SURPRISE_SONG_STYLE) {
       const next = current.includes(SURPRISE_SONG_STYLE) ? [] : [SURPRISE_SONG_STYLE];
       this.songForm.controls.style.setValue(joinSongStyles(next));
-      this.songForm.controls.customStyle.setValue('', { emitEvent: false });
     } else if (style === 'אחר') {
       const next = withoutSurprise.includes('אחר')
         ? withoutSurprise.filter((item) => item !== 'אחר')

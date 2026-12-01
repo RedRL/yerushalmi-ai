@@ -144,13 +144,7 @@
   background: var(--gradient-brand);
   color: var(--color-text-on-accent);
   font-weight: var(--font-weight-semibold);
-  box-shadow: var(--shadow-glow-purple);
-  transition: transform var(--transition-fast) var(--ease-out), box-shadow var(--transition-fast);
-
-  &:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 0 40px rgba(155, 109, 255, 0.45);
-  }
+  @include button-hover-elevate;
 }
 
 @keyframes package-in {

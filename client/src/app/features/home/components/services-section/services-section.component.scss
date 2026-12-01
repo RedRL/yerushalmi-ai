@@ -156,11 +156,6 @@
     background: var(--gradient-brand);
     color: var(--color-text-on-accent);
     font-weight: var(--font-weight-semibold);
-    box-shadow: var(--shadow-glow-purple);
-    transition: transform var(--transition-fast) var(--ease-out);
-
-    &:hover {
-      transform: translateY(-2px);
-    }
+    @include button-hover-elevate;
   }
 }

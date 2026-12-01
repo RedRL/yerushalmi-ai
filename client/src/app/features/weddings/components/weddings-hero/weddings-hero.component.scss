@@ -255,30 +255,18 @@
   font-size: var(--font-size-body);
   font-weight: var(--font-weight-medium);
   cursor: pointer;
-  transition:
-    transform 180ms ease,
-    background-color 180ms ease,
-    border-color 180ms ease,
-    color 180ms ease;
-
-  &:hover {
-    transform: translateY(-1px);
-  }
+  @include button-hover-elevate;
 
   &--primary {
     background: var(--gradient-brand);
     color: var(--color-text-on-accent);
-    box-shadow: 0 10px 28px rgba(154, 120, 64, 0.22);
+    @include button-hover-elevate;
   }
 
   &--secondary {
     background: transparent;
     border-color: var(--color-border-accent);
     color: var(--color-text-primary);
-
-    &:hover {
-      background: var(--color-bg-glass-strong);
-    }
   }
 }
 

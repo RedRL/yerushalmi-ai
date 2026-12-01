@@ -59,9 +59,7 @@
   font-weight: var(--font-weight-medium);
   white-space: nowrap;
 
-  &:hover {
-    background: var(--gradient-brand-soft);
-  }
+  @include button-hover-elevate;
 }
 
 .contact-step__coupon-message {
@@ -158,6 +156,7 @@
 
 .contact-step__submit {
   @include button-reset;
+  @include button-hover-elevate;
   width: 100%;
   padding: var(--space-4);
   border-radius: var(--radius-full);
@@ -165,12 +164,10 @@
   color: var(--color-text-on-accent);
   font-weight: var(--font-weight-semibold);
   font-size: var(--font-size-body-lg);
-  box-shadow: var(--shadow-glow-purple);
-  transition: transform var(--transition-fast) var(--ease-out), opacity var(--transition-fast);
-
-  &:hover:not(:disabled) {
-    transform: translateY(-2px);
-  }
+  transition:
+    transform var(--transition-fast) var(--ease-out),
+    box-shadow var(--transition-fast) var(--ease-out),
+    opacity var(--transition-fast);
 
   &:disabled {
     background: var(--color-bg-surface);
@@ -239,10 +236,7 @@
   border: 1px solid var(--color-whatsapp);
   color: var(--color-text-primary);
   font-weight: var(--font-weight-medium);
-
-  &:hover {
-    background: rgba(37, 211, 102, 0.12);
-  }
+  @include button-hover-elevate;
 }
 
 .contact-step__secondary {
@@ -251,9 +245,5 @@
   border-radius: var(--radius-full);
   border: 1px solid var(--color-border-strong);
   color: var(--color-text-secondary);
-
-  &:hover {
-    border-color: var(--color-accent-purple-light);
-    color: var(--color-text-primary);
-  }
+  @include button-hover-elevate;
 }

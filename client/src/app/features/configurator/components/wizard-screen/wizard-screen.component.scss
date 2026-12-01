@@ -1,3 +1,5 @@
+@use 'mixins' as *;
+
 :host {
   display: flex;
   flex-direction: column;
@@ -93,6 +95,7 @@
   cursor: pointer;
   min-height: 2.75rem;
   padding: var(--space-2) var(--space-5);
+  @include button-hover-elevate;
 }
 
 .wizard__skip {
@@ -105,16 +108,12 @@
   border: none;
   background: var(--gradient-brand);
   color: var(--color-text-on-accent);
-  box-shadow: var(--shadow-glow-blue);
+  @include button-hover-elevate;
 
   &:disabled {
     opacity: 0.4;
     cursor: not-allowed;
     box-shadow: none;
-  }
-
-  &:hover:not(:disabled) {
-    transform: translateY(-1px);
   }
 }
 

@@ -70,3 +70,16 @@
   font-family: inherit;
   cursor: pointer;
 }
+
+/** Lift + under-shadow on hover; same shadow on every button, no recolor. */
+@mixin button-hover-elevate {
+  box-shadow: var(--shadow-button);
+  transition:
+    transform var(--transition-fast) var(--ease-out),
+    box-shadow var(--transition-fast) var(--ease-out);
+
+  &:hover:not(:disabled) {
+    transform: translateY(-1px);
+    box-shadow: var(--shadow-button-hover);
+  }
+}

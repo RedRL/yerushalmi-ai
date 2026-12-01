@@ -141,8 +141,8 @@ export const HOME_MESSAGES = {
         step: 4,
         title: l10n('אנחנו עוברים על הבקשה', 'We review your request'),
         description: l10n(
-          'לאחר מעבר על החומרים והפרטים, אנחנו חוזרים אליכם לאישור סופי. העבודה תימסר עד שבעה ימי עסקים ממועד האישור שלנו שהעבודה החלה.',
-          'After reviewing the materials and details, we get back to you for final approval. Your work will be delivered within seven business days from the date we confirm that work has begun.',
+          'לאחר מעבר על החומרים והפרטים, אנחנו חוזרים אליכם לאישור סופי. שיר אישי בלבד נמסר עד שלושה ימי עסקים; קליפ — עד שבעה ימי עסקים ממועד האישור שלנו שהעבודה החלה.',
+          'After reviewing the materials and details, we get back to you for final approval. A personal song only is delivered within three business days; a video — within seven business days from the date we confirm that work has begun.',
         ),
       },
     ] satisfies HomeProcessStepMessage[],

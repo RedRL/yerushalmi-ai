@@ -20,7 +20,7 @@ export interface TermsTextSegment {
   strong: boolean;
 }
 
-export const TERMS_LAST_UPDATED = l10n('ספטמבר 2026', 'September 2026');
+export const TERMS_LAST_UPDATED = l10n('דצמבר 2026', 'December 2026');
 
 export const TERMS_CONTENT = {
   backLabel: l10n('→ חזרה לדף הבית', '← Back to home'),
@@ -185,8 +185,12 @@ export const TERMS_CONTENT = {
           'A change of direction, replacing the story, or any request that goes beyond the agreed scope is not part of the revision round and may be subject to an additional fee.',
         ),
         l10n(
-          'זמן האספקה הוא עד שבעה ימי עסקים מתחילת העבודה.',
-          'Delivery time is up to seven business days from the start of work.',
+          'זמן האספקה לשיר אישי בלבד הוא עד שלושה ימי עסקים מתחילת העבודה.',
+          'Delivery time for a personal song only is up to three business days from the start of work.',
+        ),
+        l10n(
+          'זמן האספקה לקליפ (כולל חבילה הכוללת שיר וקליפ) הוא עד שבעה ימי עסקים מתחילת העבודה.',
+          'Delivery time for a music video (including a package that includes a song and a video) is up to seven business days from the start of work.',
         ),
         l10n(
           'בקשה או אישור שמתקבלים לאחר השעה 17:00 ייחשבו כאילו התקבלו ביום העסקים הבא.',

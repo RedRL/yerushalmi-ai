@@ -2,12 +2,12 @@ import type { VideoLengthId } from '../../shared/models/pricing.model';
 
 /**
  * Photo counts scale with finished video length.
- * Anchor: ~120 photos max for a 3-minute clip (Babylicious).
+ * Anchor at 3 minutes: recommended 60–100 photos, hard max 120.
  */
-export const MIN_IMAGES_PER_VIDEO_MINUTE = 25;
+export const MIN_IMAGES_PER_VIDEO_MINUTE = 20;
 
-/** Upper end of the recommended range shown in customer-facing copy. */
-export const RECOMMENDED_MAX_IMAGES_PER_VIDEO_MINUTE = 35;
+/** Upper end of the recommended range shown in customer-facing copy (100 at 3 min). */
+export const RECOMMENDED_MAX_IMAGES_PER_VIDEO_MINUTE = 100 / 3;
 
 /** Hard maximum photos allowed per minute of finished video (40 × 3 min = 120). */
 export const MAX_IMAGES_PER_VIDEO_MINUTE = 40;
