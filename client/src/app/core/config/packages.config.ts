@@ -71,8 +71,8 @@ export const PACKAGE_DEFINITIONS: readonly PackageDefinition[] = [
     emoji: '👑',
     title: l10n('החוויה המלאה', 'The full experience'),
     description: l10n(
-      'מהרעיון הראשון ועד הסרטון המוגמר – כל החוויה במקום אחד.',
-      'From the first idea to the finished video — the whole experience in one place.',
+      'קליפ מוזיקלי לרקע שיר מקורי — מהרעיון הראשון ועד הסרטון המוגמר.',
+      'A music video set to an original song — from the first idea to the finished clip.',
     ),
     features: [
       l10n('✔ שיר מקורי בהתאמה אישית', '✔ Original, personalized song'),

@@ -28,7 +28,7 @@ export const PRODUCT_VISUALS: Record<MainProductId, { image: string; blurb: L10n
   },
   video_new_song: {
     image: '/configurator/product-full.png',
-    blurb: l10n('שיר וקליפ, מהרעיון ועד היצירה המוכנה', 'A song and a video, from the idea to the finished piece'),
+    blurb: l10n('קליפ מוזיקלי לרקע שיר מקורי', 'A music video set to an original song'),
   },
 };
 

@@ -1,4 +1,5 @@
-<div class="file-upload">
+<div class="file-upload" [class.file-upload--preview-only]="previewOnly()">
+  @if (!previewOnly()) {
   <div
     class="file-upload__dropzone"
     [class.file-upload__dropzone--dragging]="isDragging()"
@@ -21,30 +22,33 @@
       tabindex="-1"
     />
 
-    <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
-      <path
-        d="M12 16V4m0 0-4 4m4-4 4 4M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"
-        stroke="currentColor"
-        stroke-width="1.6"
-        stroke-linecap="round"
-        stroke-linejoin="round"
-        fill="none"
-      />
-    </svg>
-
-    <p class="file-upload__prompt">
+    <div class="file-upload__dropzone-content" [class.file-upload__dropzone-content--importing]="isImporting()">
       @if (isImporting()) {
         <span class="file-upload__importing">
           <span class="file-upload__tile-spinner" aria-hidden="true"></span>
-          {{ i18n.t('fileUpload.importing') }}
+          <span>{{ i18n.t('fileUpload.importing') }}</span>
         </span>
       } @else {
-        <span class="file-upload__prompt-drag">{{ i18n.tf('fileUpload.dragOr', { noun: promptNoun() }) }} </span><span class="file-upload__prompt-click">{{ i18n.tf('fileUpload.clickToChoose', { noun: promptNoun() }) }}</span>
+        <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+          <path
+            d="M12 16V4m0 0-4 4m4-4 4 4M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"
+            stroke="currentColor"
+            stroke-width="1.6"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            fill="none"
+          />
+        </svg>
+        <p class="file-upload__prompt">
+          <span class="file-upload__prompt-drag">{{ i18n.tf('fileUpload.dragOr', { noun: promptNoun() }) }}</span>
+          <span class="file-upload__prompt-click">{{ i18n.tf('fileUpload.clickToChoose', { noun: promptNoun() }) }}</span>
+        </p>
       }
-    </p>
+    </div>
   </div>
+  }
 
-  @if (files().length > 0 || allErrors().length > 0) {
+  @if (!previewOnly() && (files().length > 0 || allErrors().length > 0)) {
     <div class="file-upload__files">
       <div #gallery class="file-upload__gallery" (dragstart)="onGalleryDragStart($event)">
         @if (allErrors().length > 0) {

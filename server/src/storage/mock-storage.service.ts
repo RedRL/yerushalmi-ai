@@ -53,7 +53,7 @@ export class MockStorageService implements StorageService {
     const storageKey = buildInquiryPhotoBundleKey(input.folderId);
     logger.info('Mock storage: photo bundle created', {
       storageKey,
-      fileCount: input.storageKeys.length,
+      fileCount: input.files.length,
     });
     return { storageKey, url: this.getPublicUrl(storageKey) };
   }

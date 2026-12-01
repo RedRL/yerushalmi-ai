@@ -155,6 +155,7 @@ export const projectDetailsSchema = z.object({
   desiredAtmosphere: z.string().trim().max(500).optional(),
   story: z.string().trim().min(10, 'נא לשתף כמה שיותר פרטים על האדם והסיפור').max(800),
   additionalNotes: z.string().trim().max(2000).optional(),
+  finalNotes: z.string().trim().max(500).optional(),
 });
 
 export const uploadedFileReferenceSchema = z.object({
@@ -164,6 +165,8 @@ export const uploadedFileReferenceSchema = z.object({
   storageKey: z.string().min(1),
   url: z.string().url().optional(),
   durationSeconds: z.number().positive().max(31).optional(),
+  note: z.string().trim().max(80).optional(),
+  sortOrder: z.number().int().positive().max(500).optional(),
 });
 
 export const consentsSchema = z.object({

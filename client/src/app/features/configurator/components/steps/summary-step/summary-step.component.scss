@@ -170,3 +170,36 @@
   color: var(--color-text-secondary);
   font-size: var(--font-size-body);
 }
+
+.summary-step__final-notes {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+  padding: var(--space-3) var(--space-2);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-glass);
+  border: 1px solid var(--color-border-subtle);
+}
+
+.summary-step__final-notes-label {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+  color: var(--color-text-primary);
+  font-size: var(--font-size-small);
+  font-weight: var(--font-weight-semibold);
+}
+
+.summary-step__final-notes-optional {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-tiny);
+  font-weight: var(--font-weight-regular);
+}
+
+.summary-step__final-notes-input {
+  width: 100%;
+  min-height: 5.5rem;
+  resize: none;
+}

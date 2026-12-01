@@ -58,8 +58,8 @@ export const WEDDINGS_MESSAGES = {
     ),
     packageBadge: l10n('החוויה המלאה', 'The full experience'),
     packageBadgeAria: l10n(
-      'החוויה המלאה — שיר וקליפ',
-      'The full experience — song and video',
+      'החוויה המלאה — קליפ מוזיקלי',
+      'The full experience — music video',
     ),
     summaryLink: l10n(
       'לצפייה בסיכום הבקשה שהוגשה לקליפ הזה',
@@ -83,7 +83,7 @@ export const WEDDINGS_MESSAGES = {
           rows: [
             {
               label: l10n('חבילה', 'Package'),
-              value: l10n('החוויה המלאה — שיר וקליפ לחתונה', 'Full experience — wedding song and video'),
+              value: l10n('החוויה המלאה — קליפ מוזיקלי לחתונה', 'Full experience — wedding music video'),
             },
           ],
         },
@@ -220,8 +220,8 @@ export const WEDDINGS_MESSAGES = {
         step: 1,
         title: l10n('בוחרים את סוג הפרויקט', 'Choose your project type'),
         description: l10n(
-          'שיר לחופה, קליפ, או שילוב מלא של שיר וקליפ לחתונה.',
-          'A song for the chuppah, a clip, or the full wedding song-and-video package.',
+          'שיר לחופה, קליפ מוזיקלי לשיר קיים, או החוויה המלאה — קליפ מוזיקלי לרקע שיר מקורי.',
+          'A song for the chuppah, a music video for an existing song, or the full experience — a music video set to an original song.',
         ),
       },
       {

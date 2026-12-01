@@ -1,6 +1,7 @@
 import { afterNextRender, ChangeDetectionStrategy, Component, computed, DestroyRef, effect, ElementRef, inject, signal, viewChild } from '@angular/core';
+import { ReactiveFormsModule } from '@angular/forms';
 import { findPackage } from '../../../../../core/config/packages.config';
-import { SUMMARY_TEXT_MAX_LENGTH } from '../../../../../core/config/field-limits.config';
+import { FIELD_LIMITS, SUMMARY_TEXT_MAX_LENGTH } from '../../../../../core/config/field-limits.config';
 import {
   getSongLengthOptions,
   localizedOptionLabel,
@@ -23,6 +24,7 @@ function truncateSummaryText(value: string | null | undefined, maxLength: number
 
 @Component({
   selector: 'app-summary-step',
+  imports: [ReactiveFormsModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './summary-step.component.html',
   styleUrl: './summary-step.component.scss',
@@ -30,6 +32,7 @@ function truncateSummaryText(value: string | null | undefined, maxLength: number
 export class SummaryStepComponent {
   readonly store = inject(ConfiguratorStoreService);
   readonly i18n = inject(LocaleService);
+  readonly limits = FIELD_LIMITS;
   private readonly destroyRef = inject(DestroyRef);
   readonly storyDialogOpen = signal(false);
   readonly additionalNotesDialogOpen = signal(false);

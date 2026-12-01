@@ -62,6 +62,13 @@ import {
   type WeddingPreparer,
   type WeddingVibe,
 } from './wedding-details.util';
+import {
+  addUploadToOrder,
+  moveOrderedUpload,
+  removeUploadFromOrder,
+  renumberOrderedUploads,
+  setUploadNote,
+} from './upload-organize.util';
 
 /** Error whose message is already localized for the customer and safe to show as-is. */
 class UserFacingError extends Error {}
@@ -248,6 +255,7 @@ export class ConfiguratorStoreService {
       Validators.maxLength(FIELD_LIMITS.story),
     ]),
     additionalNotes: this.fb.control('', Validators.maxLength(FIELD_LIMITS.projectAdditionalNotes)),
+    finalNotes: this.fb.control('', Validators.maxLength(FIELD_LIMITS.finalNotes)),
   });
 
   readonly weddingForm = this.fb.group({
@@ -662,7 +670,10 @@ export class ConfiguratorStoreService {
     );
   });
 
-  readonly isSummaryStepValid = computed(() => true);
+  readonly isSummaryStepValid = computed(() => {
+    this.formRevision();
+    return this.projectDetailsForm.controls.finalNotes.valid;
+  });
 
   readonly isContactStepValid = computed(() => {
     this.formRevision();
@@ -769,6 +780,10 @@ export class ConfiguratorStoreService {
 
   readonly isUploadIntroScreen = computed(
     () => this.currentStep()?.id === 'upload' && this.activeScreen().field === 'uploadIntro',
+  );
+
+  readonly isUploadOrganizeScreen = computed(
+    () => this.currentStep()?.id === 'upload' && this.activeScreen().field === 'uploadOrganize',
   );
 
   readonly isCurrentStepValid = computed(() => {
@@ -1195,13 +1210,20 @@ export class ConfiguratorStoreService {
     storageKey: string;
     url?: string;
     durationSeconds?: number;
+    note?: string;
+    sortOrder?: number;
   } {
+    const note = file.note?.trim();
     const payload = {
       id: file.id,
       type: file.type,
       name: file.name,
       storageKey: file.storageKey,
       ...(file.durationSeconds ? { durationSeconds: file.durationSeconds } : {}),
+      ...(note ? { note } : {}),
+      ...(typeof file.sortOrder === 'number' && file.sortOrder > 0
+        ? { sortOrder: file.sortOrder }
+        : {}),
     };
 
     if (file.url?.startsWith('http://') || file.url?.startsWith('https://')) {
@@ -1248,9 +1270,30 @@ export class ConfiguratorStoreService {
     this.uploadedFiles.update((files) => {
       const target = files.find((file) => file.id === id);
       if (target) this.revokeUploadedFileUrls(target);
-      return files.filter((file) => file.id !== id);
+      return renumberOrderedUploads(files.filter((file) => file.id !== id));
     });
     void deleteUploadFile(id);
+    this.persistState();
+  }
+
+  setUploadedFileNote(id: string, note: string): void {
+    const clipped = note.slice(0, FIELD_LIMITS.mediaNote);
+    this.uploadedFiles.update((files) => setUploadNote(files, id, clipped));
+    this.persistState();
+  }
+
+  addUploadedFileToOrder(id: string): void {
+    this.uploadedFiles.update((files) => addUploadToOrder(files, id));
+    this.persistState();
+  }
+
+  removeUploadedFileFromOrder(id: string): void {
+    this.uploadedFiles.update((files) => removeUploadFromOrder(files, id));
+    this.persistState();
+  }
+
+  moveOrderedUploadedFile(id: string, direction: 'up' | 'down'): void {
+    this.uploadedFiles.update((files) => moveOrderedUpload(files, id, direction));
     this.persistState();
   }
 
@@ -1837,6 +1880,7 @@ export class ConfiguratorStoreService {
               desiredAtmosphere: mapped.desiredAtmosphere,
               story: mapped.story,
               additionalNotes: mapped.additionalNotes,
+              finalNotes: undefinedIfEmpty(details.finalNotes),
             };
           })()
         : {
@@ -1852,6 +1896,7 @@ export class ConfiguratorStoreService {
             desiredAtmosphere: undefinedIfEmpty(details.desiredAtmosphere),
             story: details.story.trim(),
             additionalNotes: undefinedIfEmpty(details.additionalNotes),
+            finalNotes: undefinedIfEmpty(details.finalNotes),
           },
       uploadedFiles: this.includesVideo()
         ? this.uploadedFiles()
@@ -2210,6 +2255,7 @@ export class ConfiguratorStoreService {
       desiredAtmosphere: '',
       story: '',
       additionalNotes: '',
+      finalNotes: '',
     });
     this.weddingForm.reset({
       partner1Name: '',
@@ -2303,6 +2349,8 @@ export class ConfiguratorStoreService {
             sizeBytes: file.sizeBytes,
             errorMessageHe: file.errorMessageHe,
             durationSeconds: file.durationSeconds,
+            note: file.note,
+            sortOrder: file.sortOrder ?? null,
           }))
         : [],
     };
@@ -2408,10 +2456,12 @@ export class ConfiguratorStoreService {
         file: file ?? undefined,
         previewUrl: file ? URL.createObjectURL(file) : undefined,
         durationSeconds: meta.durationSeconds,
+        note: meta.note,
+        sortOrder: meta.sortOrder ?? null,
       });
     }
 
-    this.uploadedFiles.set(restored);
+    this.uploadedFiles.set(renumberOrderedUploads(restored));
     this.persistState();
   }
 

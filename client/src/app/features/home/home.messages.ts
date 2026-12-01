@@ -117,8 +117,8 @@ export const HOME_MESSAGES = {
         step: 1,
         title: l10n('בוחרים את סוג הפרויקט', 'Choose your project type'),
         description: l10n(
-          'שיר, קליפ או שילוב מלא של שיר וקליפ.',
-          'A song, a music video, or the full combination of both.',
+          'שיר, קליפ מוזיקלי לשיר קיים, או החוויה המלאה — קליפ מוזיקלי לרקע שיר מקורי.',
+          'A song, a music video for an existing song, or the full experience — a music video set to an original song.',
         ),
       },
       {

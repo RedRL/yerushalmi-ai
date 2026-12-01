@@ -15,7 +15,6 @@ import {
   resolveVideoLengthLabel,
   resolveVocalistLabel,
 } from '../utils/inquiry-display.util';
-
 function row(label: string, value: string | undefined | null): string {
   if (!value) return '';
   return `
@@ -166,12 +165,67 @@ export function buildInquiryEmailHtml(
   ].join('');
 
   const optionalDetailsSection =
-    optionalDetailsRows.trim() || payload.projectDetails.additionalNotes?.trim()
+    optionalDetailsRows.trim() ||
+    payload.projectDetails.additionalNotes?.trim() ||
+    payload.projectDetails.finalNotes?.trim()
       ? section(
           'פרטים נוספים',
           `<table role="presentation" width="100%">${optionalDetailsRows}</table>
-        ${multilineBlock('מידע נוסף', payload.projectDetails.additionalNotes)}`,
+        ${multilineBlock('מידע נוסף', payload.projectDetails.additionalNotes)}
+        ${multilineBlock('משהו אחרון שתרצו להוסיף', payload.projectDetails.finalNotes)}`,
         )
+      : '';
+
+  const sortedUploads = [...payload.uploadedFiles].sort((a, b) => {
+    const aOrder = a.sortOrder ?? Number.POSITIVE_INFINITY;
+    const bOrder = b.sortOrder ?? Number.POSITIVE_INFINITY;
+    if (aOrder !== bOrder) return aOrder - bOrder;
+    return 0;
+  });
+  const hasOrderedUploads = sortedUploads.some(
+    (file) => typeof file.sortOrder === 'number' && file.sortOrder > 0,
+  );
+  const hasUnorderedUploads = sortedUploads.some(
+    (file) => !(typeof file.sortOrder === 'number' && file.sortOrder > 0),
+  );
+  const uploadOrderLegend =
+    hasOrderedUploads && hasUnorderedUploads
+      ? `<p style="margin:12px 0 0;color:#8a8a99;font-size:12px;line-height:1.5;">
+          מספר מודגש = סדר מועדף מהלקוח. קבצים עם הסימון &quot;ללא סדר&quot; — בלי העדפת סדר.
+        </p>`
+      : hasOrderedUploads
+        ? `<p style="margin:12px 0 0;color:#8a8a99;font-size:12px;line-height:1.5;">
+            מספר מודגש = סדר מועדף מהלקוח.
+          </p>`
+        : hasUnorderedUploads && sortedUploads.length > 0
+          ? `<p style="margin:12px 0 0;color:#8a8a99;font-size:12px;line-height:1.5;">
+              לא צוין סדר מועדף לקבצים.
+            </p>`
+          : '';
+  const uploadListHtml =
+    sortedUploads.length > 0
+      ? `${uploadOrderLegend}
+        <ul style="margin:8px 0 0;padding-inline-start:1.25rem;list-style:none;color:#374151;font-size:13px;line-height:1.55;">
+          ${sortedUploads
+            .map((file) => {
+              const ordered = typeof file.sortOrder === 'number' && file.sortOrder > 0;
+              const note = file.note?.trim();
+              const noteHtml = note
+                ? ` — <strong style="font-weight:700;color:#1a1a2e;">${escapeHtml(note)}</strong>`
+                : '';
+              if (ordered) {
+                return `<li style="margin:0 0 6px;">
+                  <strong style="font-weight:700;color:#1a1a2e;">${escapeHtml(String(file.sortOrder))}.</strong>
+                  ${escapeHtml(file.name)}${noteHtml}
+                </li>`;
+              }
+              return `<li style="margin:0 0 6px;">
+                  ${escapeHtml(file.name)}${noteHtml}
+                  <span style="color:#8a8a99;font-size:12px;"> — ללא סדר</span>
+                </li>`;
+            })
+            .join('')}
+        </ul>`
       : '';
 
   const uploadedFilesHtml =
@@ -181,8 +235,9 @@ export function buildInquiryEmailHtml(
           <a href="${escapeHtml(photosBundleUrl)}" style="display:inline-block;padding:10px 16px;background:#6d28d9;color:#ffffff;text-decoration:none;border-radius:8px;font-size:14px;font-weight:600;">
             הורדת כל הקבצים (ZIP)
           </a>
-        </p>`
-        : '<p style="color:#8a8a99;font-size:13px;">לא ניתן היה ליצור קובץ ZIP. נא לפנות לתמיכה.</p>'
+        </p>
+        ${uploadListHtml}`
+        : `<p style="color:#8a8a99;font-size:13px;">לא ניתן היה ליצור קובץ ZIP. נא לפנות לתמיכה.</p>${uploadListHtml}`
       : '<p style="color:#8a8a99;font-size:13px;">לא הועלו קבצים.</p>';
 
   return `<!doctype html>

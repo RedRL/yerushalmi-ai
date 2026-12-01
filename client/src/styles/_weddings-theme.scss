@@ -285,8 +285,22 @@ html.weddings-theme .file-upload-lightbox__name {
   text-shadow: 0 1px 3px rgba(0, 0, 0, 0.65);
 }
 
+/* Submit overlay keeps a dimming layer — force cream text (theme primary is dark). */
+html.weddings-theme .configurator__submit-overlay {
+  background: rgba(44, 36, 24, 0.88);
+}
+
+html.weddings-theme .configurator__submit-message {
+  color: #fffdf8;
+}
+
+html.weddings-theme .configurator__submit-hint {
+  color: rgba(255, 253, 248, 0.78);
+}
+
 html.weddings-theme .configurator__submit-spinner {
-  border-top-color: #b8945a;
+  border-color: rgba(255, 253, 248, 0.22);
+  border-top-color: #d4b87a;
 }
 
 /* Video card play control — champagne gold instead of purple. */

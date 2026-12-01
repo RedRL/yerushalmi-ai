@@ -65,6 +65,8 @@ export class FileUploadComponent implements OnDestroy {
   readonly maxSizeMb = input(0);
   readonly files = input<UploadedFileReference[]>([]);
   readonly extraErrors = input<string[]>([]);
+  /** Lightbox host only — hide dropzone/gallery chrome. */
+  readonly previewOnly = input(false);
 
   readonly filesSelected = output<File[]>();
   readonly removeFile = output<string>();

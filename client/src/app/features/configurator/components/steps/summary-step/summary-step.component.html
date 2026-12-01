@@ -100,6 +100,21 @@
         <p class="summary-step__text">{{ i18n.t('summary.videos') }}: {{ store.uploadVideoCount() }}</p>
       </div>
     }
+
+    <div class="summary-step__final-notes" [formGroup]="store.projectDetailsForm">
+      <label class="summary-step__final-notes-label" for="summaryFinalNotes">
+        <span>{{ i18n.t('summary.finalNotes.label') }}</span>
+        <span class="summary-step__final-notes-optional">{{ i18n.t('common.optionalParen') }}</span>
+      </label>
+      <textarea
+        id="summaryFinalNotes"
+        class="field__control summary-step__final-notes-input"
+        formControlName="finalNotes"
+        rows="3"
+        [attr.maxlength]="limits.finalNotes"
+        [placeholder]="i18n.t('summary.finalNotes.placeholder')"
+      ></textarea>
+    </div>
   </div>
 
   @if (storyDialogOpen()) {

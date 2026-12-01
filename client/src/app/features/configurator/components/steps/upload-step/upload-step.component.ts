@@ -1,4 +1,5 @@
-import { ChangeDetectionStrategy, Component, computed, effect, HostListener, inject, OnDestroy, signal, viewChildren } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, HostListener, inject, OnDestroy, signal, viewChild, viewChildren } from '@angular/core';
+import { FIELD_LIMITS } from '../../../../../core/config/field-limits.config';
 import { MAX_VIDEO_DURATION_SECONDS } from '../../../../../core/config/upload-requirements.config';
 import { LocaleService } from '../../../../../core/i18n/locale.service';
 import { FileUploadComponent } from '../../../../../shared/components/file-upload/file-upload.component';
@@ -8,6 +9,7 @@ import { saveUploadFile } from '../../../../../shared/utils/upload-file-store.ut
 import { readVideoDurationSeconds } from '../../../../../shared/utils/video-duration.util';
 import { yieldToMain } from '../../../../../shared/utils/yield-to-main.util';
 import { ConfiguratorStoreService } from '../../../state/configurator-store.service';
+import { isOrderedUpload } from '../../../state/upload-organize.util';
 
 @Component({
   selector: 'app-upload-step',
@@ -19,10 +21,12 @@ import { ConfiguratorStoreService } from '../../../state/configurator-store.serv
 export class UploadStepComponent implements OnDestroy {
   readonly store = inject(ConfiguratorStoreService);
   readonly i18n = inject(LocaleService);
+  readonly limits = FIELD_LIMITS;
   readonly videoErrors = signal<string[]>([]);
   readonly helpTab = signal<'image' | 'video' | null>(null);
   readonly activeTab = signal<'image' | 'video'>('image');
   private readonly uploads = viewChildren(FileUploadComponent);
+  private readonly organizePreviewHost = viewChild<FileUploadComponent>('organizePreviewHost');
   private readonly previewJobs = new Set<string>();
   private helpHideTimeout: ReturnType<typeof setTimeout> | null = null;
 
@@ -38,6 +42,16 @@ export class UploadStepComponent implements OnDestroy {
 
   readonly imageFiles = computed(() => this.store.uploadedFiles().filter((file) => file.type === 'image'));
   readonly videoFiles = computed(() => this.store.uploadedFiles().filter((file) => file.type === 'video'));
+  readonly organizeFiles = computed(() => {
+    const files = this.store.uploadedFiles();
+    const ordered = files
+      .filter(isOrderedUpload)
+      .slice()
+      .sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0));
+    const unordered = files.filter((file) => !isOrderedUpload(file));
+    return [...ordered, ...unordered];
+  });
+  readonly orderedCount = computed(() => this.store.uploadedFiles().filter(isOrderedUpload).length);
   readonly imageCountGuidance = computed(() =>
     this.i18n.tf('upload.imageGuidance', {
       min: this.store.minimumRequiredImages(),
@@ -48,6 +62,54 @@ export class UploadStepComponent implements OnDestroy {
   readonly videoCountGuidance = computed(() =>
     this.i18n.tf('upload.videoGuidance', { max: this.store.maximumAllowedVideos() }),
   );
+
+  isOrdered(file: UploadedFileReference): boolean {
+    return isOrderedUpload(file);
+  }
+
+  thumbSrc(file: UploadedFileReference): string | null {
+    return file.thumbnailDataUrl || file.previewUrl || file.lightboxPreviewUrl || null;
+  }
+
+  onNoteInput(id: string, event: Event): void {
+    const value = (event.target as HTMLInputElement | null)?.value ?? '';
+    this.store.setUploadedFileNote(id, value);
+  }
+
+  addToOrder(id: string): void {
+    this.store.addUploadedFileToOrder(id);
+  }
+
+  removeFromOrder(id: string): void {
+    this.store.removeUploadedFileFromOrder(id);
+  }
+
+  moveUp(id: string): void {
+    this.store.moveOrderedUploadedFile(id, 'up');
+  }
+
+  moveDown(id: string): void {
+    this.store.moveOrderedUploadedFile(id, 'down');
+  }
+
+  canMoveUp(file: UploadedFileReference): boolean {
+    return isOrderedUpload(file) && (file.sortOrder ?? 0) > 1;
+  }
+
+  canMoveDown(file: UploadedFileReference): boolean {
+    if (!isOrderedUpload(file)) return false;
+    return (file.sortOrder ?? 0) < this.orderedCount();
+  }
+
+  canPreview(file: UploadedFileReference): boolean {
+    return this.organizePreviewHost()?.canPreview(file) ?? Boolean(this.thumbSrc(file));
+  }
+
+  openOrganizePreview(file: UploadedFileReference, event: Event): void {
+    event.preventDefault();
+    event.stopPropagation();
+    this.organizePreviewHost()?.openPreview(file, event);
+  }
 
   async onImagesSelected(files: File[]): Promise<void> {
     const added = files.map((file) => this.queueMediaFile(file, 'image'));

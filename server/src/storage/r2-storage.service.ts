@@ -96,11 +96,11 @@ export class R2StorageService implements StorageService {
   async createInquiryPhotoBundle(input: CreateInquiryPhotoBundleInput): Promise<CompleteUploadResult> {
     this.assertValidFolderId(input.folderId);
 
-    const imageKeys = input.storageKeys.filter(
-      (key) => isManagedStorageKey(key) && extractInquiryFolderId(key) === input.folderId,
+    const files = input.files.filter(
+      (file) => isManagedStorageKey(file.storageKey) && extractInquiryFolderId(file.storageKey) === input.folderId,
     );
 
-    if (imageKeys.length === 0) {
+    if (files.length === 0) {
       throw new ValidationError('לא נמצאו קבצים ליצירת קובץ ZIP');
     }
 
@@ -125,20 +125,21 @@ export class R2StorageService implements StorageService {
       },
     }).done();
 
-    for (const storageKey of imageKeys) {
+    for (const file of files) {
       const object = await this.client.send(
         new GetObjectCommand({
           Bucket: this.bucket,
-          Key: storageKey,
+          Key: file.storageKey,
         }),
       );
 
       if (!object.Body) {
-        throw new NotFoundError(`הקובץ ${storageKey} לא נמצא באחסון`);
+        throw new NotFoundError(`הקובץ ${file.storageKey} לא נמצא באחסון`);
       }
 
-      const fileName = storageKey.split('/').pop() ?? storageKey;
-      const entryName = `${zipFolderNameForStorageKey(storageKey)}/${fileName}`;
+      const fallbackName = file.storageKey.split('/').pop() ?? file.storageKey;
+      const fileName = file.zipFileName.trim() || fallbackName;
+      const entryName = `${zipFolderNameForStorageKey(file.storageKey)}/${fileName}`;
       archive.append(object.Body as Readable, { name: entryName });
     }
 

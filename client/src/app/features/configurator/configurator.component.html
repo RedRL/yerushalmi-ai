@@ -158,7 +158,6 @@
               class="configurator__submit-wrap"
               [class.configurator__submit-wrap--blocked]="!store.isSubmissionValid()"
               [class.configurator__submit-wrap--hint-visible]="nextHintVisible()"
-              [class.configurator__submit-wrap--invalid]="!store.isSubmissionValid()"
               (click)="onNextWrapClick()"
               (mouseenter)="onNextHintEnter()"
               (mouseleave)="onNextHintLeave()"

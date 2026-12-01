@@ -161,12 +161,9 @@ export function mapWeddingFormToProjectDetails(
     form.hasPet ? undefinedIfEmpty(form.petDetails) : undefined,
   ].filter(Boolean) as string[];
 
-  const leftoverNotes = joinParts([
-    form.mustInclude
-      ? `${locale === 'en' ? 'Must include' : 'חייב להיכנס'}: ${weddingMustIncludeLabel(form.mustInclude, locale)}`
-      : undefined,
-    undefinedIfEmpty(form.additionalNotes),
-  ]);
+  // Must-include stories are already labeled inside `story` (proposal / memorable moment).
+  // Do not dump the choice chip ("חייב להיכנס: גם וגם") into additionalNotes — it reads as noise in email/summary.
+  const leftoverNotes = undefinedIfEmpty(form.additionalNotes);
 
   return {
     personName: truncate(personName, FIELD_LIMITS.personName),

@@ -4,6 +4,10 @@ import { Injectable, NgZone, PLATFORM_ID, inject, signal } from '@angular/core';
 /**
  * Hides the native document scrollbar (so heroes can be true edge-to-edge) and
  * drives a fixed overlay thumb that paints on top of the page content.
+ *
+ * The overlay stays hidden until the user scrolls once — first paint often has
+ * an understated scrollHeight on mobile, which would otherwise show a near-full
+ * thumb until layout settles.
  */
 @Injectable({ providedIn: 'root' })
 export class DocumentScrollbarService {
@@ -16,6 +20,7 @@ export class DocumentScrollbarService {
 
   private frameId: number | null = null;
   private started = false;
+  private revealedByScroll = false;
   private dragging = false;
   private dragPointerId: number | null = null;
   private dragOffsetY = 0;
@@ -23,6 +28,8 @@ export class DocumentScrollbarService {
   start(): void {
     if (this.started || !isPlatformBrowser(this.platformId)) return;
     this.started = true;
+    this.revealedByScroll = false;
+    this.visible.set(false);
 
     this.zone.runOutsideAngular(() => {
       window.addEventListener('scroll', this.onScroll, { passive: true });
@@ -35,10 +42,12 @@ export class DocumentScrollbarService {
   stop(): void {
     if (!this.started || !isPlatformBrowser(this.platformId)) return;
     this.started = false;
+    this.revealedByScroll = false;
     window.removeEventListener('scroll', this.onScroll);
     window.removeEventListener('resize', this.onResize);
     if (this.frameId !== null) cancelAnimationFrame(this.frameId);
     this.frameId = null;
+    this.visible.set(false);
     document.documentElement.style.removeProperty('--detected-scrollbar-width');
   }
 
@@ -99,7 +108,13 @@ export class DocumentScrollbarService {
     this.zone.run(() => this.syncFromDom());
   }
 
-  private readonly onScroll = (): void => this.scheduleSync();
+  private readonly onScroll = (): void => {
+    if (!this.revealedByScroll) {
+      this.revealedByScroll = true;
+    }
+    this.scheduleSync();
+  };
+
   private readonly onResize = (): void => {
     this.syncScrollbarWidthVar();
     this.scheduleSync();
@@ -127,7 +142,7 @@ export class DocumentScrollbarService {
 
     const { clientHeight, scrollHeight, scrollTop, scrollable } = this.metrics();
     const canScroll = scrollable > 1;
-    this.visible.set(canScroll);
+    this.visible.set(canScroll && this.revealedByScroll);
     if (!canScroll) {
       this.thumbHeightPx.set(clientHeight);
       this.thumbOffsetPx.set(0);

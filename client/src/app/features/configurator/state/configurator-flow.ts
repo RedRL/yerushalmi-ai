@@ -24,7 +24,7 @@ export type WeddingField =
   | 'mustInclude'
   | 'weddingNotes'
   | 'eventDate';
-export type UploadField = 'uploadIntro';
+export type UploadField = 'uploadIntro' | 'uploadOrganize';
 
 export type FlowField = StoryField | SongField | VideoField | ExtrasField | WeddingField | UploadField;
 
@@ -94,11 +94,13 @@ const FULL_EXPERIENCE_VIDEO_SCREENS: readonly FlowScreen[] = [
 const UPLOAD_SCREENS: readonly FlowScreen[] = [
   { field: 'uploadIntro', skippable: false },
   { skippable: false },
+  { field: 'uploadOrganize', skippable: true },
 ];
 
 const WEDDING_UPLOAD_SCREENS: readonly FlowScreen[] = [
   { field: 'uploadIntro', skippable: false },
   { skippable: false },
+  { field: 'uploadOrganize', skippable: true },
 ];
 
 export function screensForStep(

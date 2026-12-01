@@ -51,8 +51,8 @@ export const WEDDING_PACKAGE_DEFINITIONS: readonly PackageDefinition[] = [
     emoji: '💍',
     title: l10n('החוויה המלאה', 'The full experience'),
     description: l10n(
-      'שיר מקורי וקליפ מוזיקלי לחתונה — מהרעיון ועד הסרטון המוגמר.',
-      'An original song and wedding music video — from the first idea to the finished clip.',
+      'קליפ מוזיקלי לרקע שיר מקורי — מהרעיון ועד הסרטון המוגמר.',
+      'A music video set to an original song — from the first idea to the finished clip.',
     ),
     features: [
       l10n('✔ שיר מקורי בהתאמה אישית', '✔ Original, personalized song'),

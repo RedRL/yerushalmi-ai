@@ -52,6 +52,8 @@ export interface InquiryProjectDetailsPayload {
   desiredAtmosphere?: string;
   story: string;
   additionalNotes?: string;
+  /** Optional last remarks from the summary step. */
+  finalNotes?: string;
 }
 
 export interface InquiryUploadedFilePayload {
@@ -61,6 +63,8 @@ export interface InquiryUploadedFilePayload {
   storageKey: string;
   url?: string;
   durationSeconds?: number;
+  note?: string;
+  sortOrder?: number;
 }
 
 export interface InquiryConsentsPayload {

@@ -111,8 +111,9 @@ export const MAIN_PRODUCT_OPTIONS: readonly MainProductOption[] = [
     titleHe: 'החוויה המלאה',
     titleEn: 'The full experience',
     descriptionHe:
-      'מהרעיון הראשון ועד הסרטון המוגמר – כל החוויה במקום אחד.',
-    descriptionEn: 'From the first idea to the finished video — the whole experience in one place.',
+      'קליפ מוזיקלי לרקע שיר מקורי — מהרעיון הראשון ועד הסרטון המוגמר.',
+    descriptionEn:
+      'A music video set to an original song — from the first idea to the finished clip.',
   },
 ];
 

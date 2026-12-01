@@ -21,4 +21,11 @@ export interface UploadedFileReference {
   /** In-memory file handle for the current session (not persisted). */
   file?: File;
   errorMessageHe?: string;
+  /** Optional short note for who/context in the media. */
+  note?: string;
+  /**
+   * 1-based position when the customer opted this file into a preferred sequence.
+   * Undefined / null means no preferred order.
+   */
+  sortOrder?: number | null;
 }

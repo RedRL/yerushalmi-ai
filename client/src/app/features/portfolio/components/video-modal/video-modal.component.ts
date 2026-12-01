@@ -51,7 +51,8 @@ export class VideoModalComponent implements OnInit, OnDestroy {
   private lockedScrollY = 0;
   private savedDocumentDir: string | null = null;
   private readonly onPlayerMessage = (event: MessageEvent): void => this.onYouTubeMessage(event);
-  private readonly onFullscreenChange = (): void => this.syncFullscreenDirection();
+  private readonly onFullscreenChange = (): void => this.ensureFullscreenCentering();
+  private readonly onViewportChange = (): void => this.ensureFullscreenCentering();
 
   readonly isSong = computed(() => this.video().kind === 'song');
   readonly audioSrc = computed(() => {
@@ -80,9 +81,14 @@ export class VideoModalComponent implements OnInit, OnDestroy {
     this.lockedScrollY = window.scrollY;
     this.previouslyFocusedElement = document.activeElement as HTMLElement | null;
     this.lockBodyScroll();
+    // Force LTR for the whole modal lifetime — waiting for fullscreenchange is
+    // too late on many phones (iframe already laid out against the RTL edge).
+    this.forceDocumentLtr();
     window.addEventListener('message', this.onPlayerMessage);
     document.addEventListener('fullscreenchange', this.onFullscreenChange);
     document.addEventListener('webkitfullscreenchange', this.onFullscreenChange);
+    window.addEventListener('orientationchange', this.onViewportChange);
+    window.addEventListener('resize', this.onViewportChange);
     queueMicrotask(() => this.dialogRef()?.nativeElement.focus());
   }
 
@@ -90,6 +96,8 @@ export class VideoModalComponent implements OnInit, OnDestroy {
     window.removeEventListener('message', this.onPlayerMessage);
     document.removeEventListener('fullscreenchange', this.onFullscreenChange);
     document.removeEventListener('webkitfullscreenchange', this.onFullscreenChange);
+    window.removeEventListener('orientationchange', this.onViewportChange);
+    window.removeEventListener('resize', this.onViewportChange);
     this.restoreDocumentDirection();
     this.unlockBodyScroll();
     this.restoreFocusWithoutScroll();
@@ -108,35 +116,53 @@ export class VideoModalComponent implements OnInit, OnDestroy {
   }
 
   /**
-   * RTL pages can pin YouTube's native fullscreen to the physical right in
-   * landscape. Force LTR on <html> while fullscreen, then restore.
+   * RTL pages pin YouTube iframe fullscreen to the physical right in landscape.
+   * Keep <html dir="ltr"> while the modal is open so fullscreen opens centered.
    */
-  private syncFullscreenDirection(): void {
+  private forceDocumentLtr(): void {
+    const html = document.documentElement;
+    if (this.savedDocumentDir === null) {
+      this.savedDocumentDir = html.getAttribute('dir') || 'rtl';
+    }
+    if (html.getAttribute('dir') !== 'ltr') {
+      html.setAttribute('dir', 'ltr');
+    }
+    html.classList.add('video-modal-open');
+  }
+
+  private ensureFullscreenCentering(): void {
+    this.forceDocumentLtr();
     const doc = document as Document & { webkitFullscreenElement?: Element | null };
     const fullscreenEl = document.fullscreenElement ?? doc.webkitFullscreenElement ?? null;
     const iframe = this.youtubeFrame()?.nativeElement ?? null;
-    const isOurPlayer =
-      !!fullscreenEl &&
-      !!iframe &&
-      (fullscreenEl === iframe ||
-        fullscreenEl === this.hostRef.nativeElement ||
-        this.hostRef.nativeElement.contains(fullscreenEl));
-
-    if (isOurPlayer) {
-      if (this.savedDocumentDir === null) {
-        this.savedDocumentDir = document.documentElement.getAttribute('dir') || 'rtl';
-        document.documentElement.setAttribute('dir', 'ltr');
-      }
+    if (!fullscreenEl || !iframe) return;
+    if (fullscreenEl !== iframe && !iframe.contains(fullscreenEl) && fullscreenEl !== this.hostRef.nativeElement) {
       return;
     }
-
-    this.restoreDocumentDirection();
+    // Re-assert physical centering after rotate / fullscreen settle.
+    iframe.style.setProperty('inset', '0');
+    iframe.style.setProperty('left', '0');
+    iframe.style.setProperty('right', '0');
+    iframe.style.setProperty('top', '0');
+    iframe.style.setProperty('bottom', '0');
+    iframe.style.setProperty('margin', 'auto');
+    iframe.style.setProperty('transform', 'none');
   }
 
   private restoreDocumentDirection(): void {
+    document.documentElement.classList.remove('video-modal-open');
     if (this.savedDocumentDir === null) return;
     document.documentElement.setAttribute('dir', this.savedDocumentDir);
     this.savedDocumentDir = null;
+    const iframe = this.youtubeFrame()?.nativeElement;
+    if (!iframe) return;
+    iframe.style.removeProperty('inset');
+    iframe.style.removeProperty('left');
+    iframe.style.removeProperty('right');
+    iframe.style.removeProperty('top');
+    iframe.style.removeProperty('bottom');
+    iframe.style.removeProperty('margin');
+    iframe.style.removeProperty('transform');
   }
 
   private lockBodyScroll(): void {

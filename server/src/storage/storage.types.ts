@@ -10,9 +10,15 @@ export interface InitiateUploadInput {
   inquiryReferenceId?: string;
 }
 
+export interface CreateInquiryPhotoBundleFile {
+  storageKey: string;
+  /** Basename used inside the ZIP (may include sort prefix + note). */
+  zipFileName: string;
+}
+
 export interface CreateInquiryPhotoBundleInput {
   folderId: string;
-  storageKeys: string[];
+  files: CreateInquiryPhotoBundleFile[];
 }
 
 /**

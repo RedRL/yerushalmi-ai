@@ -3,6 +3,7 @@ import { calculatePriceBreakdown } from '../pricing/pricing.service';
 import type { PriceBreakdown, PricingSelection, SongLengthId } from '../pricing/pricing.types';
 import type { InquiryInput } from '../schemas/inquiry.schema';
 import { getStorageService } from '../storage/storage.factory';
+import { buildInquiryZipFileName, uniquifyZipFileNames } from '../storage/inquiry-zip-name.util';
 import { extractInquiryFolderId } from '../storage/storage-key.util';
 import { generateInquiryReferenceId, isInquiryReferenceNumber } from '../utils/inquiry-reference.util';
 import { logger } from '../utils/logger';
@@ -68,9 +69,29 @@ async function createPhotosBundle(payload: InquiryInput, folderId: string): Prom
   }
 
   try {
+    const sorted = [...payload.uploadedFiles].sort((a, b) => {
+      const aOrder = a.sortOrder ?? Number.POSITIVE_INFINITY;
+      const bOrder = b.sortOrder ?? Number.POSITIVE_INFINITY;
+      if (aOrder !== bOrder) return aOrder - bOrder;
+      return 0;
+    });
+
+    const zipNames = uniquifyZipFileNames(
+      sorted.map((file) =>
+        buildInquiryZipFileName({
+          name: file.name,
+          note: file.note,
+          sortOrder: file.sortOrder,
+        }),
+      ),
+    );
+
     const bundle = await storage.createInquiryPhotoBundle({
       folderId,
-      storageKeys: payload.uploadedFiles.map((file) => file.storageKey),
+      files: sorted.map((file, index) => ({
+        storageKey: file.storageKey,
+        zipFileName: zipNames[index] ?? buildInquiryZipFileName(file),
+      })),
     });
     return bundle.url;
   } catch (error) {

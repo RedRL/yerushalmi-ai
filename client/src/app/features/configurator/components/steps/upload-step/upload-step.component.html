@@ -22,17 +22,9 @@
       </p>
 
       <p class="upload-step__intro-block">
-        <strong>{{ i18n.t('upload.wedding.intro.namingTitle') }}</strong>
-        {{ i18n.t('upload.wedding.intro.namingBody') }}
+        <strong>{{ i18n.t('upload.wedding.intro.organizeTitle') }}</strong>
+        {{ i18n.t('upload.wedding.intro.organizeBody') }}
       </p>
-      <p class="upload-step__intro-examples">{{ i18n.t('upload.wedding.intro.namingExamples') }}</p>
-      <p class="upload-step__intro-note">{{ i18n.t('upload.wedding.intro.namingNote') }}</p>
-
-      <p class="upload-step__intro-block">
-        <strong>{{ i18n.t('upload.wedding.intro.orderTitle') }}</strong>
-        {{ i18n.t('upload.wedding.intro.orderBody') }}
-      </p>
-      <p class="upload-step__intro-note">{{ i18n.t('upload.wedding.intro.orderNote') }}</p>
     } @else {
       <p class="wizard__kicker">{{ i18n.t('upload.clips.intro.kicker') }}</p>
       <h3 class="step__title">{{ i18n.t('upload.clips.intro.heading') }}</h3>
@@ -55,18 +47,129 @@
       </p>
 
       <p class="upload-step__intro-block">
-        <strong>{{ i18n.t('upload.clips.intro.namingTitle') }}</strong>
-        {{ i18n.t('upload.clips.intro.namingBody') }}
+        <strong>{{ i18n.t('upload.clips.intro.organizeTitle') }}</strong>
+        {{ i18n.t('upload.clips.intro.organizeBody') }}
       </p>
-      <p class="upload-step__intro-examples">{{ i18n.t('upload.clips.intro.namingExamples') }}</p>
-      <p class="upload-step__intro-note">{{ i18n.t('upload.clips.intro.namingNote') }}</p>
-
-      <p class="upload-step__intro-block">
-        <strong>{{ i18n.t('upload.clips.intro.orderTitle') }}</strong>
-        {{ i18n.t('upload.clips.intro.orderBody') }}
-      </p>
-      <p class="upload-step__intro-note">{{ i18n.t('upload.clips.intro.orderNote') }}</p>
     }
+  </div>
+} @else if (store.isUploadOrganizeScreen()) {
+  <div class="step upload-step__organize">
+    <p class="wizard__kicker">{{ i18n.t('upload.organize.kicker') }}</p>
+    <h3 class="step__title">{{ i18n.t('upload.organize.title') }}</h3>
+    <p class="upload-step__organize-lead">{{ i18n.t('upload.organize.lead') }}</p>
+    <p class="upload-step__organize-status" aria-live="polite">
+      @if (orderedCount() > 0) {
+        {{ i18n.tf('upload.organize.orderedCount', { count: orderedCount() }) }}
+      } @else {
+        {{ i18n.t('upload.organize.emptyOrder') }}
+      }
+    </p>
+
+    <div class="upload-step__organize-list">
+      @for (file of organizeFiles(); track file.id) {
+        <article class="upload-step__organize-card" [class.upload-step__organize-card--ordered]="isOrdered(file)">
+          <div class="file-upload__preview upload-step__organize-preview" [attr.data-preview-id]="file.id">
+            @if (canPreview(file)) {
+              <button
+                type="button"
+                class="upload-step__organize-thumb-button"
+                [class.upload-step__organize-thumb-button--video]="file.type === 'video'"
+                (click)="openOrganizePreview(file, $event)"
+                [attr.aria-label]="(file.type === 'video' ? 'ניגון סרטון ' : 'הצגת תמונה ') + file.name"
+              >
+                @if (thumbSrc(file); as src) {
+                  <img [src]="src" [alt]="file.name" class="upload-step__organize-thumb" draggable="false" />
+                } @else {
+                  <span class="upload-step__organize-thumb upload-step__organize-thumb--empty" aria-hidden="true">
+                    {{ file.type === 'video' ? '🎬' : '🖼️' }}
+                  </span>
+                }
+                @if (file.type === 'video') {
+                  <span class="upload-step__organize-play" aria-hidden="true"></span>
+                }
+              </button>
+            } @else if (thumbSrc(file); as src) {
+              <img [src]="src" [alt]="file.name" class="upload-step__organize-thumb" draggable="false" />
+            } @else {
+              <div class="upload-step__organize-thumb upload-step__organize-thumb--empty">
+                {{ file.type === 'video' ? '🎬' : '🖼️' }}
+              </div>
+            }
+            @if (isOrdered(file)) {
+              <span class="upload-step__organize-badge">{{ file.sortOrder }}</span>
+            } @else {
+              <span class="upload-step__organize-badge upload-step__organize-badge--muted">
+                {{ i18n.t('upload.organize.unorderedBadge') }}
+              </span>
+            }
+          </div>
+
+          <div class="upload-step__organize-body">
+            <p class="upload-step__organize-name" [title]="file.name">{{ file.name }}</p>
+            <label class="upload-step__organize-note">
+              <span class="visually-hidden">{{ i18n.t('upload.organize.notePlaceholder') }}</span>
+              <input
+                type="text"
+                [value]="file.note ?? ''"
+                [placeholder]="i18n.t('upload.organize.notePlaceholder')"
+                [attr.maxlength]="limits.mediaNote"
+                (input)="onNoteInput(file.id, $event)"
+              />
+            </label>
+
+            <div class="upload-step__organize-actions">
+              @if (isOrdered(file)) {
+                <button
+                  type="button"
+                  class="upload-step__organize-btn"
+                  [disabled]="!canMoveUp(file)"
+                  [attr.aria-label]="i18n.t('upload.organize.moveUp')"
+                  (click)="moveUp(file.id)"
+                >
+                  ↑
+                </button>
+                <button
+                  type="button"
+                  class="upload-step__organize-btn"
+                  [disabled]="!canMoveDown(file)"
+                  [attr.aria-label]="i18n.t('upload.organize.moveDown')"
+                  (click)="moveDown(file.id)"
+                >
+                  ↓
+                </button>
+                <button
+                  type="button"
+                  class="upload-step__organize-btn upload-step__organize-btn--ghost"
+                  (click)="removeFromOrder(file.id)"
+                >
+                  {{ i18n.t('upload.organize.removeFromOrder') }}
+                </button>
+              } @else {
+                <button
+                  type="button"
+                  class="upload-step__organize-btn upload-step__organize-btn--primary"
+                  (click)="addToOrder(file.id)"
+                >
+                  {{ i18n.t('upload.organize.addToOrder') }}
+                </button>
+              }
+            </div>
+          </div>
+        </article>
+      }
+    </div>
+
+    <div class="upload-step__organize-lightbox-host" aria-hidden="true">
+      <app-file-upload
+        #organizePreviewHost
+        kind="image"
+        accept="image/jpeg,image/png,image/webp,image/heic,.jpg,.jpeg,.png,.webp,.heic,.heif,video/mp4,video/quicktime,video/webm,.mp4,.m4v,.mov,.webm,.3gp"
+        [acceptDescriptionHe]="''"
+        [maxFiles]="store.maximumAllowedImages() + store.maximumAllowedVideos()"
+        [files]="organizeFiles()"
+        [previewOnly]="true"
+      />
+    </div>
   </div>
 } @else {
   <div class="step">

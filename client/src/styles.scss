@@ -161,6 +161,21 @@ body.scroll-locked .document-scrollbar {
   pointer-events: none !important;
 }
 
+/* YouTube iframe fullscreen on RTL pages can stick to the physical right.
+   Force a physical full-bleed box so landscape mobile stays centered. */
+html.video-modal-open iframe:fullscreen,
+html.video-modal-open iframe:-webkit-full-screen {
+  position: fixed !important;
+  inset: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  max-width: none !important;
+  max-height: none !important;
+  margin: 0 !important;
+  transform: none !important;
+  background: #000 !important;
+}
+
 .visually-hidden {
   @include visually-hidden;
 }
@@ -532,7 +547,9 @@ select.field__control {
 }
 
 .configurator__nav-next-wrap--blocked:hover .configurator__nav-tooltip,
-.configurator__nav-next-wrap--blocked:focus-within .configurator__nav-tooltip {
+.configurator__nav-next-wrap--blocked:focus-within .configurator__nav-tooltip,
+.configurator__submit-wrap--blocked:hover .configurator__nav-tooltip,
+.configurator__submit-wrap--blocked:focus-within .configurator__nav-tooltip {
   opacity: 1;
   visibility: visible;
   transform: translate(-50%, 0);
@@ -573,58 +590,12 @@ select.field__control {
 
 .configurator__submit-wrap {
   position: relative;
-  display: none;
+  display: inline-flex;
   margin-inline-start: auto;
 }
 
-.configurator__submit-wrap .configurator__nav-submit {
-  width: 100%;
-}
-
-.configurator__submit-wrap--invalid::after {
-  content: attr(data-tooltip);
-  position: absolute;
-  bottom: calc(100% + var(--space-2));
-  left: 50%;
-  z-index: var(--z-modal);
-  width: max-content;
-  max-width: min(20rem, calc(100vw - 2rem));
-  padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--color-border-accent);
-  border-radius: var(--radius-sm);
-  background: var(--color-bg-elevated);
-  color: var(--color-text-primary);
-  font-size: var(--font-size-tiny);
-  line-height: 1.4;
-  text-align: center;
-  white-space: pre-line;
-  box-shadow: var(--shadow-md);
-  opacity: 0;
-  visibility: hidden;
+.configurator__submit-wrap--blocked .configurator__nav-submit {
   pointer-events: none;
-  transform: translate(-50%, 4px);
-}
-
-.configurator__submit-wrap--invalid:hover::after,
-.configurator__submit-wrap--invalid:focus-visible::after {
-  opacity: 1;
-  visibility: visible;
-  transform: translate(-50%, 0);
-}
-
-@media (max-width: 1023px) {
-  .configurator__submit-wrap {
-    display: inline-flex;
-    min-width: 0;
-    margin-inline-start: 0;
-  }
-
-  .configurator__submit-wrap--invalid::after,
-  .configurator__submit-wrap--invalid:hover::after,
-  .configurator__submit-wrap--invalid:focus-visible::after {
-    content: none;
-    display: none;
-  }
 }
 
 // English/LTR: beat component-scoped `direction: rtl` helpers (scroll hosts keep
