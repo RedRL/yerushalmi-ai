@@ -346,7 +346,7 @@
 .hero__cta--primary {
   background: var(--gradient-brand);
   color: var(--color-text-on-accent);
-  @include button-hover-elevate;
+  @include button-hover-elevate(var(--shadow-button-hover-filled));
 }
 
 .hero__cta--secondary {

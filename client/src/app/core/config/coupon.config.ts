@@ -3,6 +3,9 @@
 export const COUPONS = {
   BACKSTAGE: { discountRate: 0.2 },
   ALMOGUSHI: { discountRate: 0.5 },
+  'BENAMI-KEREN': { discountRate: 0.1 },
+  'OMER-SHNEOR': { discountRate: 0.1 },
+  'ELIOR-LAHAV': { discountRate: 0.1 },
 } as const;
 
 export type CouponCode = keyof typeof COUPONS;

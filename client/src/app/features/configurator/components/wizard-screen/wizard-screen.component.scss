@@ -108,7 +108,7 @@
   border: none;
   background: var(--gradient-brand);
   color: var(--color-text-on-accent);
-  @include button-hover-elevate;
+  @include button-hover-elevate(var(--shadow-button-hover-filled));
 
   &:disabled {
     opacity: 0.4;

@@ -72,7 +72,8 @@
 }
 
 /** Lift + under-shadow on hover; same shadow on every button, no recolor. */
-@mixin button-hover-elevate {
+/* Pass `var(--shadow-button-hover-filled)` for gradient-filled buttons. */
+@mixin button-hover-elevate($hover-shadow: var(--shadow-button-hover)) {
   box-shadow: var(--shadow-button);
   transition:
     transform var(--transition-fast) var(--ease-out),
@@ -80,6 +81,12 @@
 
   &:hover:not(:disabled) {
     transform: translateY(-1px);
-    box-shadow: var(--shadow-button-hover);
+    box-shadow: $hover-shadow;
+  }
+
+  // Pressed: the button drops back onto the surface and its shadow disappears.
+  &:active:not(:disabled) {
+    transform: translateY(0);
+    box-shadow: none;
   }
 }

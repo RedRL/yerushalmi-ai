@@ -169,6 +169,19 @@ describe('calculatePriceBreakdown', () => {
     expect(breakdown.couponCode).toBe('ALMOGUSHI');
   });
 
+  it.each(['benami-keren', 'omer-shneor', ' Elior-Lahav '])(
+    'applies a 10%% discount for the partner coupon %s, ignoring letter case and spaces',
+    (code) => {
+      const selection: PricingSelection = { mainProduct: 'song_only', addons: [], couponCode: code };
+      const breakdown = calculatePriceBreakdown(selection);
+      const discount = Math.round(MAIN_PRODUCT_INTRO_PRICES.song_only * 0.1);
+
+      expect(breakdown.discount).toBe(discount);
+      expect(breakdown.total).toBe(MAIN_PRODUCT_INTRO_PRICES.song_only - discount);
+      expect(breakdown.couponCode).toBe(code.trim().toUpperCase());
+    },
+  );
+
   it('ignores an unknown coupon code', () => {
     const selection: PricingSelection = { mainProduct: 'song_only', addons: [], couponCode: 'NOPE' };
     const breakdown = calculatePriceBreakdown(selection);

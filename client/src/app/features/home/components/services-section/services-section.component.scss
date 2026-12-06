@@ -71,10 +71,18 @@
   color: var(--color-text-on-accent);
   font-weight: var(--font-weight-semibold);
   box-shadow: var(--shadow-glow-purple);
-  transition: transform var(--transition-fast) var(--ease-out);
+  transition:
+    transform var(--transition-fast) var(--ease-out),
+    box-shadow var(--transition-fast) var(--ease-out);
 
   &:hover {
     transform: translateY(-2px);
+    box-shadow: var(--shadow-button-hover-filled), var(--shadow-glow-purple);
+  }
+
+  &:active {
+    transform: translateY(0);
+    box-shadow: none;
   }
 }
 
@@ -156,6 +164,6 @@
     background: var(--gradient-brand);
     color: var(--color-text-on-accent);
     font-weight: var(--font-weight-semibold);
-    @include button-hover-elevate;
+    @include button-hover-elevate(var(--shadow-button-hover-filled));
   }
 }

@@ -155,7 +155,7 @@
   color: var(--color-text-on-accent);
   font-size: var(--font-size-small);
   font-weight: var(--font-weight-semibold);
-  @include button-hover-elevate;
+  @include button-hover-elevate(var(--shadow-button-hover-filled));
 }
 
 .header__menu-toggle {

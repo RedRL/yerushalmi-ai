@@ -460,7 +460,7 @@ $configurator-sidebar-width: clamp(16.5rem, 22vw, 23.75rem);
 .configurator__nav-next {
   background: var(--gradient-brand);
   color: var(--color-text-on-accent);
-  @include button-hover-elevate;
+  @include button-hover-elevate(var(--shadow-button-hover-filled));
 }
 
 .configurator__nav-submit {

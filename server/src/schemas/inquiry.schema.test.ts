@@ -7,7 +7,7 @@ describe('inquirySchema', () => {
 
   it('accepts an inquiry with a contact-name upload folder', () => {
     const folderId = resolveUploadFolderId('משה כהן', undefined, inquiryReferenceId);
-    const uploadedFiles = Array.from({ length: 36 }, (_, index) => ({
+    const uploadedFiles = Array.from({ length: 40 }, (_, index) => ({
       id: String(index),
       type: 'image' as const,
       name: `photo-${index}.jpg`,
@@ -27,7 +27,7 @@ describe('inquirySchema', () => {
       projectDetails: {
         personName: 'דוד',
         occasion: 'יום הולדת',
-        eventDate: '2026-09-15',
+        eventDate: '2099-09-15',
         story: 'זהו סיפור ארוך מספיק לבדיקה',
       },
       uploadedFiles,
@@ -62,7 +62,7 @@ describe('inquirySchema', () => {
       projectDetails: {
         personName: 'דוד',
         occasion: 'יום הולדת',
-        eventDate: '2026-09-15',
+        eventDate: '2099-09-15',
         story: 'זהו סיפור ארוך מספיק לבדיקה',
       },
       uploadedFiles: [{ id: '1', type: 'image', name: 'photo.jpg', storageKey }],
@@ -90,7 +90,7 @@ describe('inquirySchema', () => {
       projectDetails: {
         personName: 'David',
         occasion: 'Birthday',
-        eventDate: '2026-09-15',
+        eventDate: '2099-09-15',
         story: 'Long enough story for validation',
       },
       uploadedFiles: [{ id: '1', type: 'image', name: 'photo.jpg', storageKey }],
@@ -123,7 +123,7 @@ describe('inquirySchema', () => {
       projectDetails: {
         personName: 'David',
         occasion: 'Birthday',
-        eventDate: '2026-09-15',
+        eventDate: '2099-09-15',
         story: 'Long enough story for validation',
       },
       uploadedFiles: [
@@ -186,7 +186,7 @@ describe('inquirySchema', () => {
       projectDetails: {
         personName: 'דוד',
         occasion: 'יום הולדת',
-        eventDate: '2026-09-15',
+        eventDate: '2099-09-15',
         story: 'זהו סיפור ארוך מספיק לבדיקה',
       },
       consents: {

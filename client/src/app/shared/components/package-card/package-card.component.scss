@@ -11,14 +11,17 @@
   border-radius: var(--radius-xl);
   border: 1px solid var(--color-border-subtle);
   text-align: center;
+  // Own compositor layer: keeps the card (and its backdrop-filter) from being
+  // re-rasterised at slightly different sub-pixel offsets while the page scrolls.
+  will-change: transform;
   transition:
-    transform var(--transition-base) var(--ease-out),
     box-shadow var(--transition-base) var(--ease-out),
     border-color var(--transition-base);
-  animation: package-in 0.75s var(--ease-out) both;
+  // `backwards` (not `both`): once the entrance finishes it releases the element,
+  // so no finished animation keeps overriding its styles.
+  animation: package-in 0.75s var(--ease-out) backwards;
 
   &:hover {
-    transform: translateY(-6px);
     border-color: var(--color-border-accent);
     box-shadow: var(--shadow-md), var(--shadow-glow-blue);
   }
@@ -29,14 +32,22 @@
       0 0 0 1px rgba(155, 109, 255, 0.2),
       0 20px 60px rgba(79, 124, 255, 0.12),
       var(--shadow-glow-purple);
-    animation: package-in 0.75s var(--ease-out) both, package-breathe 4s ease-in-out infinite;
 
-    @include bp.respond-up('lg') {
-      transform: scale(1.03);
-
-      &:hover {
-        transform: scale(1.03) translateY(-6px);
-      }
+    // The "breathing" glow is a separate layer whose opacity (compositor-only) pulses,
+    // instead of animating box-shadow on the card itself every frame (repaint + jitter).
+    &::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      pointer-events: none;
+      box-shadow:
+        0 0 0 1px rgba(155, 109, 255, 0.35),
+        0 24px 70px rgba(79, 124, 255, 0.18),
+        0 0 64px rgba(244, 114, 182, 0.28);
+      opacity: 0;
+      will-change: opacity;
+      animation: package-breathe 4s ease-in-out infinite;
     }
   }
 
@@ -144,7 +155,7 @@
   background: var(--gradient-brand);
   color: var(--color-text-on-accent);
   font-weight: var(--font-weight-semibold);
-  @include button-hover-elevate;
+  @include button-hover-elevate(var(--shadow-button-hover-filled));
 }
 
 @keyframes package-in {
@@ -160,16 +171,10 @@
 
 @keyframes package-breathe {
   0%, 100% {
-    box-shadow:
-      0 0 0 1px rgba(155, 109, 255, 0.2),
-      0 20px 60px rgba(79, 124, 255, 0.12),
-      0 0 48px rgba(155, 109, 255, 0.22);
+    opacity: 0;
   }
   50% {
-    box-shadow:
-      0 0 0 1px rgba(155, 109, 255, 0.35),
-      0 24px 70px rgba(79, 124, 255, 0.18),
-      0 0 64px rgba(244, 114, 182, 0.28);
+    opacity: 1;
   }
 }
 
