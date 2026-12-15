@@ -68,7 +68,7 @@ export const CURRENCY_SYMBOL = '₪';
  * server `MAIN_PRODUCT_INTRO_PRICES`. All packages start at ~1 minute; longer lengths add a surcharge.
  */
 export const MAIN_PRODUCT_INTRO_PRICES = {
-  song_only: 290,
+  song_only: 190,
   /** Video to an existing song — priced between song-only and the full experience. */
   video_existing_song: 1190,
   /** Full experience base at ~1 minute; longer lengths add ₪200 per half-minute. */
@@ -77,7 +77,7 @@ export const MAIN_PRODUCT_INTRO_PRICES = {
 
 /** Kept equal to intro prices — strikethrough / “launch price” UI is retired. */
 export const MAIN_PRODUCT_ORIGINAL_PRICES = {
-  song_only: 290,
+  song_only: 190,
   video_existing_song: 1190,
   video_new_song: 1390,
 } as const;

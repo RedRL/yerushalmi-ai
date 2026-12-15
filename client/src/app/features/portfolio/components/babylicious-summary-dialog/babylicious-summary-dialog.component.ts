@@ -5,6 +5,7 @@ import {
   ElementRef,
   HostListener,
   OnDestroy,
+  OnInit,
   PLATFORM_ID,
   inject,
   output,
@@ -19,27 +20,31 @@ import { WEDDINGS_MESSAGES } from '../../../weddings/weddings.messages';
   templateUrl: './babylicious-summary-dialog.component.html',
   styleUrl: './babylicious-summary-dialog.component.scss',
 })
-export class BabyliciousSummaryDialogComponent implements OnDestroy {
+export class BabyliciousSummaryDialogComponent implements OnInit, OnDestroy {
   readonly i18n = inject(LocaleService);
   readonly msg = WEDDINGS_MESSAGES.demo.summaryDialog;
   readonly closed = output<void>();
 
   private readonly platformId = inject(PLATFORM_ID);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly dialogRef = viewChild<ElementRef<HTMLElement>>('dialog');
-  private lockedScrollY = 0;
   private previouslyFocused: HTMLElement | null = null;
 
-  constructor() {
+  ngOnInit(): void {
     if (!isPlatformBrowser(this.platformId)) return;
+    // Leave the section stacking context. Later page sections paint above a
+    // fixed layer that stays inside them, and the body scroll-lock shifts the
+    // sticky header off screen.
+    document.body.appendChild(this.host.nativeElement);
+    document.documentElement.classList.add('summary-dialog-open');
     this.previouslyFocused = document.activeElement as HTMLElement | null;
-    this.lockedScrollY = window.scrollY;
-    document.body.classList.add('scroll-locked');
-    document.body.style.top = `-${this.lockedScrollY}px`;
     queueMicrotask(() => this.dialogRef()?.nativeElement.focus());
   }
 
   ngOnDestroy(): void {
-    this.unlockScroll();
+    if (isPlatformBrowser(this.platformId)) {
+      document.documentElement.classList.remove('summary-dialog-open');
+    }
     this.restoreFocus();
   }
 
@@ -55,14 +60,6 @@ export class BabyliciousSummaryDialogComponent implements OnDestroy {
   onEscape(event: Event): void {
     event.preventDefault();
     this.close();
-  }
-
-  private unlockScroll(): void {
-    if (!isPlatformBrowser(this.platformId)) return;
-    const scrollY = this.lockedScrollY;
-    document.body.classList.remove('scroll-locked');
-    document.body.style.removeProperty('top');
-    window.scrollTo({ top: scrollY, left: 0, behavior: 'instant' });
   }
 
   private restoreFocus(): void {

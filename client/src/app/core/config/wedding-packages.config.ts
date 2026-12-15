@@ -1,6 +1,7 @@
 import type { PackageDefinition } from './packages.config';
 import { PACKAGE_CTA } from './packages.config';
 import { l10n } from '../i18n/locale.types';
+import { MAIN_PRODUCT_INTRO_PRICES, MAIN_PRODUCT_ORIGINAL_PRICES } from './pricing.config';
 
 /** Wedding-specific package copy (same product IDs / prices as clips). */
 export const WEDDING_PACKAGE_DEFINITIONS: readonly PackageDefinition[] = [
@@ -15,12 +16,12 @@ export const WEDDING_PACKAGE_DEFINITIONS: readonly PackageDefinition[] = [
     features: [
       l10n('✔ שיר מקורי בהתאמה אישית', '✔ Original, personalized song'),
       l10n('✔ מתאים לניגון תחת החופה', '✔ Suitable to play under the chuppah'),
-      l10n('✔ סבב תיקונים אחד לשיר', '✔ One revision round for the song'),
+      l10n('✔ שלושה סבבי תיקונים לשיר', '✔ Three revision rounds for the song'),
       l10n('✔ מסירה עד 3 ימי עסקים', '✔ Delivery within 3 business days'),
       l10n('✔ קובץ שמע באיכות גבוהה', '✔ High-quality audio file'),
     ],
-    introPrice: 290,
-    originalPrice: 290,
+    introPrice: MAIN_PRODUCT_INTRO_PRICES.song_only,
+    originalPrice: MAIN_PRODUCT_ORIGINAL_PRICES.song_only,
     priceStartsFrom: true,
     cta: PACKAGE_CTA,
     featured: false,
@@ -40,8 +41,8 @@ export const WEDDING_PACKAGE_DEFINITIONS: readonly PackageDefinition[] = [
       l10n('✔ מסירה עד 7 ימי עסקים', '✔ Delivery within 7 business days'),
       l10n('✔ סרטון באיכות Full HD', '✔ Full HD video quality'),
     ],
-    introPrice: 1190,
-    originalPrice: 1190,
+    introPrice: MAIN_PRODUCT_INTRO_PRICES.video_existing_song,
+    originalPrice: MAIN_PRODUCT_ORIGINAL_PRICES.video_existing_song,
     priceStartsFrom: true,
     cta: PACKAGE_CTA,
     featured: false,
@@ -57,12 +58,12 @@ export const WEDDING_PACKAGE_DEFINITIONS: readonly PackageDefinition[] = [
     features: [
       l10n('✔ שיר מקורי בהתאמה אישית', '✔ Original, personalized song'),
       l10n('✔ קליפ בהתאמה אישית', '✔ Personalized music video'),
-      l10n('✔ סבב תיקונים אחד לשיר וסבב אחד לקליפ', '✔ One revision round for the song and one for the video'),
+      l10n('✔ שלושה סבבי תיקונים לשיר וסבב אחד לקליפ', '✔ Three revision rounds for the song and one for the video'),
       l10n('✔ מסירה עד 7 ימי עסקים', '✔ Delivery within 7 business days'),
       l10n('✔ סרטון באיכות Full HD', '✔ Full HD video quality'),
     ],
-    introPrice: 1390,
-    originalPrice: 1390,
+    introPrice: MAIN_PRODUCT_INTRO_PRICES.video_new_song,
+    originalPrice: MAIN_PRODUCT_ORIGINAL_PRICES.video_new_song,
     priceStartsFrom: true,
     cta: PACKAGE_CTA,
     featured: true,

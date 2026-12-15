@@ -166,11 +166,11 @@ export const TERMS_CONTENT = {
     {
       title: l10n('8. סבבי תיקונים ומסירה', '8. Revision Rounds and Delivery'),
       bullets: [
-        l10n('שיר מקורי כולל סבב תיקונים אחד לשיר.', 'An original song includes one revision round for the song.'),
+        l10n('שיר מקורי כולל שלושה סבבי תיקונים לשיר.', 'An original song includes three revision rounds for the song.'),
         l10n('קליפ כולל סבב תיקונים אחד לסרטון.', 'A music video includes one revision round for the video.'),
         l10n(
-          'חבילה הכוללת שיר וקליפ כוללת סבב תיקונים אחד לשיר וסבב תיקונים אחד לסרטון.',
-          'A package that includes both a song and a music video includes one revision round for the song and one revision round for the video.',
+          'חבילה הכוללת שיר וקליפ כוללת שלושה סבבי תיקונים לשיר וסבב תיקונים אחד לסרטון.',
+          'A package that includes both a song and a music video includes three revision rounds for the song and one revision round for the video.',
         ),
         l10n(
           'בפרויקט הכולל שיר מקורי וקליפ, השיר יישלח ללקוח לאישור ולהערות לפני תחילת יצירת הסרטון.',

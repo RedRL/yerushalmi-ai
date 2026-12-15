@@ -155,10 +155,17 @@ body.scroll-locked {
 }
 
 /* Hide the custom page scrollbar while a modal owns the screen. */
-body.scroll-locked .document-scrollbar {
+body.scroll-locked .document-scrollbar,
+html.summary-dialog-open .document-scrollbar {
   opacity: 0 !important;
   visibility: hidden;
   pointer-events: none !important;
+}
+
+/* Summary dialog locks the document scroller without shifting the page,
+   so the sticky header stays in place underneath the blurred overlay. */
+html.summary-dialog-open {
+  overflow: hidden;
 }
 
 /* YouTube iframe fullscreen on RTL pages can stick to the physical right.

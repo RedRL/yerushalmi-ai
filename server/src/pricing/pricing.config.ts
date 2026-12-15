@@ -31,7 +31,7 @@ export const VIDEO_BASE_PRICE = 750;
  * All packages start at ~1 minute; longer lengths add a surcharge.
  */
 export const MAIN_PRODUCT_INTRO_PRICES: Record<MainProductId, number> = {
-  song_only: 290,
+  song_only: 190,
   video_existing_song: 1190,
   video_new_song: 1390,
 };
