@@ -3,12 +3,13 @@ import { ReactiveFormsModule } from '@angular/forms';
 import { FIELD_LIMITS } from '../../../../../core/config/field-limits.config';
 import { WHATSAPP_CONFIG } from '../../../../../core/config/site.config';
 import { LocaleService } from '../../../../../core/i18n/locale.service';
+import { WhatsappClickDirective } from '../../../../../shared/directives/whatsapp-click.directive';
 import { formatShortInquiryReference } from '../../../../../shared/utils/inquiry-reference.util';
 import { ConfiguratorStoreService } from '../../../state/configurator-store.service';
 
 @Component({
   selector: 'app-contact-step',
-  imports: [ReactiveFormsModule],
+  imports: [ReactiveFormsModule, WhatsappClickDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './contact-step.component.html',
   styleUrl: './contact-step.component.scss',
@@ -21,6 +22,9 @@ export class ContactStepComponent {
   );
   readonly termsHref = computed(() =>
     this.store.isWeddingsMode() ? '/weddings/terms' : '/clips/terms',
+  );
+  readonly privacyHref = computed(() =>
+    this.store.isWeddingsMode() ? '/weddings/privacy' : '/clips/privacy',
   );
   readonly limits = FIELD_LIMITS;
   readonly formatShortInquiryReference = formatShortInquiryReference;
@@ -35,6 +39,7 @@ export class ContactStepComponent {
   submit(): void {
     if (this.store.isSubmitting() || this.store.submitResult()) return;
     if (!this.store.isSubmissionValid()) {
+      this.store.noteValidationFailed();
       this.store.contactForm.markAllAsTouched();
       return;
     }

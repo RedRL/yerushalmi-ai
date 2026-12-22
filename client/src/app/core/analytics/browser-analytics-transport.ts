@@ -1,0 +1,149 @@
+import type { AnalyticsTransport } from './analytics-controller';
+import type { AnalyticsParamValue } from './analytics-sanitize';
+import { clearFirstPartyTrackingCookies } from './tracking-cookies';
+
+interface GtagWindow extends Window {
+  dataLayer?: unknown[];
+  gtag?: (...args: unknown[]) => void;
+  fbq?: Fbq;
+  _fbq?: Fbq;
+  __yerushalmiGa?: boolean;
+  __yerushalmiMeta?: boolean;
+}
+
+interface Fbq {
+  (...args: unknown[]): void;
+  callMethod?: (...args: unknown[]) => void;
+  queue?: unknown[];
+  loaded?: boolean;
+  version?: string;
+  push?: Fbq;
+  disablePushState?: boolean;
+}
+
+function consentPayload(consent: { analytics: boolean; marketing: boolean }) {
+  return {
+    analytics_storage: consent.analytics ? 'granted' : 'denied',
+    ad_storage: consent.marketing ? 'granted' : 'denied',
+    ad_user_data: 'denied',
+    ad_personalization: 'denied',
+    functionality_storage: 'denied',
+    personalization_storage: 'denied',
+    security_storage: 'granted',
+  };
+}
+
+function loadScript(src: string): Promise<'ready' | 'blocked'> {
+  return new Promise((resolve) => {
+    const existing = document.querySelector(`script[src="${src}"]`);
+    if (existing) {
+      resolve('ready');
+      return;
+    }
+    const script = document.createElement('script');
+    script.async = true;
+    script.src = src;
+    const finish = (status: 'ready' | 'blocked') => resolve(status);
+    script.onload = () => finish('ready');
+    script.onerror = () => finish('blocked');
+    window.setTimeout(() => finish('blocked'), 8000);
+    document.head.appendChild(script);
+  });
+}
+
+/** Loads GA4 and the Meta pixel once. A blocked script does not throw. */
+export class BrowserAnalyticsTransport implements AnalyticsTransport {
+  private gaConsented = false;
+
+  async ensureGa(
+    measurementId: string,
+    consent: { analytics: boolean; marketing: boolean },
+  ): Promise<'ready' | 'blocked'> {
+    const win = window as GtagWindow;
+    win.dataLayer = win.dataLayer ?? [];
+    if (!win.gtag) {
+      win.gtag = function gtag(...args: unknown[]) {
+        win.dataLayer?.push(args);
+      };
+    }
+    win.gtag('consent', 'default', { ...consentPayload(consent), wait_for_update: 500 });
+    if (win.__yerushalmiGa) return 'ready';
+    win.__yerushalmiGa = true;
+    win.gtag('js', new Date());
+    win.gtag('config', measurementId, {
+      send_page_view: false,
+      allow_google_signals: false,
+      allow_ad_personalization_signals: false,
+    });
+    const status = await loadScript(`https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(measurementId)}`);
+    if (status === 'blocked') win.__yerushalmiGa = false;
+    return status;
+  }
+
+  async ensureMeta(pixelId: string): Promise<'ready' | 'blocked'> {
+    const win = window as GtagWindow;
+    if (!win.fbq) {
+      const fbq = function fbq(this: Fbq, ...args: unknown[]) {
+        if (this.callMethod) this.callMethod.apply(this, args);
+        else this.queue?.push(args);
+      } as Fbq;
+      fbq.queue = [];
+      fbq.loaded = true;
+      fbq.version = '2.0';
+      fbq.push = fbq;
+      win.fbq = fbq;
+      if (!win._fbq) win._fbq = fbq;
+    }
+    win.fbq.disablePushState = true;
+    if (win.__yerushalmiMeta) return 'ready';
+    win.__yerushalmiMeta = true;
+    win.fbq('set', 'autoConfig', false, pixelId);
+    win.fbq('consent', 'grant');
+    win.fbq('init', pixelId);
+    const status = await loadScript('https://connect.facebook.net/en_US/fbevents.js');
+    if (status === 'blocked') win.__yerushalmiMeta = false;
+    return status;
+  }
+
+  updateConsent(consent: { analytics: boolean; marketing: boolean }): void {
+    const win = window as GtagWindow;
+    this.gaConsented = consent.analytics;
+    win.gtag?.('consent', 'update', consentPayload(consent));
+  }
+
+  gaEvent(name: string, params: Record<string, AnalyticsParamValue>, options?: { eventId?: string }): void {
+    if (!this.gaConsented) return;
+    const win = window as GtagWindow;
+    win.gtag?.('event', name, options?.eventId ? { ...params, event_id: options.eventId } : params);
+  }
+
+  metaEvent(
+    name: string,
+    kind: 'standard' | 'custom',
+    params: Record<string, AnalyticsParamValue>,
+    eventId?: string,
+  ): void {
+    const win = window as GtagWindow;
+    const extra = eventId ? { eventID: eventId } : undefined;
+    if (kind === 'custom') win.fbq?.('trackCustom', name, params, extra);
+    else win.fbq?.('track', name, params, extra);
+  }
+
+  revokeMarketing(): void {
+    const win = window as GtagWindow;
+    win.fbq?.('consent', 'revoke');
+  }
+
+  grantMarketing(): void {
+    const win = window as GtagWindow;
+    win.fbq?.('consent', 'grant');
+  }
+
+  setAnalyticsDisabled(measurementId: string, disabled: boolean): void {
+    (window as unknown as Record<string, boolean>)[`ga-disable-${measurementId}`] = disabled;
+  }
+
+  clearTrackingCookies(consent: { analytics: boolean; marketing: boolean }): void {
+    clearFirstPartyTrackingCookies(consent);
+  }
+}

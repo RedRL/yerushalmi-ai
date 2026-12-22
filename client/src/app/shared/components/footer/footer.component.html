@@ -5,10 +5,11 @@
       <p class="footer__tagline">{{ tagline() }}</p>
       <p class="footer__contact">
         <span class="footer__contact-label">{{ i18n.t('footer.mailLabel') }} </span>
-        <a class="footer__email" appEmailCompose [href]="contactEmailUrl">{{ contactEmail }}</a>
+        <a class="footer__email" appEmailCompose data-email-placement="footer" [href]="contactEmailUrl">{{ contactEmail }}</a>
       </p>
       <a
         class="footer__whatsapp"
+        appWhatsappClick="footer"
         [href]="whatsappUrl()"
         target="_blank"
         rel="noopener noreferrer"
@@ -26,8 +27,16 @@
 
   <div class="footer__bottom">
     <p>© {{ currentYear }} {{ brandName }}. {{ i18n.t('footer.rights') }}</p>
-    <a [routerLink]="termsPath()" class="footer__terms" (click)="onTermsClick($event)">{{
-      i18n.t('footer.terms')
-    }}</a>
+    <nav class="footer__legal" [attr.aria-label]="i18n.t('footer.legalAria')">
+      <a [routerLink]="termsPath()" class="footer__legal-link" (click)="onLegalPageClick(termsPath(), $event)">{{
+        i18n.t('footer.terms')
+      }}</a>
+      <a [routerLink]="privacyPath()" class="footer__legal-link" (click)="onLegalPageClick(privacyPath(), $event)">{{
+        i18n.t('footer.privacy')
+      }}</a>
+      <button type="button" class="footer__legal-link" (click)="openCookieSettings()">
+        {{ i18n.t('cookies.settings') }}
+      </button>
+    </nav>
   </div>
 </footer>

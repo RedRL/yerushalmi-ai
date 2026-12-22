@@ -3,11 +3,14 @@ import {
   Component,
   ElementRef,
   computed,
+  inject,
   input,
   output,
   signal,
   viewChild,
 } from '@angular/core';
+import { AnalyticsService } from '../../../core/analytics/analytics.service';
+import { initialPlaybackState, notePlayback, type PlaybackState } from '../../../core/analytics/playback-progress';
 
 @Component({
   selector: 'app-audio-player',
@@ -21,6 +24,11 @@ export class AudioPlayerComponent {
   readonly autoplay = input(false);
 
   readonly playingChange = output<boolean>();
+  /** Set for portfolio songs. Empty skips analytics, including decorative autoplay. */
+  readonly contentId = input('');
+
+  private readonly analytics = inject(AnalyticsService);
+  private playback: PlaybackState = initialPlaybackState();
 
   private readonly audioRef = viewChild<ElementRef<HTMLAudioElement>>('audio');
 
@@ -59,11 +67,14 @@ export class AudioPlayerComponent {
   onTimeUpdate(event: Event): void {
     const audio = event.target as HTMLAudioElement;
     this.currentTime.set(audio.currentTime);
+    this.noteAudio(audio, false);
   }
 
   onPlay(): void {
     this.playing.set(true);
     this.playingChange.emit(true);
+    const audio = this.audioRef()?.nativeElement;
+    if (audio) this.noteAudio(audio, false);
   }
 
   onPause(): void {
@@ -74,6 +85,8 @@ export class AudioPlayerComponent {
   onEnded(): void {
     this.playing.set(false);
     this.playingChange.emit(false);
+    const audio = this.audioRef()?.nativeElement;
+    if (audio) this.noteAudio(audio, true);
     this.currentTime.set(0);
   }
 
@@ -85,6 +98,27 @@ export class AudioPlayerComponent {
     const value = Number((event.target as HTMLInputElement).value);
     audio.currentTime = (value / 100) * total;
     this.currentTime.set(audio.currentTime);
+    this.noteAudio(audio, false);
+  }
+
+  private noteAudio(audio: HTMLAudioElement, ended: boolean): void {
+    const contentId = this.contentId();
+    if (!contentId) return;
+    const result = notePlayback(this.playback, {
+      currentTime: audio.currentTime,
+      duration: Number.isFinite(audio.duration) ? audio.duration : 0,
+      playing: !audio.paused && !ended,
+      ended,
+    });
+    this.playback = result.state;
+    for (const signal of result.signals) {
+      const name = signal === 'start' ? 'audio_start' : signal === 'complete' ? 'audio_complete' : 'audio_progress';
+      this.analytics.track(name, {
+        content_id: contentId,
+        page_section: 'portfolio',
+        ...(typeof signal === 'number' ? { progress_percent: signal } : {}),
+      });
+    }
   }
 }
 

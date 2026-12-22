@@ -297,7 +297,7 @@ $configurator-sidebar-width: clamp(16.5rem, 22vw, 23.75rem);
   gap: var(--space-3);
   flex-shrink: 0;
   position: relative;
-  z-index: 3;
+  z-index: 12;
   overflow: visible;
   padding-top: var(--space-2);
 
@@ -315,7 +315,7 @@ $configurator-sidebar-width: clamp(16.5rem, 22vw, 23.75rem);
     gap: var(--space-2);
     flex-shrink: 0;
     position: relative;
-    z-index: 6;
+    z-index: 12;
     padding-top: var(--space-2);
     background: transparent;
   }

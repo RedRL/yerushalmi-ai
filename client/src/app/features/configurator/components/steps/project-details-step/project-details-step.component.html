@@ -303,7 +303,7 @@
           @if (store.isWeddingOccasion()) {
             <p class="project-details-step__wedding-note" role="note">
               {{ i18n.t('details.occasion.weddingNote') }}
-              <a [href]="weddingsUrl" target="_blank" rel="noopener noreferrer">{{ i18n.t('details.occasion.weddingLink') }}</a>.
+              <a [href]="weddingsUrl" target="_blank" rel="noopener noreferrer" (click)="onWeddingHandoff()">{{ i18n.t('details.occasion.weddingLink') }}</a>.
             </p>
           }
         </app-wizard-screen>

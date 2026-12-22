@@ -17,7 +17,7 @@
       <ul>
         @for (link of navLinks; track link.sectionId) {
           <li>
-            <button type="button" class="header__nav-link" (click)="navigateTo(link.sectionId)">
+            <button type="button" class="header__nav-link" (click)="navigateTo(link.sectionId, 'header')">
               {{ i18n.t(link.labelKey) }}
             </button>
           </li>
@@ -85,7 +85,7 @@
     <ul class="header__mobile-links" [attr.dir]="i18n.isEnglish() ? 'ltr' : 'rtl'">
       @for (link of navLinks; track link.sectionId) {
         <li>
-          <button type="button" (click)="navigateTo(link.sectionId)">{{ i18n.t(link.labelKey) }}</button>
+          <button type="button" (click)="navigateTo(link.sectionId, 'mobile')">{{ i18n.t(link.labelKey) }}</button>
         </li>
       }
     </ul>

@@ -1,8 +1,11 @@
+import type { LeadAttribution } from '../../core/analytics/attribution';
+
 export interface ContactMessagePayload {
   name: string;
   phone: string;
   email: string;
   message: string;
+  attribution?: LeadAttribution;
 }
 
 export interface ContactMessageResponse {

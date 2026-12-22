@@ -3,6 +3,10 @@
   [heading]="i18n.t('product.heading')"
   [showActions]="false"
 >
+  <p class="product-step__privacy">
+    {{ i18n.t('privacy.collectionNotice') }}
+    <a [href]="privacyHref()" target="_blank" rel="noopener noreferrer">{{ i18n.t('cookies.privacy') }}</a>
+  </p>
   <div class="pick-grid" role="radiogroup" [attr.aria-label]="i18n.t('product.groupAria')">
     @for (option of options; track option.id) {
       <button

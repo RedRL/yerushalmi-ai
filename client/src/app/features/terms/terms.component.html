@@ -16,7 +16,7 @@
 
     <article class="terms__content">
       @for (section of sections(); track $index) {
-        <section>
+        <section [attr.id]="section.anchor">
           <h2>{{ section.title }}</h2>
 
           @for (paragraph of section.paragraphs; track $index) {
@@ -47,7 +47,7 @@
     @if (segment.kind === 'strong') {
       <strong>{{ segment.text }}</strong>
     } @else if (segment.kind === 'email') {
-      <a appEmailCompose [href]="contactMailto">{{ segment.text }}</a>
+      <a appEmailCompose data-email-placement="terms" [href]="contactMailto">{{ segment.text }}</a>
     } @else {
       <ng-container>{{ segment.text }}</ng-container>
     }

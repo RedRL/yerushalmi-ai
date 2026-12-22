@@ -13,7 +13,7 @@ import {
 } from '../../shared/utils/scroll-restoration.util';
 
 const LANDING_PATHS = new Set(['/clips', '/weddings']);
-const TERMS_PATHS = new Set(['/clips/terms', '/weddings/terms']);
+const DOCUMENT_PATHS = new Set(['/clips/terms', '/weddings/terms', '/clips/privacy', '/weddings/privacy']);
 
 @Injectable({ providedIn: 'root' })
 export class ScrollRestorationService {
@@ -51,7 +51,7 @@ export class ScrollRestorationService {
     const pathname = url.split('?')[0].split('#')[0] || '/';
     const sectionId = (history.state as { sectionId?: string | null } | null)?.sectionId;
 
-    if (TERMS_PATHS.has(pathname)) {
+    if (DOCUMENT_PATHS.has(pathname)) {
       resetPageScrollPosition(pathname);
       return;
     }

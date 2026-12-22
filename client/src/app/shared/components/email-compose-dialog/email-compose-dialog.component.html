@@ -18,13 +18,13 @@
       <p class="email-dialog__address">{{ address }}</p>
 
       <div class="email-dialog__options">
-        <a class="email-dialog__option email-dialog__option--gmail" [href]="gmailUrl()" target="_blank" rel="noopener noreferrer" (click)="close()">
+        <a class="email-dialog__option email-dialog__option--gmail" [href]="gmailUrl()" target="_blank" rel="noopener noreferrer" (click)="choose('gmail')">
           {{ i18n.t('emailDialog.gmail') }}
         </a>
-        <a class="email-dialog__option" [href]="mailtoUrl()" (click)="close()">
+        <a class="email-dialog__option" [href]="mailtoUrl()" (click)="choose('mailto')">
           {{ i18n.t('emailDialog.desktopApp') }}
         </a>
-        <button type="button" class="email-dialog__option" (click)="copyAddress()">
+        <button type="button" class="email-dialog__option" (click)="choose('copy'); copyAddress()">
           {{ copied() ? i18n.t('emailDialog.copied') : i18n.t('emailDialog.copy') }}
         </button>
       </div>

@@ -4,3 +4,15 @@
   flex: 1 0 auto;
   min-height: 100%;
 }
+
+.product-step__privacy {
+  margin: 0 0 0.85rem;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-body);
+
+  a {
+    color: var(--color-accent-purple-light);
+    text-decoration: underline;
+  }
+}

@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
+import { AnalyticsService } from '../../../../../core/analytics/analytics.service';
 import { findPackage } from '../../../../../core/config/packages.config';
-import { localizedProductTitle, MAIN_PRODUCT_OPTIONS } from '../../../../../core/config/pricing.config';
+import { localizedProductTitle, MAIN_PRODUCT_INTRO_PRICES, MAIN_PRODUCT_OPTIONS } from '../../../../../core/config/pricing.config';
 import { CurrencyService } from '../../../../../core/i18n/currency.service';
 import { LocaleService } from '../../../../../core/i18n/locale.service';
 import type { MainProductId, MainProductOption } from '../../../../../shared/models/pricing.model';
@@ -17,11 +18,16 @@ import { WizardScreenComponent } from '../../wizard-screen/wizard-screen.compone
 })
 export class ProductStepComponent {
   readonly store = inject(ConfiguratorStoreService);
+  private readonly analytics = inject(AnalyticsService);
   readonly i18n = inject(LocaleService);
   readonly money = inject(CurrencyService);
   readonly options = MAIN_PRODUCT_OPTIONS;
   readonly visuals = PRODUCT_VISUALS;
   readonly leavingId = signal<MainProductId | null>(null);
+
+  privacyHref(): string {
+    return this.store.isWeddingsMode() ? '/weddings/privacy' : '/clips/privacy';
+  }
   private leaveTimer: ReturnType<typeof setTimeout> | null = null;
 
   constructor() {
@@ -42,6 +48,13 @@ export class ProductStepComponent {
 
   select(id: MainProductId): void {
     if (this.leavingId()) return;
+    this.analytics.track('select_product', {
+      product_id: id,
+      entry: 'configurator_card',
+      list_price_ils: MAIN_PRODUCT_INTRO_PRICES[id],
+      page_section: 'configurator',
+    });
+    this.store.noteConfiguratorEntry('configurator_card');
     this.store.selectMainProduct(id);
     this.leavingId.set(id);
     this.leaveTimer = setTimeout(() => {

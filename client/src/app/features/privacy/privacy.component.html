@@ -1,0 +1,57 @@
+<app-header />
+
+<main class="terms">
+  <div class="terms__inner">
+    <a [routerLink]="homePath()" class="terms__back" (click)="goHome($event)">{{ i18n.tx(content.backLabel) }}</a>
+
+    <header class="terms__header">
+      <h1>{{ i18n.tx(content.title) }}</h1>
+      <p class="terms__meta">
+        {{ brandName }} · {{ i18n.tx(content.updatedPrefix) }} {{ i18n.tx(content.lastUpdated) }}
+      </p>
+      <p class="terms__intro">
+        <ng-container [ngTemplateOutlet]="richText" [ngTemplateOutletContext]="{ $implicit: intro() }" />
+      </p>
+    </header>
+
+    <article class="terms__content">
+      @for (section of sections(); track $index) {
+        <section>
+          <h2>{{ section.title }}</h2>
+
+          @for (paragraph of section.paragraphs; track $index) {
+            <p>
+              <ng-container [ngTemplateOutlet]="richText" [ngTemplateOutletContext]="{ $implicit: paragraph }" />
+            </p>
+          }
+
+          @if (section.bullets.length) {
+            <ul>
+              @for (bullet of section.bullets; track $index) {
+                <li>
+                  <ng-container [ngTemplateOutlet]="richText" [ngTemplateOutletContext]="{ $implicit: bullet }" />
+                </li>
+              }
+            </ul>
+          }
+        </section>
+      }
+    </article>
+  </div>
+</main>
+
+<app-footer />
+
+<ng-template #richText let-segments>
+  @for (segment of segments; track $index) {
+    @if (segment.kind === 'strong') {
+      <strong>{{ segment.text }}</strong>
+    } @else if (segment.kind === 'email') {
+      <a appEmailCompose data-email-placement="privacy" [href]="contactMailto">{{ segment.text }}</a>
+    } @else if (segment.kind === 'link') {
+      <a [href]="segment.href" target="_blank" rel="noopener noreferrer">{{ segment.text }}</a>
+    } @else {
+      <ng-container>{{ segment.text }}</ng-container>
+    }
+  }
+</ng-template>

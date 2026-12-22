@@ -5,13 +5,13 @@ import { GetObjectCommand, HeadObjectCommand, PutObjectCommand, S3Client } from 
 import { Upload } from '@aws-sdk/lib-storage';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import { env } from '../config/env';
+import { maxUploadBytesForKind } from '../upload/upload-requirements';
 import { NotFoundError, ValidationError } from '../types/errors';
 import {
   buildInquiryPhotoBundleKey,
   buildInquiryStorageKey,
   extractInquiryFolderId,
   zipFolderNameForStorageKey,
-  isInquiryPhotoBundleKey,
   isManagedStorageKey,
   isValidInquiryFolderId,
   resolveUploadFolderId,
@@ -66,6 +66,7 @@ export class R2StorageService implements StorageService {
       Bucket: this.bucket,
       Key: storageKey,
       ContentType: input.mimeType,
+      ContentLength: input.sizeBytes,
     });
 
     const uploadUrl = await getSignedUrl(this.client, command, {
@@ -81,7 +82,7 @@ export class R2StorageService implements StorageService {
   }
 
   async completeUpload(storageKey: string): Promise<CompleteUploadResult> {
-    if (!isManagedStorageKey(storageKey) && !isInquiryPhotoBundleKey(storageKey)) {
+    if (!isManagedStorageKey(storageKey)) {
       throw new ValidationError('מפתח אחסון לא תקין');
     }
 
@@ -169,13 +170,19 @@ export class R2StorageService implements StorageService {
 
   private async assertObjectExists(storageKey: string): Promise<void> {
     try {
-      await this.client.send(
+      const head = await this.client.send(
         new HeadObjectCommand({
           Bucket: this.bucket,
           Key: storageKey,
         }),
       );
+      const kind = storageKey.split('/')[2] === 'videos' ? 'video' : 'image';
+      const maxBytes = maxUploadBytesForKind(kind);
+      if (typeof head.ContentLength === 'number' && head.ContentLength > maxBytes) {
+        throw new ValidationError('הקובץ חורג מהגודל המקסימלי המותר');
+      }
     } catch (error) {
+      if (error instanceof ValidationError) throw error;
       const errorName = error instanceof Error ? error.name : '';
       if (errorName === 'NotFound' || errorName === 'NoSuchKey') {
         throw new NotFoundError('הקובץ לא נמצא באחסון. ייתכן שההעלאה לא הושלמה.');

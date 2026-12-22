@@ -19,6 +19,7 @@
       <app-audio-player
         [src]="audioSrc()"
         [label]="title()"
+        [contentId]="video().id"
         (playingChange)="audioPlaying.set($event)"
       />
     </div>

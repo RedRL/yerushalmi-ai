@@ -13,6 +13,7 @@ import {
 } from '@angular/core';
 import { DomSanitizer, type SafeResourceUrl } from '@angular/platform-browser';
 import { RouterLink } from '@angular/router';
+import { AnalyticsService } from '../../../../core/analytics/analytics.service';
 import { LocaleService } from '../../../../core/i18n/locale.service';
 import { HOME_MESSAGES } from '../../home.messages';
 import { scrollToConfigurator, scrollToSectionFromNav } from '../../../../shared/utils/scroll-to.util';
@@ -23,6 +24,7 @@ import {
   postToYouTubePlayer,
 } from '../../../../shared/utils/youtube-embed.util';
 
+/** Decorative autoplay background. Playback here is not a user-engagement event. */
 /** בייבילישס — background video for the hero stage (HE / EN). */
 const HERO_VIDEO_ID_HE = '7pcjSw9pBPc';
 const HERO_VIDEO_ID_EN = 'RgYnfu_Zk9I';
@@ -42,6 +44,7 @@ const DESKTOP_BANNER_HEIGHT = 826;
 })
 export class HeroComponent implements AfterViewInit {
   readonly i18n = inject(LocaleService);
+  private readonly analytics = inject(AnalyticsService);
   readonly msg = HOME_MESSAGES.hero;
 
   private readonly sanitizer = inject(DomSanitizer);
@@ -217,11 +220,17 @@ export class HeroComponent implements AfterViewInit {
   }
 
   goToConfigurator(): void {
+    this.analytics.track('hero_cta', { cta: 'configurator', page_section: 'hero' });
     scrollToConfigurator();
   }
 
   goToPortfolio(): void {
+    this.analytics.track('hero_cta', { cta: 'examples', page_section: 'hero' });
     scrollToSectionFromNav('portfolio');
+  }
+
+  onCrossLink(): void {
+    this.analytics.track('cross_page', { destination: '/weddings', placement: 'hero', page_section: 'hero' });
   }
 
   goToStage(): void {

@@ -6,11 +6,19 @@ import {
   MAX_UPLOADED_FILES_PER_INQUIRY,
   resolveVideoLengthForUploadValidation,
 } from '../upload/upload-requirements';
-import { extractInquiryFolderId, inquiryFolderContainsReference } from '../storage/storage-key.util';
+import {
+  extractInquiryFolderId,
+  inquiryFolderContainsReference,
+  inquiryFolderMatchesName,
+  isLegacyInquiryFolderId,
+  isManagedStorageKey,
+  storageKeyMatchesKind,
+} from '../storage/storage-key.util';
 import { formatShortInquiryReference } from '../utils/inquiry-reference.util';
 import { couponEntryState } from '../pricing/coupon.config';
 import { inquiryFolderIdSchema } from './inquiry-folder.schema';
 import { inquiryReferenceIdSchema } from './inquiry-reference.schema';
+import { attributionSchema } from './attribution.schema';
 
 export const mainProductSchema = z.enum(['song_only', 'video_existing_song', 'video_new_song']);
 
@@ -198,6 +206,7 @@ export const inquirySchema = z
     // NEVER used for the trusted price calculation. See pricing.service.ts.
     clientPricePreview: z.object({ total: z.number() }).optional(),
     couponCode: z.string().trim().max(40).optional(),
+    attribution: attributionSchema.optional(),
   })
   .superRefine((data, ctx) => {
     const couponState = couponEntryState(data.couponCode);
@@ -324,6 +333,22 @@ export const inquirySchema = z
           .filter((folderId): folderId is string => Boolean(folderId)),
       );
 
+      if (uploadedFiles.some((file) => !isManagedStorageKey(file.storageKey))) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['uploadedFiles'],
+          message: 'מפתח אחסון לא תקין',
+        });
+      }
+
+      if (uploadedFiles.some((file) => !storageKeyMatchesKind(file.storageKey, file.type))) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['uploadedFiles'],
+          message: 'סוג הקובץ אינו תואם למיקום האחסון',
+        });
+      }
+
       if (folderIds.size !== 1) {
         ctx.addIssue({
           code: z.ZodIssueCode.custom,
@@ -336,6 +361,19 @@ export const inquirySchema = z
           path: ['inquiryFolderId'],
           message: 'מזהה תיקיית ההעלאה אינו תואם לקבצים שהועלו',
         });
+      } else {
+        const folderId = [...folderIds][0];
+        if (
+          folderId &&
+          !isLegacyInquiryFolderId(folderId) &&
+          !inquiryFolderMatchesName(folderId, data.contact.name)
+        ) {
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            path: ['uploadedFiles'],
+            message: 'תיקיית ההעלאה אינה תואמת לשם איש הקשר',
+          });
+        }
       }
 
       if (

@@ -12,6 +12,8 @@ import {
   viewChild,
 } from '@angular/core';
 import { DomSanitizer, type SafeResourceUrl } from '@angular/platform-browser';
+import { AnalyticsService } from '../../../../core/analytics/analytics.service';
+import { initialPlaybackState, notePlayback, type PlaybackState } from '../../../../core/analytics/playback-progress';
 import { LocaleService } from '../../../../core/i18n/locale.service';
 import { AudioPlayerComponent } from '../../../../shared/components/audio-player/audio-player.component';
 import { youtubeIdFor, type PortfolioVideo } from '../../../../shared/models/portfolio-video.model';
@@ -19,6 +21,8 @@ import {
   bindYouTubePlayer,
   buildYouTubeEmbedUrl,
   disableYouTubeCaptions,
+  parseYouTubePlayback,
+  requestYouTubePlayback,
 } from '../../../../shared/utils/youtube-embed.util';
 
 const FOCUSABLE_SELECTOR =
@@ -33,8 +37,10 @@ const FOCUSABLE_SELECTOR =
 })
 export class VideoModalComponent implements OnInit, OnDestroy {
   readonly video = input.required<PortfolioVideo>();
+  readonly section = input('gallery');
   readonly closed = output<void>();
   readonly i18n = inject(LocaleService);
+  private readonly analytics = inject(AnalyticsService);
 
   readonly title = computed(() =>
     this.i18n.isEnglish() ? this.video().titleEn : this.video().titleHe,
@@ -53,6 +59,9 @@ export class VideoModalComponent implements OnInit, OnDestroy {
   private readonly onPlayerMessage = (event: MessageEvent): void => this.onYouTubeMessage(event);
   private readonly onFullscreenChange = (): void => this.ensureFullscreenCentering();
   private readonly onViewportChange = (): void => this.ensureFullscreenCentering();
+  private playback: PlaybackState = initialPlaybackState();
+  private playbackSample = { currentTime: 0, duration: 0, playerState: -1 };
+  private playbackTimer = 0;
 
   readonly isSong = computed(() => this.video().kind === 'song');
   readonly audioSrc = computed(() => {
@@ -98,6 +107,7 @@ export class VideoModalComponent implements OnInit, OnDestroy {
     document.removeEventListener('webkitfullscreenchange', this.onFullscreenChange);
     window.removeEventListener('orientationchange', this.onViewportChange);
     window.removeEventListener('resize', this.onViewportChange);
+    window.clearInterval(this.playbackTimer);
     this.restoreDocumentDirection();
     this.unlockBodyScroll();
     this.restoreFocusWithoutScroll();
@@ -107,12 +117,38 @@ export class VideoModalComponent implements OnInit, OnDestroy {
     const iframe = this.youtubeFrame()?.nativeElement;
     bindYouTubePlayer(iframe);
     disableYouTubeCaptions(iframe);
+    window.clearInterval(this.playbackTimer);
+    this.playbackTimer = window.setInterval(() => requestYouTubePlayback(iframe), 1000);
   }
 
   private onYouTubeMessage(event: MessageEvent): void {
     if (event.source !== this.youtubeFrame()?.nativeElement?.contentWindow) return;
     if (typeof event.data !== 'string' || !event.data.includes('info')) return;
     disableYouTubeCaptions(this.youtubeFrame()?.nativeElement);
+    const info = parseYouTubePlayback(event.data);
+    if (!info) return;
+    if (info.currentTime !== undefined) this.playbackSample.currentTime = info.currentTime;
+    if (info.duration !== undefined) this.playbackSample.duration = info.duration;
+    if (info.playerState !== undefined) this.playbackSample.playerState = info.playerState;
+    const result = notePlayback(this.playback, {
+      currentTime: this.playbackSample.currentTime,
+      duration: this.playbackSample.duration,
+      playing: this.playbackSample.playerState === 1,
+      ended: this.playbackSample.playerState === 0,
+    });
+    this.playback = result.state;
+    const youtubeId = youtubeIdFor(this.video(), this.i18n.isEnglish());
+    for (const signal of result.signals) {
+      const name = signal === 'start' ? 'video_start' : signal === 'complete' ? 'video_complete' : 'video_progress';
+      this.analytics.track(name, {
+        content_id: this.video().id,
+        youtube_id: youtubeId,
+        section: this.section(),
+        kind: this.video().kind ?? 'video',
+        page_section: 'portfolio',
+        ...(typeof signal === 'number' ? { progress_percent: signal } : {}),
+      });
+    }
   }
 
   /**

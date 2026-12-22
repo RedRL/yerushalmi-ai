@@ -15,5 +15,5 @@ export async function completeUpload(req: Request, res: Response): Promise<void>
   const storage = getStorageService();
   const result = await storage.completeUpload(input.storageKey);
 
-  res.status(200).json({ success: true, data: result });
+  res.status(200).json({ success: true, data: { storageKey: result.storageKey } });
 }

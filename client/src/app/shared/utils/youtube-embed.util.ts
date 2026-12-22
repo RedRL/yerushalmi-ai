@@ -34,7 +34,7 @@ export function buildYouTubeEmbedUrl(videoId: string, options: YouTubeEmbedOptio
     params.set('origin', options.origin);
   }
 
-  return `https://www.youtube.com/embed/${videoId}?${params.toString()}`;
+  return `https://www.youtube-nocookie.com/embed/${videoId}?${params.toString()}`;
 }
 
 export function postToYouTubePlayer(
@@ -43,6 +43,42 @@ export function postToYouTubePlayer(
   args: unknown[] = [],
 ): void {
   iframe?.contentWindow?.postMessage(JSON.stringify({ event: 'command', func, args }), '*');
+}
+
+export interface YouTubePlaybackInfo {
+  currentTime?: number;
+  duration?: number;
+  playerState?: number;
+}
+
+export function parseYouTubePlayback(data: unknown): YouTubePlaybackInfo | null {
+  let payload = data;
+  if (typeof data === 'string') {
+    try {
+      payload = JSON.parse(data);
+    } catch {
+      return null;
+    }
+  }
+  if (!payload || typeof payload !== 'object') return null;
+  const record = payload as { event?: unknown; info?: unknown };
+  if (typeof record.event !== 'string') return null;
+  if (record.event === 'onStateChange' && typeof record.info === 'number') {
+    return { playerState: record.info };
+  }
+  if (!record.info || typeof record.info !== 'object') return null;
+  const info = record.info as { currentTime?: unknown; duration?: unknown; playerState?: unknown };
+  return {
+    currentTime: typeof info.currentTime === 'number' ? info.currentTime : undefined,
+    duration: typeof info.duration === 'number' ? info.duration : undefined,
+    playerState: typeof info.playerState === 'number' ? info.playerState : undefined,
+  };
+}
+
+export function requestYouTubePlayback(iframe: HTMLIFrameElement | null | undefined): void {
+  postToYouTubePlayer(iframe, 'getCurrentTime');
+  postToYouTubePlayer(iframe, 'getDuration');
+  postToYouTubePlayer(iframe, 'getPlayerState');
 }
 
 export function bindYouTubePlayer(iframe: HTMLIFrameElement | null | undefined): void {

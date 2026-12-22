@@ -17,8 +17,17 @@ export const routes: Routes = [
     title: 'YERUSHALMI.AI | תקנון שירות',
   },
   {
+    path: 'clips/privacy',
+    loadComponent: () => import('./features/privacy/privacy.component').then((m) => m.PrivacyComponent),
+    title: 'YERUSHALMI.AI | מדיניות פרטיות',
+  },
+  {
     path: 'terms',
     redirectTo: 'clips/terms',
+  },
+  {
+    path: 'privacy',
+    redirectTo: 'clips/privacy',
   },
   {
     path: 'weddings',
@@ -30,6 +39,11 @@ export const routes: Routes = [
     path: 'weddings/terms',
     loadComponent: () => import('./features/terms/terms.component').then((m) => m.TermsComponent),
     title: 'YERUSHALMI.AI | תקנון שירות',
+  },
+  {
+    path: 'weddings/privacy',
+    loadComponent: () => import('./features/privacy/privacy.component').then((m) => m.PrivacyComponent),
+    title: 'YERUSHALMI.AI | מדיניות פרטיות',
   },
   {
     path: '**',

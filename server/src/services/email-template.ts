@@ -294,6 +294,26 @@ export function buildInquiryEmailHtml(
         ${section('קופון', `<p style="margin:0;color:#1a1a2e;font-size:14px;line-height:1.6;">${escapeHtml(couponSummary)}</p>`)}
 
         ${section(
+          'מקור ההגעה',
+          payload.attribution
+            ? `<table role="presentation" width="100%">
+          ${row('עמוד הבקשה', payload.attribution.pagePath)}
+          ${row('עמוד נחיתה', payload.attribution.landingPath)}
+          ${row('שפה', payload.attribution.locale)}
+          ${row('utm source', payload.attribution.utmSource)}
+          ${row('utm medium', payload.attribution.utmMedium)}
+          ${row('utm campaign', payload.attribution.utmCampaign)}
+          ${row('utm content', payload.attribution.utmContent)}
+          ${row('utm term', payload.attribution.utmTerm)}
+          ${row('gclid', payload.attribution.gclid)}
+          ${row('fbclid', payload.attribution.fbclid)}
+          ${row('wbraid', payload.attribution.wbraid)}
+          ${row('gbraid', payload.attribution.gbraid)}
+        </table>`
+            : '',
+        )}
+
+        ${section(
           'פירוט מחיר משוער (מחושב בשרת)',
           `<table role="presentation" width="100%">
           ${lineItemsHtml}

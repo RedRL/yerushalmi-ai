@@ -1,4 +1,4 @@
-<section id="portfolio" class="portfolio">
+<section id="portfolio" class="portfolio" appTrackSection="portfolio">
   <div class="portfolio__intro" appReveal>
     <app-section-heading
       [eyebrow]="i18n.t('portfolio.eyebrow')"
@@ -104,7 +104,7 @@
 </section>
 
 @if (selectedVideo(); as video) {
-  <app-video-modal [video]="video" (closed)="closeModal()" />
+  <app-video-modal [video]="video" [section]="sectionFor(video)" (closed)="closeModal()" />
 }
 
 @if (summaryOpen()) {

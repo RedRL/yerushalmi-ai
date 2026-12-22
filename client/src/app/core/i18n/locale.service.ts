@@ -1,5 +1,4 @@
-import { Injectable, computed, effect, inject, signal } from '@angular/core';
-import { Title } from '@angular/platform-browser';
+import { Injectable, computed, effect, signal } from '@angular/core';
 import {
   fillTemplate,
   L10nText,
@@ -40,8 +39,6 @@ function readInitialLocale(): Locale {
 
 @Injectable({ providedIn: 'root' })
 export class LocaleService {
-  private readonly title = inject(Title);
-
   readonly locale = signal<Locale>(readInitialLocale());
   readonly dir = computed(() => localeDir(this.locale()));
   readonly htmlLang = computed(() => localeHtmlLang(this.locale()));
@@ -57,7 +54,6 @@ export class LocaleService {
       document.documentElement.lang = lang;
       document.documentElement.dir = dir;
       document.documentElement.dataset['locale'] = locale;
-      this.title.setTitle(this.t('site.title'));
       try {
         localStorage.setItem(STORAGE_KEY, locale);
       } catch {

@@ -112,6 +112,11 @@ export async function processInquiry(payload: InquiryInput): Promise<InquiryResu
   const inquiryFolderId = resolveInquiryFolderId(payload);
   const inquiryId = resolveInquiryReferenceId(payload);
   const submittedAt = new Date();
+  const storage = getStorageService();
+
+  for (const file of payload.uploadedFiles) {
+    await storage.completeUpload(file.storageKey);
+  }
 
   const priceBreakdown = calculatePriceBreakdown(toPricingSelection(payload));
 

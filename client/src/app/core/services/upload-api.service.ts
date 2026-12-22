@@ -21,7 +21,6 @@ export interface CompleteUploadResponse {
   success: true;
   data: {
     storageKey: string;
-    url: string;
   };
 }
 
@@ -40,7 +39,7 @@ export class UploadApiService {
     contactName: string,
     inquiryReferenceId: string,
     inquiryFolderId?: string,
-  ): Promise<{ storageKey: string; url: string }> {
+  ): Promise<{ storageKey: string }> {
     const trimmedName = contactName.trim();
     if (trimmedName.length < 2) {
       throw new Error('נא למלא את שם איש הקשר לפני שליחת הבקשה.');

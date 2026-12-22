@@ -6,8 +6,10 @@ import {
   isInquiryPhotoBundleKey,
   buildInquiryStorageKey,
   extractInquiryFolderId,
+  isManagedStorageKey,
   isValidInquiryFolderId,
   resolveUploadFolderId,
+  storageKeyMatchesKind,
   zipFolderNameForStorageKey,
 } from './storage-key.util';
 
@@ -72,6 +74,15 @@ describe('storage-key.util inquiry folders', () => {
   it('rejects invalid folder ids', () => {
     expect(isValidInquiryFolderId('../escape')).toBe(false);
     expect(isValidInquiryFolderId('no-suffix')).toBe(false);
+  });
+
+  it('accepts managed file keys and rejects zip or mismatched kinds', () => {
+    const key = buildInquiryStorageKey('יוסי-כהן-a1b2c3d4', 'photo.jpg', 'abcd1234', 'image');
+    expect(isManagedStorageKey(key)).toBe(true);
+    expect(storageKeyMatchesKind(key, 'image')).toBe(true);
+    expect(storageKeyMatchesKind(key, 'video')).toBe(false);
+    expect(isManagedStorageKey('inquiries/יוסי-כהן-a1b2c3d4/files.zip')).toBe(false);
+    expect(isManagedStorageKey('inquiries/יוסי-כהן-a1b2c3d4/images/../secret.jpg')).toBe(false);
   });
 
   it('replaces legacy client folder ids with a contact-name folder', () => {

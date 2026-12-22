@@ -1,3 +1,4 @@
+import type { LeadAttribution } from '../../core/analytics/attribution';
 import type { AddonId, MainProductId, PriceBreakdown, SubtitlesId, VideoFormatId, VideoLengthId, VideoSourceId, VocalistId } from './pricing.model';
 import type { UploadedFileKind } from './upload.model';
 
@@ -88,6 +89,8 @@ export interface InquiryPayload {
   /** Sent for UX/debug purposes only - the backend never trusts this value. */
   clientPricePreview: { total: number };
   couponCode?: string;
+  /** Optional acquisition context. Omitted when the visitor has not allowed it. */
+  attribution?: LeadAttribution;
 }
 
 export interface InquiryResponse {

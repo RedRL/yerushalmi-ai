@@ -1,5 +1,6 @@
 import { z } from 'zod';
-import { isLegacyInquiryFolderId, isValidInquiryFolderId } from '../storage/storage-key.util';
+import { isLegacyInquiryFolderId, isManagedStorageKey, isValidInquiryFolderId } from '../storage/storage-key.util';
+import { maxUploadBytesForKind } from '../upload/upload-requirements';
 import { uploadedFileTypeSchema } from './inquiry.schema';
 import { inquiryFolderIdSchema } from './inquiry-folder.schema';
 import { inquiryReferenceIdSchema } from './inquiry-reference.schema';
@@ -113,11 +114,32 @@ export const initiateUploadSchema = z.preprocess(
           path: ['mimeType'],
         });
       }
+
+      if (data.fileType === 'audio') {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: 'לא ניתן להעלות קובצי שמע בטופס זה',
+          path: ['fileType'],
+        });
+      }
+
+      const maxBytes = maxUploadBytesForKind(data.fileType);
+      if (data.sizeBytes > maxBytes) {
+        const maxMb = Math.round(maxBytes / (1024 * 1024));
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: `הקובץ חורג מהגודל המקסימלי המותר (${maxMb}MB)`,
+          path: ['sizeBytes'],
+        });
+      }
     }),
 );
 
 export const completeUploadSchema = z.object({
-  storageKey: z.string().min(1),
+  storageKey: z
+    .string()
+    .min(1)
+    .refine(isManagedStorageKey, 'מפתח אחסון לא תקין'),
 });
 
 export type InitiateUploadInput = z.infer<typeof initiateUploadSchema>;

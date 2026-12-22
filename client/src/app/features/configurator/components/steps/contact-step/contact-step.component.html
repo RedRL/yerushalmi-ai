@@ -18,7 +18,7 @@
       </p>
 
       <div class="contact-step__success-actions">
-        <a [href]="whatsappUrl()" target="_blank" rel="noopener noreferrer" class="contact-step__whatsapp-link">
+        <a [href]="whatsappUrl()" appWhatsappClick="inquiry_success" target="_blank" rel="noopener noreferrer" class="contact-step__whatsapp-link">
           {{ i18n.t('contact.success.whatsapp') }}
         </a>
         <button type="button" class="contact-step__secondary" (click)="startNewProject()">{{ i18n.t('contact.success.newProject') }}</button>
@@ -83,6 +83,11 @@
           </div>
         </div>
       </div>
+
+      <p class="contact-step__privacy">
+        {{ i18n.t('contact.privacyNotice') }}
+        <a [href]="privacyHref()" target="_blank" rel="noopener noreferrer">{{ i18n.t('contact.privacyPolicyLink') }}</a>.
+      </p>
 
       <div class="contact-step__coupon">
         <label class="contact-step__coupon-label" for="couponCode">{{ i18n.t('contact.coupon.label') }}</label>

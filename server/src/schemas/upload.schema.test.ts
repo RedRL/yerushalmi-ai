@@ -40,6 +40,32 @@ describe('upload.schema initiate normalization', () => {
     }
   });
 
+  it('rejects oversized image uploads', () => {
+    const result = initiateUploadSchema.safeParse({
+      fileName: 'photo.jpg',
+      fileType: 'image',
+      mimeType: 'image/jpeg',
+      sizeBytes: 50 * 1024 * 1024 + 1,
+      contactName: 'Test User',
+      inquiryReferenceId,
+    });
+
+    expect(result.success).toBe(false);
+  });
+
+  it('rejects audio uploads', () => {
+    const result = initiateUploadSchema.safeParse({
+      fileName: 'note.mp3',
+      fileType: 'audio',
+      mimeType: 'audio/mpeg',
+      sizeBytes: 1000,
+      contactName: 'Test User',
+      inquiryReferenceId,
+    });
+
+    expect(result.success).toBe(false);
+  });
+
   it('allows reusing a named folder id without resending contactName', () => {
     const result = initiateUploadSchema.safeParse({
       fileName: 'photo.jpg',

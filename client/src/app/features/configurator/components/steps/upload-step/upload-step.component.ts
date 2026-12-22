@@ -1,6 +1,11 @@
 import { ChangeDetectionStrategy, Component, computed, effect, HostListener, inject, OnDestroy, signal, viewChild, viewChildren } from '@angular/core';
+import { AnalyticsService } from '../../../../../core/analytics/analytics.service';
 import { FIELD_LIMITS } from '../../../../../core/config/field-limits.config';
-import { MAX_VIDEO_DURATION_SECONDS } from '../../../../../core/config/upload-requirements.config';
+import {
+  MAX_IMAGE_UPLOAD_MB,
+  MAX_VIDEO_DURATION_SECONDS,
+  MAX_VIDEO_UPLOAD_MB,
+} from '../../../../../core/config/upload-requirements.config';
 import { LocaleService } from '../../../../../core/i18n/locale.service';
 import { FileUploadComponent } from '../../../../../shared/components/file-upload/file-upload.component';
 import type { UploadedFileKind, UploadedFileReference } from '../../../../../shared/models/upload.model';
@@ -20,8 +25,11 @@ import { isOrderedUpload } from '../../../state/upload-organize.util';
 })
 export class UploadStepComponent implements OnDestroy {
   readonly store = inject(ConfiguratorStoreService);
+  private readonly analytics = inject(AnalyticsService);
   readonly i18n = inject(LocaleService);
   readonly limits = FIELD_LIMITS;
+  readonly maxImageUploadMb = MAX_IMAGE_UPLOAD_MB;
+  readonly maxVideoUploadMb = MAX_VIDEO_UPLOAD_MB;
   readonly videoErrors = signal<string[]>([]);
   readonly helpTab = signal<'image' | 'video' | null>(null);
   readonly activeTab = signal<'image' | 'video'>('image');
@@ -112,6 +120,7 @@ export class UploadStepComponent implements OnDestroy {
   }
 
   async onImagesSelected(files: File[]): Promise<void> {
+    this.trackFilesAdded(files.length, files.length, 0);
     const added = files.map((file) => this.queueMediaFile(file, 'image'));
     for (const item of added) {
       await this.persistSelectedFile(item.id, item.file, 'image');
@@ -121,6 +130,7 @@ export class UploadStepComponent implements OnDestroy {
 
   async onVideosSelected(files: File[]): Promise<void> {
     const added = files.map((file) => this.queueMediaFile(file, 'video'));
+    let accepted = 0;
     for (const item of added) {
       let durationSeconds: number;
       try {
@@ -138,9 +148,24 @@ export class UploadStepComponent implements OnDestroy {
       }
 
       this.store.updateUploadedFile(item.id, { durationSeconds });
+      accepted += 1;
       await this.persistSelectedFile(item.id, item.file, 'video');
       await yieldToMain();
     }
+    this.trackFilesAdded(accepted, 0, accepted);
+  }
+
+  private trackFilesAdded(addedCount: number, imageCount: number, videoCount: number): void {
+    if (addedCount < 1) return;
+    const productId = this.store.mainProduct();
+    this.analytics.track('files_added', {
+      added_count: addedCount,
+      image_count: imageCount,
+      video_count: videoCount,
+      product_id: productId ?? 'unset',
+      experience: this.store.experienceMode(),
+      page_section: 'configurator',
+    });
   }
 
   onRemoveFile(id: string): void {

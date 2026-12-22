@@ -1,0 +1,67 @@
+@if (analytics.ui(); as ui) {
+  @if (ui.banner === 'notice' && showAutomaticBanner(ui.bannerForced)) {
+    <aside class="cookie-notice" role="dialog" aria-labelledby="cookie-notice-title">
+      <p id="cookie-notice-title" class="cookie-notice__text">
+        {{ i18n.t('cookies.notice') }}
+        <a [href]="privacyLink()" target="_blank" rel="noopener noreferrer">{{ i18n.t('cookies.privacy') }}</a>
+      </p>
+      <div class="cookie-notice__decision">
+        <button type="button" class="cookie-notice__button cookie-notice__button--primary" (click)="analytics.acknowledge()">
+          {{ i18n.t('cookies.gotIt') }}
+        </button>
+      </div>
+    </aside>
+  }
+
+  @if (ui.banner === 'consent' && showAutomaticBanner(ui.bannerForced)) {
+    <aside class="cookie-notice" role="dialog" aria-labelledby="cookie-consent-title" aria-describedby="cookie-consent-desc cookie-consent-change">
+      <div class="cookie-notice__copy">
+        <h2 id="cookie-consent-title" class="cookie-notice__title">{{ i18n.t('cookies.title') }}</h2>
+        <p id="cookie-consent-desc" class="cookie-notice__text">
+          {{ i18n.t('cookies.consent') }}
+          <a [href]="privacyLink()" target="_blank" rel="noopener noreferrer">{{ i18n.t('cookies.privacy') }}</a>
+        </p>
+        <p id="cookie-consent-change" class="cookie-notice__note">{{ i18n.t('cookies.changeAnytime') }}</p>
+      </div>
+      <div class="cookie-notice__decision">
+        <button type="button" class="cookie-notice__button cookie-notice__button--primary" (click)="analytics.acceptAll()">
+          {{ i18n.t('cookies.accept') }}
+        </button>
+        <button type="button" class="cookie-notice__link cookie-notice__link--quiet" (click)="analytics.openPreferences()">
+          {{ i18n.t('cookies.preferences') }}
+        </button>
+      </div>
+    </aside>
+  }
+
+  @if (ui.preferencesOpen) {
+    <aside class="cookie-notice cookie-notice--preferences" role="dialog" aria-labelledby="cookie-preferences-title" aria-describedby="cookie-preferences-desc">
+      <div class="cookie-notice__copy">
+        <h2 id="cookie-preferences-title" class="cookie-notice__title">{{ i18n.t('cookies.preferences') }}</h2>
+        <p id="cookie-preferences-desc" class="cookie-notice__text">{{ i18n.t('cookies.preferencesDescription') }}</p>
+      </div>
+      <div class="cookie-notice__choices">
+        @if (ui.analyticsChoiceRequired) {
+          <label class="cookie-notice__choice">
+            <input type="checkbox" [checked]="analytics.analyticsChoice()" (change)="analytics.analyticsChoice.set($any($event.target).checked)" />
+            {{ i18n.t('cookies.analytics') }}
+          </label>
+        }
+        @if (ui.marketingChoiceRequired) {
+          <label class="cookie-notice__choice">
+            <input type="checkbox" [checked]="analytics.marketingChoice()" (change)="analytics.marketingChoice.set($any($event.target).checked)" />
+            {{ i18n.t('cookies.marketing') }}
+          </label>
+        }
+      </div>
+      <div class="cookie-notice__decision">
+        <button type="button" class="cookie-notice__button cookie-notice__button--primary" (click)="analytics.savePreferences(analytics.analyticsChoice(), analytics.marketingChoice())">
+          {{ i18n.t('cookies.save') }}
+        </button>
+        <button type="button" class="cookie-notice__link cookie-notice__link--quiet" (click)="analytics.closePreferences()">
+          {{ i18n.t('cookies.back') }}
+        </button>
+      </div>
+    </aside>
+  }
+}

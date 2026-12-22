@@ -9,10 +9,12 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
+import { AnalyticsService } from '../../core/analytics/analytics.service';
 import { LocaleService } from '../../core/i18n/locale.service';
 import { SectionHeadingComponent } from '../../shared/components/section-heading/section-heading.component';
 import { RevealOnScrollDirective } from '../../shared/directives/reveal-on-scroll.directive';
-import type { PortfolioCategory, PortfolioVideo } from '../../shared/models/portfolio-video.model';
+import { TrackSectionDirective } from '../../shared/directives/track-section.directive';
+import { youtubeIdFor, type PortfolioCategory, type PortfolioVideo } from '../../shared/models/portfolio-video.model';
 import { WEDDINGS_MESSAGES } from '../weddings/weddings.messages';
 import {
   PORTFOLIO_CATEGORIES,
@@ -41,6 +43,7 @@ const FEATURED_VIDEO =
     VideoModalComponent,
     BabyliciousSummaryDialogComponent,
     RevealOnScrollDirective,
+    TrackSectionDirective,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './portfolio.component.html',
@@ -48,6 +51,7 @@ const FEATURED_VIDEO =
 })
 export class PortfolioComponent implements OnDestroy {
   readonly i18n = inject(LocaleService);
+  private readonly analytics = inject(AnalyticsService);
   private readonly scrollerRef = viewChild<ElementRef<HTMLElement>>('scroller');
   private scrollEndHandler: (() => void) | null = null;
   private scrollHandler: (() => void) | null = null;
@@ -108,7 +112,18 @@ export class PortfolioComponent implements OnDestroy {
   }
 
   openVideo(video: PortfolioVideo): void {
+    this.analytics.track('video_open', {
+      content_id: video.id,
+      youtube_id: youtubeIdFor(video, this.i18n.isEnglish()),
+      section: this.sectionFor(video),
+      kind: video.kind ?? 'video',
+      page_section: 'portfolio',
+    });
     this.selectedVideo.set(video);
+  }
+
+  sectionFor(video: PortfolioVideo): string {
+    return video.id.endsWith('-reaction') ? 'reactions' : 'gallery';
   }
 
   closeModal(): void {
@@ -120,6 +135,11 @@ export class PortfolioComponent implements OnDestroy {
   }
 
   openSummary(): void {
+    this.analytics.track('example_summary_open', {
+      content_id: 'babylicious',
+      section: 'gallery',
+      page_section: 'portfolio',
+    });
     this.summaryOpen.set(true);
   }
 

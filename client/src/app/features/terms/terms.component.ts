@@ -30,6 +30,7 @@ interface TermsSectionView {
   title: string;
   paragraphs: TermsSegment[][];
   bullets: TermsSegment[][];
+  anchor?: string;
 }
 
 const EMAIL_TOKEN = /(\{email\})/g;
@@ -63,6 +64,7 @@ export class TermsComponent {
 
   readonly sections = computed<readonly TermsSectionView[]>(() =>
     this.content.sections.map((section) => ({
+      anchor: section.anchor,
       title: fillTerms(this.i18n.tx(section.title), { brand: this.brandName }),
       paragraphs: (section.paragraphs ?? []).map((paragraph) => this.segments(paragraph)),
       bullets: (section.bullets ?? []).map((bullet) => this.segments(bullet)),

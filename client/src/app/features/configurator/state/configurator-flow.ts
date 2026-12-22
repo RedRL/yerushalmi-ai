@@ -103,6 +103,33 @@ const WEDDING_UPLOAD_SCREENS: readonly FlowScreen[] = [
   { field: 'uploadOrganize', skippable: true },
 ];
 
+export function isConfiguratorStepVisible(
+  id: ConfiguratorStepId,
+  product: MainProductId | null,
+  mode: ExperienceMode,
+): boolean {
+  const includesVideo = product === 'video_existing_song' || product === 'video_new_song';
+  switch (id) {
+    case 'video':
+    case 'upload':
+      return includesVideo;
+    case 'extras':
+      return mode !== 'weddings';
+    default:
+      return true;
+  }
+}
+
+/** Stable screen id. Translated labels and bare positions are not used as the key. */
+export function screenFieldId(step: ConfiguratorStepId | undefined, field: string | undefined): string {
+  if (field) return field;
+  if (step === 'upload') return 'files';
+  if (step === 'product') return 'product';
+  if (step === 'summary') return 'summary';
+  if (step === 'contact') return 'contact';
+  return 'main';
+}
+
 export function screensForStep(
   step: ConfiguratorStepId | undefined,
   product: MainProductId | null,

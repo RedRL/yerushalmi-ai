@@ -10,6 +10,7 @@ import {
   signal,
 } from '@angular/core';
 import { Router } from '@angular/router';
+import { AnalyticsService } from '../../../core/analytics/analytics.service';
 import { NAV_LINKS, SITE_CONFIG } from '../../../core/config/site.config';
 import { CurrencyService } from '../../../core/i18n/currency.service';
 import { LocaleService } from '../../../core/i18n/locale.service';
@@ -34,6 +35,7 @@ export class HeaderComponent implements AfterViewInit {
   private readonly hostRef = inject(ElementRef<HTMLElement>);
   private readonly destroyRef = inject(DestroyRef);
   private readonly router = inject(Router);
+  private readonly analytics = inject(AnalyticsService);
   readonly i18n = inject(LocaleService);
   readonly currency = inject(CurrencyService);
   private closeMenuTimer: ReturnType<typeof setTimeout> | null = null;
@@ -138,13 +140,27 @@ export class HeaderComponent implements AfterViewInit {
   onLocaleToggle(event: Event): void {
     event.stopPropagation();
     this.suppressScrollCloseUntil = Date.now() + SUPPRESS_SCROLL_CLOSE_MS;
+    const from = this.i18n.locale();
     this.i18n.toggleLocale();
+    this.analytics.track('locale_change', {
+      control: 'locale',
+      from,
+      to: this.i18n.locale(),
+      page_section: 'header',
+    });
   }
 
   onCurrencyToggle(event: Event): void {
     event.stopPropagation();
     this.suppressScrollCloseUntil = Date.now() + SUPPRESS_SCROLL_CLOSE_MS;
+    const from = this.currency.currency();
     this.currency.toggleCurrency();
+    this.analytics.track('currency_change', {
+      control: 'currency',
+      from,
+      to: this.currency.currency(),
+      page_section: 'header',
+    });
   }
 
   closeMobileMenu(): void {
@@ -160,8 +176,11 @@ export class HeaderComponent implements AfterViewInit {
     }, MOBILE_MENU_CLOSE_MS);
   }
 
-  navigateTo(sectionId: string): void {
+  navigateTo(sectionId: string, surface: 'header' | 'mobile' = 'header'): void {
     this.closeMobileMenu();
+    if (sectionId !== 'top') {
+      this.analytics.track('nav_click', { section_id: sectionId, surface, page_section: sectionId });
+    }
 
     const path = this.router.url.split('?')[0].split('#')[0];
     const landingPath = path.startsWith('/weddings') ? '/weddings' : '/clips';

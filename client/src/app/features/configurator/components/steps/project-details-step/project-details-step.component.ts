@@ -15,6 +15,7 @@ import { ReactiveFormsModule } from '@angular/forms';
 import { FIELD_LIMITS } from '../../../../../core/config/field-limits.config';
 import { OCCASION_OPTIONS } from '../../../../../core/config/occasion.config';
 import { SITE_CONFIG } from '../../../../../core/config/site.config';
+import { AnalyticsService } from '../../../../../core/analytics/analytics.service';
 import { LocaleService } from '../../../../../core/i18n/locale.service';
 import { UI_MESSAGES, type UiMessageKey } from '../../../../../core/i18n/messages';
 import { l10n, type L10nText } from '../../../../../core/i18n/locale.types';
@@ -72,6 +73,7 @@ export class ProjectDetailsStepComponent {
   private readonly nativeDate = viewChild<ElementRef<HTMLInputElement>>('nativeDate');
   private readonly customOccasionInput = viewChild<ElementRef<HTMLInputElement>>('customOccasionInput');
   readonly store = inject(ConfiguratorStoreService);
+  private readonly analytics = inject(AnalyticsService);
   readonly i18n = inject(LocaleService);
   readonly limits = FIELD_LIMITS;
   readonly occasionOptions = OCCASION_OPTIONS;
@@ -205,9 +207,20 @@ export class ProjectDetailsStepComponent {
   }
 
   onOccasionChange(): void {
+    if (!this.store.isWeddingsMode() && this.store.projectDetailsForm.controls.occasionId.value === 'wedding') {
+      this.analytics.track('wedding_occasion_blocked', { page_section: 'configurator' });
+    }
     if (this.store.isCustomOccasion()) {
       setTimeout(() => this.scrollCustomOccasionIntoView());
     }
+  }
+
+  onWeddingHandoff(): void {
+    this.analytics.track('cross_page', {
+      destination: '/weddings',
+      placement: 'occasion_block',
+      page_section: 'configurator',
+    });
   }
 
   private scrollCustomOccasionIntoView(): void {

@@ -18,6 +18,10 @@ export const MAX_VIDEOS_PER_VIDEO_MINUTE = 3;
 /** Maximum duration of each uploaded clip, in seconds. */
 export const MAX_VIDEO_DURATION_SECONDS = 30;
 
+/** Keep in sync with server upload-requirements.ts. */
+export const MAX_IMAGE_UPLOAD_MB = 50;
+export const MAX_VIDEO_UPLOAD_MB = 300;
+
 /** Longest selectable video length in the configurator. */
 export const MAX_SUPPORTED_VIDEO_LENGTH_ID: VideoLengthId = 'min_4_5';
 

@@ -12,6 +12,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { AnalyticsService } from '../../../../core/analytics/analytics.service';
 import { LocaleService } from '../../../../core/i18n/locale.service';
 import { scrollToConfigurator, scrollToSectionFromNav } from '../../../../shared/utils/scroll-to.util';
 import { WEDDINGS_MESSAGES } from '../../weddings.messages';
@@ -28,6 +29,7 @@ const DESKTOP_BANNER_HEIGHT = 826;
 })
 export class WeddingsHeroComponent implements AfterViewInit {
   readonly i18n = inject(LocaleService);
+  private readonly analytics = inject(AnalyticsService);
   readonly msg = WEDDINGS_MESSAGES.hero;
 
   private readonly platformId = inject(PLATFORM_ID);
@@ -104,11 +106,17 @@ export class WeddingsHeroComponent implements AfterViewInit {
   }
 
   goToConfigurator(): void {
+    this.analytics.track('hero_cta', { cta: 'configurator', page_section: 'hero' });
     scrollToConfigurator();
   }
 
   goToDemo(): void {
+    this.analytics.track('hero_cta', { cta: 'examples', page_section: 'hero' });
     scrollToSectionFromNav('portfolio');
+  }
+
+  onCrossLink(): void {
+    this.analytics.track('cross_page', { destination: '/clips', placement: 'hero', page_section: 'hero' });
   }
 
   goToStage(): void {

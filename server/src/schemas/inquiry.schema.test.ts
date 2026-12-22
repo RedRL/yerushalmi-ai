@@ -106,6 +106,40 @@ describe('inquirySchema', () => {
     expect(result.success).toBe(false);
   });
 
+  it('rejects uploaded files whose folder does not match the contact name', () => {
+    const folderId = resolveUploadFolderId('Other Person', undefined, inquiryReferenceId);
+    const storageKey = buildInquiryStorageKey(folderId, 'photo.jpg', 'abcd1234');
+
+    const result = inquirySchema.safeParse({
+      contact: { name: 'Test User', phone: '0501234567', email: 'test@example.com' },
+      mainProduct: 'video_existing_song',
+      song: { existingSongName: 'Song', existingSongLink: 'https://www.youtube.com/watch?v=example' },
+      video: {
+        source: 'customer_photos',
+        length: 'min_2_0',
+        format: 'landscape',
+        subtitles: 'none',
+      },
+      projectDetails: {
+        personName: 'David',
+        occasion: 'Birthday',
+        eventDate: '2099-09-15',
+        story: 'Long enough story for validation',
+      },
+      uploadedFiles: [{ id: '1', type: 'image', name: 'photo.jpg', storageKey }],
+      inquiryFolderId: folderId,
+      inquiryReferenceId,
+      consents: {
+        mediaRights: true,
+        contactPermission: true,
+        termsAccepted: true,
+        musicRights: true,
+      },
+    });
+
+    expect(result.success).toBe(false);
+  });
+
   it('rejects blob preview urls on uploaded files', () => {
     const folderId = resolveUploadFolderId('Test User', undefined, inquiryReferenceId);
     const storageKey = buildInquiryStorageKey(folderId, 'photo.jpg', 'abcd1234');

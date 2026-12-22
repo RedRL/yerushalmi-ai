@@ -119,6 +119,20 @@
   background: var(--color-bg-glass);
 }
 
+.contact__privacy {
+  margin: 0;
+  max-width: 36rem;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-body);
+  text-align: center;
+
+  a {
+    color: var(--color-accent-purple-light);
+    text-decoration: underline;
+  }
+}
+
 .contact__error {
   margin-top: var(--space-3);
   color: var(--color-error);

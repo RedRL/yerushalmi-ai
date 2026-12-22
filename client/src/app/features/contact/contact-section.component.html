@@ -6,12 +6,13 @@
       {{ i18n.t('simpleContact.leadBeforeWhatsapp') }}
       <a
         class="contact__channel-link"
+        appWhatsappClick="contact_section"
         [href]="whatsappUrl()"
         target="_blank"
         rel="noopener noreferrer"
       >{{ i18n.t('simpleContact.whatsappLink') }}</a>,<br />
       {{ i18n.t('simpleContact.leadAfterWhatsapp') }}
-      <a class="contact__channel-link" appEmailCompose [href]="contactEmailUrl">{{ contactEmail }}</a>.
+      <a class="contact__channel-link" appEmailCompose data-email-placement="contact_section" [href]="contactEmailUrl">{{ contactEmail }}</a>.
     </p>
 
     @if (submitSuccess()) {
@@ -71,6 +72,11 @@
             </span>
           </div>
         </div>
+
+        <p class="contact__privacy">
+          {{ i18n.t('simpleContact.privacyNotice') }}
+          <a [href]="privacyPath()" target="_blank" rel="noopener noreferrer">{{ i18n.t('contact.privacyPolicyLink') }}</a>.
+        </p>
 
         <div class="contact__actions">
           <button type="submit" class="contact__cta contact__cta--primary" [disabled]="isSubmitting()" [attr.aria-busy]="isSubmitting()">

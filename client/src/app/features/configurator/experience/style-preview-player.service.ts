@@ -1,4 +1,5 @@
-import { Injectable, signal } from '@angular/core';
+import { Injectable, inject, signal } from '@angular/core';
+import { AnalyticsService } from '../../../core/analytics/analytics.service';
 import type { VocalistId } from '../../../shared/models/pricing.model';
 
 const STYLE_FILES: Record<string, string> = {
@@ -23,7 +24,9 @@ const VOICE_FILES: Partial<Record<VocalistId, string>> = {
 export class StylePreviewPlayer {
   readonly playingId = signal<string | null>(null);
 
+  private readonly analytics = inject(AnalyticsService);
   private audio: HTMLAudioElement | null = null;
+  private preview: { type: 'style' | 'voice'; id: string } | null = null;
 
   playStyle(style: string): void {
     const file = STYLE_FILES[style];
@@ -31,6 +34,7 @@ export class StylePreviewPlayer {
       this.stop();
       return;
     }
+    this.preview = { type: 'style', id: style };
     this.play(`style:${style}`, audioUrl('genres', file));
   }
 
@@ -40,6 +44,7 @@ export class StylePreviewPlayer {
       this.stop();
       return;
     }
+    this.preview = { type: 'voice', id };
     this.play(`voice:${id}`, audioUrl('voices', file));
   }
 
@@ -55,15 +60,30 @@ export class StylePreviewPlayer {
   }
 
   private play(id: string, src: string): void {
+    const preview = this.preview;
     this.stop();
+    this.preview = preview;
     const audio = new Audio(src);
     audio.preload = 'auto';
     this.audio = audio;
     this.playingId.set(id);
     audio.addEventListener('ended', () => {
-      if (this.audio === audio) this.stop();
+      if (this.audio !== audio || !preview) return;
+      this.analytics.track('style_preview_complete', {
+        preview_type: preview.type,
+        preview_id: preview.id,
+        page_section: 'configurator',
+      });
+      this.stop();
     });
-    void audio.play().catch(() => {
+    void audio.play().then(() => {
+      if (this.audio !== audio || !preview) return;
+      this.analytics.track('style_preview_start', {
+        preview_type: preview.type,
+        preview_id: preview.id,
+        page_section: 'configurator',
+      });
+    }).catch(() => {
       if (this.audio === audio) this.stop();
     });
   }

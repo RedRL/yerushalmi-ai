@@ -1,6 +1,12 @@
 import { randomUUID } from 'node:crypto';
 import { logger } from '../utils/logger';
-import { buildInquiryPhotoBundleKey, buildInquiryStorageKey, resolveUploadFolderId } from './storage-key.util';
+import { ValidationError } from '../types/errors';
+import {
+  buildInquiryPhotoBundleKey,
+  buildInquiryStorageKey,
+  isManagedStorageKey,
+  resolveUploadFolderId,
+} from './storage-key.util';
 import type {
   CompleteUploadResult,
   CreateInquiryPhotoBundleInput,
@@ -59,6 +65,9 @@ export class MockStorageService implements StorageService {
   }
 
   async completeUpload(storageKey: string): Promise<CompleteUploadResult> {
+    if (!isManagedStorageKey(storageKey)) {
+      throw new ValidationError('מפתח אחסון לא תקין');
+    }
     logger.info('Mock storage: upload marked complete', { storageKey });
     return { storageKey, url: this.getPublicUrl(storageKey) };
   }

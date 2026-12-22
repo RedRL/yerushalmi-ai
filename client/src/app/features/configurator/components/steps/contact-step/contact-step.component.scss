@@ -1,9 +1,17 @@
 @use 'mixins' as *;
 @use 'breakpoints' as bp;
 
-.consent-checkbox label a {
+.consent-checkbox label a,
+.contact-step__privacy a {
   color: var(--color-accent-purple-light);
   text-decoration: underline;
+}
+
+.contact-step__privacy {
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-body);
 }
 
 .contact-step form {

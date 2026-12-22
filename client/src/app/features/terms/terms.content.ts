@@ -13,6 +13,7 @@ export interface TermsSection {
   title: L10nText;
   paragraphs?: L10nText[];
   bullets?: L10nText[];
+  anchor?: string;
 }
 
 export interface TermsTextSegment {
@@ -37,8 +38,8 @@ export const TERMS_CONTENT = {
       title: l10n('1. כללי', '1. General'),
       paragraphs: [
         l10n(
-          '{brand} (להלן: "החברה", "אנחנו") מספקת שירותי כתיבה, הפקה מוזיקלית, עריכה ויצירת קליפים מותאמים אישית. התקנון חל על כל שימוש באתר, שליחת בקשות, תשלומים וקבלת תוצרים.',
-          '{brand} (hereinafter: the "Company", "we", "us") provides songwriting, music production, editing and custom music video creation services. These Terms apply to any use of the website, the submission of requests, payments and the receipt of deliverables.',
+          'האתר {brand}, בכתובת https://yerushalmi.ai, מופעל על ידי הראל ירושלמי (להלן: "אנחנו"). השירות כולל כתיבה, הפקה מוזיקלית, עריכה ויצירת קליפים מותאמים אישית. התקנון חל על כל שימוש באתר, שליחת בקשות, תשלומים וקבלת תוצרים.',
+          'The {brand} website, at https://yerushalmi.ai, is operated by Harel Yerushalmi (hereinafter: "we", "us"). The service includes songwriting, music production, editing and custom music video creation. These Terms apply to any use of the website, the submission of requests, payments and the receipt of deliverables.',
         ),
       ],
     },
@@ -63,8 +64,8 @@ export const TERMS_CONTENT = {
           '"Start of work" is the date on which we notify the customer in writing that work has begun. Delivery days are counted from that date, and the no-refund cancellation policy applies from that date as well.',
         ),
         l10n(
-          'החברה שומרת לעצמה את הזכות לסרב לפרויקט שאינו מתאים לשירות, לפי שיקול דעתה.',
-          'The Company reserves the right, at its sole discretion, to decline any project that is not suitable for the service.',
+          'אנחנו רשאים לסרב לפרויקט שאינו מתאים לשירות, לפי שיקול דעתנו.',
+          'We reserve the right, at our sole discretion, to decline any project that is not suitable for the service.',
         ),
       ],
     },
@@ -95,8 +96,8 @@ export const TERMS_CONTENT = {
           'Subject to your confirmation in the form, you represent and warrant that you hold full usage rights to all images, texts and information you upload or provide for the project, or that you have received explicit permission from their owner to use them for the purpose of creating the project.',
         ),
         l10n(
-          'האחריות המלאה לנכונות ההצהרה ולכל תביעה, דרישה או נזק הנובעים מהפרת זכויות יוצרים בחומרים שסיפקתם חלה עליכם בלבד. החברה אינה אחראית לבדיקה עצמאית של מקור החומרים, ואינה נושאת באחריות לשימוש בחומרים שלא סופקו בהרשאה מתאימה.',
-          'You alone bear full responsibility for the accuracy of this declaration and for any claim, demand or damage arising from the infringement of copyright in the materials you provided. The Company is not responsible for independently verifying the source of the materials and bears no liability for the use of materials that were not provided with proper authorization.',
+          'האחריות המלאה לנכונות ההצהרה ולכל תביעה, דרישה או נזק הנובעים מהפרת זכויות יוצרים בחומרים שסיפקתם חלה עליכם בלבד. איננו אחראים לבדיקה עצמאית של מקור החומרים, ואיננו נושאים באחריות לשימוש בחומרים שלא סופקו בהרשאה מתאימה.',
+          'You alone bear full responsibility for the accuracy of this declaration and for any claim, demand or damage arising from the infringement of copyright in the materials you provided. We are not responsible for independently verifying the source of the materials and bear no liability for the use of materials that were not provided with proper authorization.',
         ),
         l10n(
           'ההצהרה חלה גם על מי שמופיע בתמונות ובמידע. אם מופיע אדם אחר, ובפרט קטין, אתם מצהירים שקיבלתם את הסכמתו — ואם הוא קטין, את הסכמת ההורה או האפוטרופוס — לשימוש בדמותו לצורך יצירת הפרויקט.',
@@ -109,12 +110,12 @@ export const TERMS_CONTENT = {
       title: l10n('5. שיר חיצוני / שיר קיים', '5. External / Existing Song'),
       paragraphs: [
         l10n(
-          'כאשר הלקוח בוחר להשתמש בשיר קיים או בשיר חיצוני (שלא נוצר על ידי החברה), הלקוח מצהיר כי יש לו הרשאה חוקית לשימוש בשיר לצורך יצירת הקליפ, כולל שימוש מסחרי או אישי, לפי הצורך.',
-          'When the customer chooses to use an existing or external song (one not created by the Company), the customer declares that they have lawful authorization to use the song for the purpose of creating the music video, including commercial or personal use, as applicable.',
+          'כאשר הלקוח בוחר להשתמש בשיר קיים או בשיר חיצוני (שלא נוצר על ידינו), הלקוח מצהיר כי יש לו הרשאה חוקית לשימוש בשיר לצורך יצירת הקליפ, כולל שימוש מסחרי או אישי, לפי הצורך.',
+          'When the customer chooses to use an existing or external song (one not created by us), the customer declares that they have lawful authorization to use the song for the purpose of creating the music video, including commercial or personal use, as applicable.',
         ),
         l10n(
-          '**כל השימוש בשיר חיצוני, לרבות רישוי, תשלומים לגופי ניהול זכויות, וכל חבות משפטית הנובעת מכך — הוא באחריות הלקוח בלבד.** החברה אינה אחראית לרכישת רישיונות, לתשלום תמלוגים, או לכל טענה מצד בעלי זכויות בשיר.',
-          '**All use of an external song, including licensing, payments to rights-management organizations, and any resulting legal liability, is the sole responsibility of the customer.** The Company is not responsible for purchasing licenses, paying royalties, or for any claim made by the song\'s rights holders.',
+          '**כל השימוש בשיר חיצוני, לרבות רישוי, תשלומים לגופי ניהול זכויות, וכל חבות משפטית הנובעת מכך — הוא באחריות הלקוח בלבד.** איננו אחראים לרכישת רישיונות, לתשלום תמלוגים, או לכל טענה מצד בעלי זכויות בשיר.',
+          '**All use of an external song, including licensing, payments to rights-management organizations, and any resulting legal liability, is the sole responsibility of the customer.** We are not responsible for purchasing licenses, paying royalties, or for any claim made by the song\'s rights holders.',
         ),
       ],
     },
@@ -123,24 +124,24 @@ export const TERMS_CONTENT = {
       title: l10n('6. זכויות יוצרים בתוצרים', '6. Copyright in Deliverables'),
       bullets: [
         l10n(
-          'זכויות היוצרים בשיר מקורי ובקליפ שנוצרים על ידי החברה נשארות של החברה.',
-          'Copyright in an original song and music video created by the Company remains with the Company.',
+          'זכויות היוצרים בשיר מקורי ובקליפ שנוצרים על ידינו נשארות של הראל ירושלמי.',
+          'Copyright in an original song and music video created by us remains with Harel Yerushalmi.',
         ),
         l10n(
           'לאחר תשלום מלא, הלקוח מקבל רישיון שימוש אישי ופרטי בתוצר שנמסר לו — שיר, קליפ או שניהם — אלא אם הוסכם אחרת בכתב.',
           'Upon full payment, the customer receives a personal, private-use license to the deliverable provided to them — a song, a music video, or both — unless otherwise agreed in writing.',
         ),
         l10n(
-          'בקליפ לשיר של הלקוח, הרישיון חל על הסרטון שנוצר על ידי החברה. הזכויות בשיר החיצוני נשארות אצל בעליהן.',
-          'For a music video created for the customer\'s own song, the license applies to the video created by the Company. Rights in the external song remain with their owners.',
+          'בקליפ לשיר של הלקוח, הרישיון חל על הסרטון שנוצר על ידינו. הזכויות בשיר החיצוני נשארות אצל בעליהן.',
+          'For a music video created for the customer\'s own song, the license applies to the video created by us. Rights in the external song remain with their owners.',
         ),
         l10n(
           'שימוש מסחרי, שידור, הפצה רחבה או שימוש בתוכן לצרכי פרסום יחייב את הסכמתנו מראש ובכתב.',
           'Commercial use, broadcasting, wide distribution, or use of the content for advertising purposes requires our prior written consent.',
         ),
         l10n(
-          'כל עוד לא הוסכם אחרת בכתב, החברה רשאית להשתמש בתוצרים שנוצרו בפרויקט ולפרסם אותם באתר, ברשתות החברתיות, בתיק העבודות ובחומרי שיווק — לצורך הצגת השירות והיכולות המקצועיות.',
-          'Unless otherwise agreed in writing, the Company may use the deliverables created in the project and publish them on the website, on social media, in its portfolio and in marketing materials — for the purpose of showcasing the service and its professional capabilities.',
+          'כל עוד לא הוסכם אחרת בכתב, אנחנו רשאים להשתמש בתוצרים שנוצרו בפרויקט ולפרסם אותם באתר, ברשתות החברתיות, בתיק העבודות ובחומרי שיווק — לצורך הצגת השירות והיכולות המקצועיות.',
+          'Unless otherwise agreed in writing, we may use the deliverables created in the project and publish them on the website, on social media, in the portfolio and in marketing materials — for the purpose of showcasing the service and its professional capabilities.',
         ),
         l10n(
           'לקוח שמעדיף שלא יפורסם הפרויקט יכול לפנות אלינו לפני תחילת העבודה — נשמח לדבר על כך ולמצוא פתרון מתאים.',
@@ -157,8 +158,8 @@ export const TERMS_CONTENT = {
           'Part of the creation of the song and music video is carried out using artificial intelligence tools, alongside manual work. The result depends on the materials and details provided. We do not guarantee that characters, faces or voices will match reality exactly.',
         ),
         l10n(
-          'חומרים עשויים להיות מעובדים גם בכלים חיצוניים, לצורך יצירת התוצר בלבד.',
-          'Materials may also be processed by external tools, solely for the purpose of creating the deliverable.',
+          'כדי ליצור את השיר והקליפ, מידע וחומרים שמסרתם עשויים להימסר לכלים חיצוניים, ובהם ChatGPT, Suno, Kling ו-CapCut. המסירה נעשית בתהליך ההפקה, לצורך יצירת התוצר שביקשתם. האתר עצמו לא שולח את החומרים לכלים האלה בזמן הגלישה.',
+          'To create the song and music video, information and materials you provided may be given to external tools, including ChatGPT, Suno, Kling and CapCut. That happens during production, in order to create the deliverable you requested. The website itself does not send those materials to these tools while you browse.',
         ),
       ],
     },
@@ -197,8 +198,8 @@ export const TERMS_CONTENT = {
           'Any request or approval received after 5:00 PM will be treated as received on the next business day.',
         ),
         l10n(
-          'עיכובים הנובעים מאיחור במסירת חומרים, אישורים או תשלום — אינם באחריות החברה.',
-          'Delays resulting from late delivery of materials, approvals or payment are not the Company\'s responsibility.',
+          'עיכובים הנובעים מאיחור במסירת חומרים, אישורים או תשלום — אינם באחריותנו.',
+          'Delays resulting from late delivery of materials, approvals or payment are not our responsibility.',
         ),
       ],
     },
@@ -215,8 +216,8 @@ export const TERMS_CONTENT = {
           'Cancellation by the customer after work has begun: no refund will be given, neither full nor partial.',
         ),
         l10n(
-          'החברה רשאית לבטל פרויקט במקרה של הפרת תנאים או אי-תשלום.',
-          'The Company may cancel a project in the event of a breach of these terms or non-payment.',
+          'אנחנו רשאים לבטל פרויקט במקרה של הפרת תנאים או אי-תשלום.',
+          'We may cancel a project in the event of a breach of these terms or non-payment.',
         ),
         l10n(
           'אם אנחנו מבטלים פרויקט אחרי שהתשלום התקבל, שלא בשל הפרת תנאים מצד הלקוח, התשלום יוחזר במלואו.',
@@ -226,15 +227,24 @@ export const TERMS_CONTENT = {
     },
     // 10
     {
+      anchor: 'privacy',
       title: l10n('10. פרטיות ושמירת מידע', '10. Privacy and Data Retention'),
       paragraphs: [
         l10n(
-          'פרטי הקשר והחומרים שתספקו ישמשו ליצירת הפרויקט, לתיאום, לחיוב ולמתן השירות. ייתכן שהחומרים יועברו גם לספקי כלים המשמשים ליצירה, לרבות כלי בינה מלאכותית, ורק לצורך זה.',
-          'The contact details and materials you provide will be used to create the project, for coordination, billing and delivery of the service. The materials may also be passed on to providers of the tools used for creation, including artificial intelligence tools, and only for that purpose.',
+          'פרטי הקשר והחומרים שתספקו ישמשו ליצירת הפרויקט, לתיאום, לחיוב ולמתן השירות. ייתכן שהחומרים והפרטים יועברו גם לספקי הכלים המשמשים ליצירה, לרבות ChatGPT, Suno, Kling ו-CapCut, לצורך ביצוע השירות.',
+          'The contact details and materials you provide will be used to create the project, for coordination, billing and delivery of the service. The materials and details may also be passed to the providers of the tools used for creation, including ChatGPT, Suno, Kling and CapCut, in order to perform the service.',
         ),
         l10n(
-          'פרסום התוצר המוגמר, כמפורט בסעיף זכויות היוצרים בתוצרים, נעשה רק אם לא סוכם אחרת לפני תחילת העבודה. חומרים גולמיים שלא נכללו בתוצר שפורסם לא יפורסמו בנפרד. לא נמכור את המידע לצדדים שלישיים. ניתן לפנות אלינו בבקשה למחיקת חומרים לאחר סיום הפרויקט, בכפוף לצרכים תפעוליים וחוקיים.',
-          'Publication of the finished deliverable, as described in the Copyright in Deliverables section, takes place only if nothing different was agreed before work began. Raw materials that were not included in the published deliverable will not be published separately. We will not sell your information to third parties. You may contact us to request deletion of materials after the project is complete, subject to operational and legal requirements.',
+          'קבצים שהועלו נשמרים ב-Cloudflare R2. העלאה על ידי הלקוח מתבצעת בקישור חתום לזמן מוגבל. הורדה דרך uploads.yerushalmi.ai דורשת התחברות דרך Cloudflare Access, ורק המפעיל המורשה יכול לגשת לקישורי ההורדה. קישורי ZIP קיימים נשארים שמישים אחרי ההתחברות.',
+          'Uploaded files are stored in Cloudflare R2. Customer uploads use a time-limited presigned link. Downloads through uploads.yerushalmi.ai require authentication through Cloudflare Access, and only the authorized operator can access those download links. Existing ZIP download links remain usable after authentication.',
+        ),
+        l10n(
+          'פרסום התוצר המוגמר, כמפורט בסעיף זכויות היוצרים בתוצרים, נעשה רק אם לא סוכם אחרת לפני תחילת העבודה. חומרים גולמיים שלא נכללו בתוצר שפורסם לא יפורסמו בנפרד. לא נמכור את המידע לצדדים שלישיים. אין כיום תקופת שמירה קבועה ואין מחיקה אוטומטית לפי לוח זמנים. אפשר לפנות אלינו בבקשה למחוק מידע וחומרים. ייתכן שיהיה צורך להשאיר מידע מסוים כדי לסיים עבודה שביקשתם, או כשיש חובה לשמור אותו. אין הבטחה שאפשר למחוק עותקים שנמצאים אצל ספק חיצוני, אלא אם הספק מאפשר זאת בפועל.',
+          'Publication of the finished deliverable, as described in the Copyright in Deliverables section, takes place only if nothing different was agreed before work began. Raw materials that were not included in the published deliverable will not be published separately. We will not sell your information to third parties. There is currently no fixed retention period, and nothing is deleted automatically on a schedule. You may contact us to ask that information and materials be deleted. Some information may need to be kept to finish work you asked for, or where there is a duty to keep it. There is no promise that copies held by an external provider can be deleted, unless that provider actually makes this possible.',
+        ),
+        l10n(
+          'מדידת השימוש באתר נעשית באמצעות Google Analytics 4, ומדידת פרסום באמצעות Meta Pixel. ברירת המחדל היא שכלים אלה לא נטענים עד שתאשרו אותם בנפרד. בחלון העוגיות אפשר לאשר הכל או לפתוח את ניהול ההעדפות ולבחור כל כלי בנפרד. אפשר לשנות את הבחירה בכל עת דרך "הגדרות עוגיות" בתחתית האתר. כדי לבטל הסכמה, פותחים את ניהול ההעדפות, מבטלים את הסימון ושומרים. סגירת ההודעה בלי בחירה אינה הסכמה. אל כלי המדידה נשלחים נתונים כלליים בלבד, כמו העמוד, סוג החבילה, שפת האתר וסכום הצעת מחיר בשקלים. לא נשלחים שם, טלפון, אימייל, סיפור, קבצים או תוכן שהוזן בטפסים. סכום ההצעה אינו תשלום שהתקבל. ההסכמה לטופס הבקשה אינה הסכמה לעוגיות פרסום.',
+          'Site measurement uses Google Analytics 4, and advertising measurement uses the Meta Pixel. By default those tools do not load until you allow each one. In the cookie notice you can accept all, or open preference management and choose each tool separately. You can change the choice at any time from Cookie settings at the bottom of the site. To withdraw consent, open preference management, clear the box, and save. Dismissing the notice without a choice is not consent. The tools receive only general data, such as the page, package type, site language, and a quote amount in ILS. They do not receive your name, phone, email, story, files, or text entered in a form. A quote amount is not money collected. Consent on the request form is not consent to advertising cookies.',
         ),
       ],
     },
@@ -243,8 +253,8 @@ export const TERMS_CONTENT = {
       title: l10n('11. הגבלת אחריות', '11. Limitation of Liability'),
       paragraphs: [
         l10n(
-          'השירות מסופק "כפי שהוא". החברה עושה מאמץ לספק תוצר איכותי ומותאם, אך אינה מתחייבת שהתוצר יעמוד בכל ציפייה סובייקטיבית. אחריות החברה, ככל שתחול, מוגבלת לסכום ששולם עבור הפרויקט.',
-          'The service is provided "as is". The Company makes an effort to deliver a high-quality, tailored result, but does not guarantee that the deliverable will meet every subjective expectation. The Company\'s liability, if any, is limited to the amount paid for the project.',
+          'השירות מסופק "כפי שהוא". אנחנו עושים מאמץ לספק תוצר איכותי ומותאם, אך איננו מתחייבים שהתוצר יעמוד בכל ציפייה סובייקטיבית. אחריותנו, ככל שתחול, מוגבלת לסכום ששולם עבור הפרויקט.',
+          'The service is provided "as is". We make an effort to deliver a high-quality, tailored result, but do not guarantee that the deliverable will meet every subjective expectation. Our liability, if any, is limited to the amount paid for the project.',
         ),
       ],
     },
@@ -253,8 +263,8 @@ export const TERMS_CONTENT = {
       title: l10n('12. שינויים בתקנון', '12. Changes to These Terms'),
       paragraphs: [
         l10n(
-          'החברה רשאית לעדכן תקנון זה מעת לעת. גרסה מעודכנת תפורסם בדף זה. המשך שימוש באתר לאחר העדכון מהווה הסכמה לתנאים המעודכנים.',
-          'The Company may update these Terms from time to time. An updated version will be published on this page. Continued use of the website after an update constitutes agreement to the updated terms.',
+          'אנחנו רשאים לעדכן תקנון זה מעת לעת. גרסה מעודכנת תפורסם בדף זה. המשך שימוש באתר לאחר העדכון מהווה הסכמה לתנאים המעודכנים.',
+          'We may update these Terms from time to time. An updated version will be published on this page. Continued use of the website after an update constitutes agreement to the updated terms.',
         ),
       ],
     },

@@ -572,6 +572,7 @@ export class ConfiguratorComponent implements AfterViewInit {
   submitContact(): void {
     if (this.store.isSubmitting() || this.store.submitResult()) return;
     if (!this.store.isSubmissionValid()) {
+      this.store.noteValidationFailed();
       this.store.contactForm.markAllAsTouched();
       return;
     }

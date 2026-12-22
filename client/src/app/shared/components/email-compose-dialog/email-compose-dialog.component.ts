@@ -11,6 +11,7 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
+import { AnalyticsService } from '../../../core/analytics/analytics.service';
 import { LocaleService } from '../../../core/i18n/locale.service';
 import { EmailComposeDialogService } from './email-compose-dialog.service';
 
@@ -23,6 +24,7 @@ import { EmailComposeDialogService } from './email-compose-dialog.service';
 export class EmailComposeDialogComponent {
   private readonly platformId = inject(PLATFORM_ID);
   private readonly dialog = inject(EmailComposeDialogService);
+  private readonly analytics = inject(AnalyticsService);
   readonly i18n = inject(LocaleService);
   private readonly panel = viewChild<ElementRef<HTMLElement>>('panel');
   private previouslyFocused: HTMLElement | null = null;
@@ -75,6 +77,15 @@ export class EmailComposeDialogComponent {
   @HostListener('document:keydown.escape')
   onEscape(): void {
     if (this.address()) this.close();
+  }
+
+  choose(method: 'gmail' | 'mailto' | 'copy'): void {
+    this.analytics.track('email_intent', {
+      placement: this.dialog.placement(),
+      method,
+      page_section: this.dialog.placement(),
+    });
+    if (method !== 'copy') this.close();
   }
 
   async copyAddress(): Promise<void> {

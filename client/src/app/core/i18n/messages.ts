@@ -17,6 +17,16 @@ export const UI_MESSAGES = {
     'YERUSHALMI.AI | קליפים מוזיקליים ושירים בהתאמה אישית',
     'YERUSHALMI.AI | Custom Music Videos & Personalized Songs',
   ),
+  'pageTitle.clips': l10n(
+    'YERUSHALMI.AI | קליפים מוזיקליים ושירים בהתאמה אישית',
+    'YERUSHALMI.AI | Custom Music Videos & Personalized Songs',
+  ),
+  'pageTitle.weddings': l10n(
+    'YERUSHALMI.AI | קליפי חתונה ושירים אישיים',
+    'YERUSHALMI.AI | Wedding Films & Personal Songs',
+  ),
+  'pageTitle.terms': l10n('YERUSHALMI.AI | תקנון שירות', 'YERUSHALMI.AI | Terms of Service'),
+  'pageTitle.privacy': l10n('YERUSHALMI.AI | מדיניות פרטיות', 'YERUSHALMI.AI | Privacy Policy'),
   'site.description': l10n(
     'קליפים מוזיקליים אישיים, שירים מקוריים וסרטוני AI שנוצרים מתמונות, סיפורים ורגעים מיוחדים. לאירועים, למשפחה, לחברות ולארגונים, וגם סתם לאדם שאוהבים, בלי שום סיבה מיוחדת 😊.',
     'Personal music videos, original songs and AI films created from your photos, stories and special moments. For events, families, companies and organizations — or simply for someone you love, for no special reason at all 😊.',
@@ -67,6 +77,8 @@ export const UI_MESSAGES = {
   'footer.whatsappAria': l10n('פתיחת שיחת וואטסאפ עם YERUSHALMI.AI', 'Open a WhatsApp chat with YERUSHALMI.AI'),
   'footer.rights': l10n('כל הזכויות שמורות.', 'All rights reserved.'),
   'footer.terms': l10n('תקנון', 'Terms'),
+  'footer.privacy': l10n('מדיניות הפרטיות', 'Privacy policy'),
+  'footer.legalAria': l10n('מסמכים משפטיים והגדרות עוגיות', 'Legal documents and cookie settings'),
 
   // ---------------------------------------------------------------------------
   // Common
@@ -530,6 +542,11 @@ export const UI_MESSAGES = {
   'contact.consent.termsPrefix': l10n('קראתי את', 'I have read the'),
   'contact.consent.termsLink': l10n('תקנון השירות', 'terms of service'),
   'contact.consent.termsSuffix': l10n('והסכמתי לו. *', 'and agree to them. *'),
+  'contact.privacyNotice': l10n(
+    'המידע שתמסרו מרצונכם נדרש לטיפול בבקשתכם ולהפקת הפרויקט. לפרטים נוספים ראו את',
+    'The information you voluntarily provide is needed to process your request and create your project. For more details, see our',
+  ),
+  'contact.privacyPolicyLink': l10n('מדיניות הפרטיות', 'Privacy Policy'),
   'contact.coupon.label': l10n('קוד קופון', 'Coupon code'),
   'contact.coupon.placeholder': l10n('הקוד', 'Code'),
   'contact.coupon.apply': l10n('הפעלה', 'Apply'),
@@ -1055,6 +1072,10 @@ export const UI_MESSAGES = {
   'simpleContact.messageError': l10n('נא לכתוב הודעה קצרה', 'Please write a short message'),
   'simpleContact.sending': l10n('שולח...', 'Sending...'),
   'simpleContact.submit': l10n('שלחו הודעה', 'Send message'),
+  'simpleContact.privacyNotice': l10n(
+    'המידע שתמסרו מרצונכם נדרש לטיפול בבקשתכם. לפרטים נוספים ראו את',
+    'The information you voluntarily provide is needed to process your request. For more details, see our',
+  ),
   'simpleContact.failed': l10n('שליחת ההודעה נכשלה. נסו שוב.', 'Sending failed. Please try again.'),
 
   // ---------------------------------------------------------------------------
@@ -1081,6 +1102,40 @@ export const UI_MESSAGES = {
   'portfolio.requiredWordsAria': l10n('מילים שצריכות להופיע', 'Required words'),
   'portfolio.songOnly': l10n('שיר בלבד — בלי קליפ', 'Song only — no video'),
   'portfolio.close': l10n('סגירת החלון', 'Close'),
+  'cookies.title': l10n('שימוש בעוגיות', 'Use of cookies'),
+  'cookies.notice': l10n(
+    'אנחנו משתמשים בעוגיות כדי להבין איך הגולשים משתמשים באתר. אפשר לקרוא את הפרטים במדיניות הפרטיות.',
+    'We use cookies to understand how people use the site. The details are in the privacy policy.',
+  ),
+  'cookies.consent': l10n(
+    'אנו משתמשים בעוגיות ובכלי מדידה כדי לשפר את חוויית הגלישה, להבין כיצד משתמשים באתר ולמדוד את ביצועי הפרסום שלנו.',
+    'We use cookies and analytics tools to improve your browsing experience, understand how our website is used, and measure the performance of our advertising.',
+  ),
+  'cookies.changeAnytime': l10n(
+    'אפשר לשנות את הבחירה בכל עת דרך «הגדרות עוגיות» בתחתית האתר.',
+    'You can change this choice at any time from “Cookie settings” at the bottom of the site.',
+  ),
+  'cookies.privacy': l10n('מדיניות הפרטיות', 'Privacy policy'),
+  'privacy.collectionNotice': l10n(
+    'בבניית הפרויקט ייאסף מידע אישי, כולל הסיפור, הפרטים והחומרים. המידע משמש להכנת הפרויקט, ועשוי להימסר לכלי הפקה חיצוניים. הסיפור והחומרים יכולים לכלול פרטים על אנשים אחרים, ויש למסור רק מידע וחומרים שיש לכם רשות למסור.',
+    'Building the project collects personal information, including the story, details, and materials. The information is used to prepare the project, and may be given to external production tools. The story and materials can include details about other people, and you should provide only information and materials you have permission to share.',
+  ),
+  'cookies.gotIt': l10n('הבנתי', 'Got it'),
+  'cookies.accept': l10n('אישור הכל', 'Accept all'),
+  'cookies.reject': l10n('דחיית הכל', 'Reject all'),
+  'cookies.preferences': l10n('ניהול העדפות', 'Manage preferences'),
+  'cookies.preferencesDescription': l10n(
+    'בחרו אילו סוגי עוגיות תרצו לאפשר באתר.',
+    'Choose which types of cookies you want to allow.',
+  ),
+  'cookies.settings': l10n('הגדרות עוגיות', 'Cookie settings'),
+  'cookies.back': l10n('חזרה', 'Back'),
+  'cookies.save': l10n('שמירת העדפות', 'Save preferences'),
+  'cookies.analytics': l10n('מדידה וסטטיסטיקה', 'Analytics and statistics'),
+  'cookies.marketing': l10n('פרסום ושיווק', 'Advertising and marketing'),
+  'cookies.withdraw': l10n('ביטול ההסכמה', 'Withdraw consent'),
+  'cookies.close': l10n('סגירה', 'Close'),
+
   'portfolio.aiScenesNote': l10n(
     'לפעמים נשלב בקליפ סרטונים שנוצרים על בסיס התמונות שסיפקתם — לא רק תמונות מונפשות ישירות — כדי לספר את הסיפור טוב יותר. אפשר לראות זאת ב״בייבילישס״ ברוב סצנות הבתים בשיר. הדמויות בסצנות האלה לא תמיד זהות ב־100% לתמונות. אם אינכם רוצים שימוש כזה, ציינו זאת בהערות בבניית הפרויקט.',
     'Sometimes we include clips generated from the photos you provided — not only directly animated photos — to tell the story better. You can see this in "Babylicious" in most of the verse scenes of the song. Characters in those scenes are not always 100% identical to the photos. If you prefer not to use this, note it in the comments when building your project.',

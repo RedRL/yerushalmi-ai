@@ -3,6 +3,8 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NonNullableFormBuilder, Validators } from '@angular/forms';
 import { firstValueFrom, merge } from 'rxjs';
 
+import { AnalyticsService } from '../../../core/analytics/analytics.service';
+import type { PageSnapshot } from '../../../core/analytics/analytics-controller';
 import { InquiryApiService } from '../../../core/services/inquiry-api.service';
 import { UploadApiService } from '../../../core/services/upload-api.service';
 import { PricingCalculatorService, type PriceTotals } from '../../../core/services/pricing-calculator.service';
@@ -46,7 +48,7 @@ import {
   CONFIGURATOR_EXPERIENCE_MODE,
   type ExperienceMode,
 } from '../experience/experience-mode';
-import { screensForStep } from './configurator-flow';
+import { isConfiguratorStepVisible, screenFieldId, screensForStep } from './configurator-flow';
 import {
   clearConfiguratorState,
   loadConfiguratorState,
@@ -163,6 +165,7 @@ export class ConfiguratorStoreService {
   private readonly i18n = inject(LocaleService);
   private readonly inquiryApi = inject(InquiryApiService);
   private readonly uploadApi = inject(UploadApiService);
+  private readonly analytics = inject(AnalyticsService);
   private readonly experienceModeValue =
     inject(CONFIGURATOR_EXPERIENCE_MODE, { optional: true }) ?? ('clips' as ExperienceMode);
 
@@ -196,6 +199,10 @@ export class ConfiguratorStoreService {
   /** Set only after a successful click on the coupon button. Typing does not apply a discount. */
   readonly appliedCouponCode = signal<string | null>(null);
   readonly couponApplyError = signal(false);
+  private configuratorEntered = false;
+  private lastStepViewKey = '';
+  private lastValidationAt = 0;
+  private submitPage: PageSnapshot | null = null;
 
   readonly addonOptions = ADDON_OPTIONS;
 
@@ -359,6 +366,9 @@ export class ConfiguratorStoreService {
     this.ensureSongLengthDefault();
     if (this.isWeddingsMode()) {
       this.syncWeddingDetailsIntoProjectForm();
+    }
+    if (saved && (saved.mainProduct || saved.currentStepIndex > 0)) {
+      queueMicrotask(() => this.noteConfiguratorEntry('resumed_draft', true));
     }
 
     merge(
@@ -696,16 +706,7 @@ export class ConfiguratorStoreService {
   });
 
   isStepVisible(id: ConfiguratorStepId): boolean {
-    switch (id) {
-      case 'video':
-        return this.includesVideo();
-      case 'upload':
-        return this.requiresUploadStep();
-      case 'extras':
-        return !this.isWeddingsMode();
-      default:
-        return true;
-    }
+    return isConfiguratorStepVisible(id, this.mainProduct(), this.experienceMode());
   }
 
   isStepValid(id: ConfiguratorStepId): boolean {
@@ -1001,9 +1002,15 @@ export class ConfiguratorStoreService {
       this.appliedCouponCode.set(coupon.code);
       this.couponApplyError.set(false);
       this.persistState();
+      this.analytics.track('coupon_result', {
+        ...this.funnelParams(),
+        result: 'applied',
+        percent: couponDiscountPercent(coupon.code),
+      });
       return;
     }
     this.couponApplyError.set(true);
+    this.analytics.track('coupon_result', { ...this.funnelParams(), result: 'invalid' });
   }
 
   appliedCouponPercent(): number {
@@ -1015,6 +1022,7 @@ export class ConfiguratorStoreService {
     this.appliedCouponCode.set(null);
     this.couponApplyError.set(false);
     this.persistState();
+    this.analytics.track('coupon_result', { ...this.funnelParams(), result: 'removed' });
   }
 
   selectMainProduct(id: MainProductId): void {
@@ -1057,6 +1065,8 @@ export class ConfiguratorStoreService {
   beginWithPackage(id: MainProductId): void {
     // Clears a completed submission first (via selectMainProduct), then jumps to details.
     this.selectMainProduct(id);
+    this.noteConfiguratorEntry('pricing_card', false);
+    this.analytics.track('configurator_step_complete', this.funnelParams({ step_id: 'product', screen_field: 'product' }));
     // Skip scroll hold — the pricing CTA scrolls to the configurator on purpose.
     this.navigateToStep(1, 0, { holdScroll: false });
   }
@@ -1231,10 +1241,6 @@ export class ConfiguratorStoreService {
         : {}),
     };
 
-    if (file.url?.startsWith('http://') || file.url?.startsWith('https://')) {
-      return { ...payload, url: file.url };
-    }
-
     return payload;
   }
 
@@ -1313,16 +1319,21 @@ export class ConfiguratorStoreService {
   continueForward(): void {
     if (this.submitResult()) return;
     if (!this.canContinueForward()) {
+      this.noteValidationFailed();
       this.markCurrentStepTouched();
       this.focusBlockingScreen();
       return;
     }
+    this.noteConfiguratorEntry('step_continue', false);
+    const completed = this.funnelParams();
     const screens = this.currentScreens();
     const index = this.subStepPosition();
+    this.analytics.track('configurator_step_complete', completed);
     if (index < screens.length - 1) {
       holdWindowScroll();
       this.subStepIndex.set(index + 1);
       this.persistState();
+      this.noteStepView();
       return;
     }
     // Screen-level checks already passed via canContinueForward — advance the step
@@ -1600,9 +1611,12 @@ export class ConfiguratorStoreService {
   goNext(): void {
     if (this.submitResult()) return;
     if (!this.isCurrentStepValid()) {
+      this.noteValidationFailed();
       this.markCurrentStepTouched();
       return;
     }
+    this.noteConfiguratorEntry('step_continue', false);
+    this.analytics.track('configurator_step_complete', this.funnelParams());
     const total = this.visibleSteps().length;
     const nextIndex = Math.min(this.currentStepIndex() + 1, total - 1);
     this.navigateToStep(nextIndex, 0);
@@ -1631,10 +1645,14 @@ export class ConfiguratorStoreService {
 
   goBack(): void {
     if (this.submitResult()) return;
+    const from = this.funnelParams();
+    this.noteConfiguratorEntry('step_back', false);
     if (this.subStepIndex() > 0) {
       holdWindowScroll();
       this.subStepIndex.update((value) => value - 1);
       this.persistState();
+      this.analytics.track('configurator_step_back', { ...from, ...this.directionParams(from) });
+      this.noteStepView();
       return;
     }
     const prevIndex = this.currentStepIndex() - 1;
@@ -1645,13 +1663,17 @@ export class ConfiguratorStoreService {
       screensForStep(prevStep?.id, this.mainProduct(), this.experienceMode()).length - 1,
     );
     this.navigateToStep(prevIndex, last);
+    this.analytics.track('configurator_step_back', { ...from, ...this.directionParams(from) });
   }
 
   goToStep(index: number): void {
     if (this.submitResult()) return;
     if (index === this.currentStepIndex()) return;
+    const from = this.funnelParams();
+    this.noteConfiguratorEntry(index < this.currentStepIndex() ? 'step_back' : 'step_continue', false);
     if (index <= this.currentStepIndex()) {
       this.navigateToStep(index, 0);
+      this.analytics.track('configurator_step_back', { ...from, ...this.directionParams(from) });
       return;
     }
 
@@ -1659,6 +1681,7 @@ export class ConfiguratorStoreService {
       const step = this.visibleSteps()[i];
       if (!step || !this.isStepValid(step.id)) return;
     }
+    this.analytics.track('configurator_step_complete', from);
     this.navigateToStep(index, 0);
   }
 
@@ -1677,6 +1700,7 @@ export class ConfiguratorStoreService {
     this.subStepIndex.set(subStep);
     this.clearStepErrors(this.visibleSteps()[index]?.id);
     this.persistState();
+    if (this.configuratorEntered) this.noteStepView();
   }
 
   private markActiveDetailsTouched(): void {
@@ -1856,6 +1880,64 @@ export class ConfiguratorStoreService {
     this.formRevision.update((value) => value + 1);
   }
 
+  noteConfiguratorEntry(source: string, resumed = false): void {
+    if (this.configuratorEntered) return;
+    this.configuratorEntered = true;
+    this.analytics.track('configurator_entry', {
+      source,
+      resumed,
+      experience: this.experienceMode(),
+      product_id: this.mainProduct() ?? 'unset',
+      page_section: 'configurator',
+    });
+    this.noteStepView();
+  }
+
+  noteValidationFailed(): void {
+    const now = Date.now();
+    if (now - this.lastValidationAt < 400) return;
+    this.lastValidationAt = now;
+    this.noteConfiguratorEntry('step_continue', false);
+    this.analytics.track('configurator_validation_failed', this.funnelParams());
+  }
+
+  private funnelPosition(): { step_id: ConfiguratorStepId | 'product'; screen_field: string; step_index: number } {
+    const step = this.currentStep()?.id ?? 'product';
+    return {
+      step_id: step,
+      screen_field: screenFieldId(step, this.activeScreen().field),
+      step_index: this.currentStepIndex(),
+    };
+  }
+
+  private funnelParams(extra: Record<string, string | number | boolean> = {}): Record<string, string | number | boolean> {
+    return {
+      experience: this.experienceMode(),
+      product_id: this.mainProduct() ?? 'unset',
+      page_section: 'configurator',
+      ...this.funnelPosition(),
+      ...extra,
+    };
+  }
+
+  private directionParams(from: Record<string, string | number | boolean>): Record<string, string | number | boolean> {
+    const to = this.funnelPosition();
+    return {
+      from_step: String(from['step_id'] ?? ''),
+      from_screen: String(from['screen_field'] ?? ''),
+      to_step: to.step_id,
+      to_screen: to.screen_field,
+    };
+  }
+
+  private noteStepView(): void {
+    const position = this.funnelPosition();
+    const key = `${position.step_id}:${position.screen_field}:${position.step_index}`;
+    if (key === this.lastStepViewKey) return;
+    this.lastStepViewKey = key;
+    this.analytics.track('configurator_step_view', this.funnelParams());
+  }
+
   private buildInquiryPayload(): InquiryPayload {
     const mainProduct = this.mainProduct();
     if (!mainProduct) throw new Error('Main product must be selected before submitting.');
@@ -1923,6 +2005,9 @@ export class ConfiguratorStoreService {
       },
       clientPricePreview: { total: this.priceBreakdown()?.total ?? 0 },
       ...(appliedCoupon ? { couponCode: appliedCoupon } : {}),
+      ...(this.submitPage
+        ? { attribution: this.analytics.leadRecord(this.submitPage.page_path) }
+        : {}),
     };
 
     if (this.includesNewSong() || this.requiresExistingSongRights()) {
@@ -1978,6 +2063,19 @@ export class ConfiguratorStoreService {
   }
 
   async submit(): Promise<void> {
+    if (this.isSubmitting() || this.submitResult()) return;
+    this.submitPage = this.analytics.capturePage('configurator');
+    const productId = this.mainProduct();
+    this.noteConfiguratorEntry('submit', false);
+    this.analytics.track(
+      'configurator_submit_attempt',
+      {
+        experience: this.experienceMode(),
+        product_id: productId ?? 'unset',
+        page_section: 'configurator',
+      },
+      { page: this.submitPage },
+    );
     this.isSubmitting.set(true);
     this.submitError.set(null);
 
@@ -2020,10 +2118,35 @@ export class ConfiguratorStoreService {
         inquiryId: response.data.inquiryId,
         priceBreakdown: response.data.priceBreakdown,
       });
+      if (productId) {
+        this.analytics.track(
+          'generate_lead',
+          {
+            experience: this.experienceMode(),
+            product_id: productId,
+            value: response.data.priceBreakdown.total,
+            currency: 'ILS',
+            has_video: PRODUCT_INCLUDES_VIDEO[productId],
+            coupon_applied: Boolean(this.appliedCouponCode()),
+            page_section: 'configurator',
+          },
+          { page: this.submitPage, eventId: response.data.inquiryId, section: 'configurator' },
+        );
+      }
       this.revokeUploadedFilePreviewUrls();
       clearConfiguratorState();
     } catch (error) {
       this.submitError.set(this.userErrorMessage(error, 'config.submit.failed'));
+      this.analytics.track(
+        'lead_submit_failed',
+        {
+          experience: this.experienceMode(),
+          product_id: productId ?? 'unset',
+          phase: this.submitPhase() ?? 'sending',
+          page_section: 'configurator',
+        },
+        { page: this.submitPage ?? undefined, section: 'configurator' },
+      );
     } finally {
       this.isSubmitting.set(false);
       this.submitPhase.set(null);
@@ -2192,7 +2315,6 @@ export class ConfiguratorStoreService {
       this.updateUploadedFile(reference.id, {
         status: 'complete',
         storageKey: result.storageKey,
-        url: result.url,
         file: original,
         errorMessageHe: undefined,
       });
@@ -2354,7 +2476,6 @@ export class ConfiguratorStoreService {
             type: file.type,
             name: file.name,
             storageKey: file.storageKey,
-            url: file.url,
             status: file.status,
             sizeBytes: file.sizeBytes,
             errorMessageHe: file.errorMessageHe,

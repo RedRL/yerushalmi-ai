@@ -1,4 +1,4 @@
-<section id="portfolio" class="weddings-demo">
+<section id="portfolio" class="weddings-demo" appTrackSection="portfolio">
   <div class="weddings-demo__intro" appReveal>
     <app-section-heading
       [eyebrow]="i18n.tx(msg.eyebrow)"
@@ -24,7 +24,7 @@
   </div>
 
   @if (selectedVideo(); as selected) {
-    <app-video-modal [video]="selected" (closed)="closeVideo()" />
+    <app-video-modal [video]="selected" section="weddings_demo" (closed)="closeVideo()" />
   }
 
   @if (summaryOpen()) {
