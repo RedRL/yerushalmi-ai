@@ -19,6 +19,7 @@ interface Fbq {
   version?: string;
   push?: Fbq;
   disablePushState?: boolean;
+  allowDuplicatePageViews?: boolean;
 }
 
 function consentPayload(consent: { analytics: boolean; marketing: boolean }) {
@@ -62,13 +63,17 @@ export class BrowserAnalyticsTransport implements AnalyticsTransport {
     const win = window as GtagWindow;
     win.dataLayer = win.dataLayer ?? [];
     if (!win.gtag) {
-      win.gtag = function gtag(...args: unknown[]) {
-        win.dataLayer?.push(args);
+      // gtag.js processes Arguments objects only. A rest-parameter array is ignored.
+      win.gtag = function gtag() {
+        win.dataLayer?.push(arguments);
       };
     }
     win.gtag('consent', 'default', { ...consentPayload(consent), wait_for_update: 500 });
     if (win.__yerushalmiGa) return 'ready';
     win.__yerushalmiGa = true;
+    // gtag/js?id= auto-configures the destination and sends page_view unless this
+    // is set before js. The later config flag alone does not stop that hit.
+    win.gtag('set', 'send_page_view', false);
     win.gtag('js', new Date());
     win.gtag('config', measurementId, {
       send_page_view: false,
@@ -83,9 +88,11 @@ export class BrowserAnalyticsTransport implements AnalyticsTransport {
   async ensureMeta(pixelId: string): Promise<'ready' | 'blocked'> {
     const win = window as GtagWindow;
     if (!win.fbq) {
-      const fbq = function fbq(this: Fbq, ...args: unknown[]) {
-        if (this.callMethod) this.callMethod.apply(this, args);
-        else this.queue?.push(args);
+      // fbevents.js processes Arguments objects only. A rest-parameter array is ignored.
+      const fbq = function fbqStub() {
+        const stub = fbqStub as Fbq;
+        if (stub.callMethod) stub.callMethod.apply(stub, arguments as unknown as unknown[]);
+        else stub.queue?.push(arguments);
       } as Fbq;
       fbq.queue = [];
       fbq.loaded = true;
@@ -94,7 +101,10 @@ export class BrowserAnalyticsTransport implements AnalyticsTransport {
       win.fbq = fbq;
       if (!win._fbq) win._fbq = fbq;
     }
+    // SPA navigations send PageView from the app. Meta drops later PageViews
+    // unless duplicates are allowed, and auto pushState PageViews would double-count.
     win.fbq.disablePushState = true;
+    win.fbq.allowDuplicatePageViews = true;
     if (win.__yerushalmiMeta) return 'ready';
     win.__yerushalmiMeta = true;
     win.fbq('set', 'autoConfig', false, pixelId);

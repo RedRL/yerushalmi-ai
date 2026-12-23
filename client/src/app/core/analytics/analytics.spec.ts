@@ -6,6 +6,7 @@ import { isInternalCampaign, leadAttribution, mergeFirstTouch, parseAcquisition 
 import { acknowledgeNotice, bannerMode, initialConsent, providerActive } from './consent-policy';
 import { buildYouTubeEmbedUrl } from '../../shared/utils/youtube-embed.util';
 import { clearFirstPartyTrackingCookies } from './tracking-cookies';
+import { BrowserAnalyticsTransport } from './browser-analytics-transport';
 import { isConfiguratorStepVisible, screenFieldId } from '../../features/configurator/state/configurator-flow';
 import { initialPlaybackState, notePlayback } from './playback-progress';
 import { environment as development } from '../../../environments/environment.development';
@@ -484,6 +485,50 @@ describe('youtube embed', () => {
       'https://www.youtube-nocookie.com/embed/7pcjSw9pBPc?',
     );
     expect(buildYouTubeEmbedUrl('7pcjSw9pBPc', { autoplay: true, mute: true })).toContain('enablejsapi=1');
+  });
+});
+
+describe('browser analytics transport', () => {
+  it('queues GA4 and Meta commands as arguments objects, not arrays', () => {
+    const win = window as unknown as Record<string, unknown>;
+    delete win['gtag'];
+    delete win['dataLayer'];
+    delete win['fbq'];
+    delete win['_fbq'];
+    delete win['__yerushalmiGa'];
+    delete win['__yerushalmiMeta'];
+    const appendChild = document.head.appendChild.bind(document.head);
+    document.head.appendChild = ((node: Node) => {
+      if (node instanceof HTMLScriptElement && /googletagmanager|facebook\.net/.test(node.src)) return node;
+      return appendChild(node);
+    }) as typeof document.head.appendChild;
+    try {
+      const transport = new BrowserAnalyticsTransport();
+      void transport.ensureGa('G-TEST', { analytics: true, marketing: true });
+      void transport.ensureMeta('1');
+      const gaCommands = ((win['dataLayer'] as unknown[] | undefined) ?? []).map((item) => item as IArguments);
+      const gaCommand = gaCommands[0];
+      const fbq = win['fbq'] as ((...args: unknown[]) => void) & { queue?: unknown[] } | undefined;
+      fbq?.('ping');
+      const metaCommand = fbq?.queue?.[0] as IArguments | undefined;
+      const pingCommand = fbq?.queue?.at(-1) as IArguments | undefined;
+      expect(Array.isArray(gaCommand)).toBe(false);
+      expect(Object.prototype.toString.call(gaCommand)).toBe('[object Arguments]');
+      expect(gaCommand?.[0]).toBe('consent');
+      expect(gaCommands.map((command) => command[0])).toEqual(['consent', 'set', 'js', 'config']);
+      expect(gaCommands[1]?.[1]).toBe('send_page_view');
+      expect(gaCommands[1]?.[2]).toBe(false);
+      expect(gaCommands[3]?.[2]).toMatchObject({ send_page_view: false });
+      expect(Array.isArray(metaCommand)).toBe(false);
+      expect(Object.prototype.toString.call(metaCommand)).toBe('[object Arguments]');
+      expect(metaCommand?.[0]).toBe('set');
+      expect(Object.prototype.toString.call(pingCommand)).toBe('[object Arguments]');
+      expect(pingCommand?.[0]).toBe('ping');
+      expect((fbq as { disablePushState?: boolean } | undefined)?.disablePushState).toBe(true);
+      expect((fbq as { allowDuplicatePageViews?: boolean } | undefined)?.allowDuplicatePageViews).toBe(true);
+    } finally {
+      document.head.appendChild = appendChild;
+    }
   });
 });
 
