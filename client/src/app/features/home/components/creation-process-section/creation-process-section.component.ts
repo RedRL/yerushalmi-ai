@@ -24,7 +24,7 @@ export interface CreationStage {
 })
 export class CreationProcessSectionComponent {
   readonly i18n = inject(LocaleService);
-  /** Optional override — weddings page passes WEDDINGS_MESSAGES.creation. */
+  /** Optional override. The weddings page passes the clips transparency copy. */
   readonly messages = input<typeof HOME_MESSAGES.creation | null>(null);
 
   readonly msg = computed(() => this.messages() ?? HOME_MESSAGES.creation);

@@ -63,23 +63,33 @@ export function optionLabelL10n(option: LocalizedLabelSource): L10nText {
 
 export const CURRENCY_SYMBOL = '₪';
 
+/** Year-end sale: 40% off catalog prices through 31 Dec. */
+export const YEAR_END_SALE_DISCOUNT_PERCENT = 40;
+
+export function applyYearEndSale(originalPrice: number): number {
+  return Math.round((originalPrice * (100 - YEAR_END_SALE_DISCOUNT_PERCENT)) / 100);
+}
+
 /**
- * Introductory package prices for the shortest included length — keep in sync with
- * server `MAIN_PRODUCT_INTRO_PRICES`. All packages start at ~1 minute; longer lengths add a surcharge.
+ * Pre-sale catalog prices for the shortest included length — keep in sync with
+ * server `MAIN_PRODUCT_ORIGINAL_PRICES`. Round amounts (not x90).
  */
-export const MAIN_PRODUCT_INTRO_PRICES = {
-  song_only: 190,
-  /** Video to an existing song — priced between song-only and the full experience. */
-  video_existing_song: 1190,
-  /** Full experience base at ~1 minute; longer lengths add ₪200 per half-minute. */
-  video_new_song: 1390,
+export const MAIN_PRODUCT_ORIGINAL_PRICES = {
+  song_only: 300,
+  video_existing_song: 1200,
+  video_new_song: 1400,
 } as const;
 
-/** Kept equal to intro prices — strikethrough / “launch price” UI is retired. */
-export const MAIN_PRODUCT_ORIGINAL_PRICES = {
-  song_only: 190,
-  video_existing_song: 1190,
-  video_new_song: 1390,
+/**
+ * Sale package prices for the shortest included length — keep in sync with
+ * server `MAIN_PRODUCT_INTRO_PRICES`. Longer clip lengths add a surcharge.
+ */
+export const MAIN_PRODUCT_INTRO_PRICES = {
+  song_only: applyYearEndSale(MAIN_PRODUCT_ORIGINAL_PRICES.song_only),
+  /** Video to an existing song — priced between song-only and the full experience. */
+  video_existing_song: applyYearEndSale(MAIN_PRODUCT_ORIGINAL_PRICES.video_existing_song),
+  /** Full experience base at the short length; medium/long add a surcharge. */
+  video_new_song: applyYearEndSale(MAIN_PRODUCT_ORIGINAL_PRICES.video_new_song),
 } as const;
 
 /** @deprecated Use MAIN_PRODUCT_INTRO_PRICES.song_only */
@@ -195,6 +205,7 @@ export const VIDEO_SOURCE_OPTIONS: readonly PriceableOptionLike<VideoSourceId>[]
     descriptionHe: 'עריכה מוזיקלית מתמונות שסיפקתם.',
     descriptionEn: 'Musical editing from the photos you provided.',
     price: 0,
+    originalPrice: 0,
   },
 ];
 
@@ -203,23 +214,50 @@ export const DEFAULT_VIDEO_SOURCE: VideoSourceId = 'customer_photos';
 /** Default output format for new video projects. */
 export const DEFAULT_VIDEO_FORMAT: VideoFormatId = 'landscape';
 
-/** Extra half-minute for existing-song videos and as the shared video length step. */
-export const LENGTH_HALF_STEP_PRICE = 200;
-/** Extra half-minute on the full experience (₪1390 at ~1 minute + ₪200 per half-minute). */
-export const FULL_EXPERIENCE_LENGTH_HALF_STEP_PRICE = 200;
-/** Extra half-minute on song-only projects. */
-export const SONG_ONLY_LENGTH_HALF_STEP_PRICE = 50;
+/**
+ * Length surcharges above the included short length.
+ * These amounts are charged as-is and are not part of the year-end sale.
+ */
+export const LENGTH_SURCHARGES: Record<VideoLengthId, number> = {
+  short: 0,
+  medium: 190,
+  long: 290,
+};
+/** @deprecated Use LENGTH_SURCHARGES.medium. */
+export const CLIP_LENGTH_STEP_ORIGINAL_PRICE = LENGTH_SURCHARGES.medium;
+/** @deprecated Use LENGTH_SURCHARGES.medium. */
+export const SONG_ONLY_LENGTH_STEP_ORIGINAL_PRICE = LENGTH_SURCHARGES.medium;
+/** @deprecated Use LENGTH_SURCHARGES.medium. */
+export const LENGTH_HALF_STEP_PRICE = LENGTH_SURCHARGES.medium;
+/** @deprecated Use LENGTH_SURCHARGES.medium. */
+export const FULL_EXPERIENCE_LENGTH_HALF_STEP_PRICE = LENGTH_SURCHARGES.medium;
+/** @deprecated Use LENGTH_SURCHARGES.medium. */
+export const SONG_ONLY_LENGTH_HALF_STEP_PRICE = LENGTH_SURCHARGES.medium;
 /**
  * Shortest selectable length for all packages.
  * Package intro prices are the "from" price for this length.
  */
-export const PACKAGE_START_LENGTH_ID: VideoLengthId = 'min_1_0';
-/** @deprecated Use PACKAGE_START_LENGTH_ID — all video packages now start at 1 minute. */
+export const PACKAGE_START_LENGTH_ID: VideoLengthId = 'short';
+/** @deprecated Use PACKAGE_START_LENGTH_ID. */
 export const EXISTING_SONG_START_LENGTH_ID: VideoLengthId = PACKAGE_START_LENGTH_ID;
-/** Default slider position — cheapest package length (~1 minute). */
+/** Default length — cheapest package length (short). */
 export const DEFAULT_LENGTH_ID: VideoLengthId = PACKAGE_START_LENGTH_ID;
 
-type PriceableOptionLike<TId extends string> = SelectableOption<TId> & { price: number };
+type PriceableOptionLike<TId extends string> = SelectableOption<TId> & {
+  price: number;
+  originalPrice?: number;
+};
+
+export interface LengthOption extends PriceableOptionLike<SongLengthId> {
+  durationHe: string;
+  durationEn: string;
+  songDescriptionHe: string;
+  songDescriptionEn: string;
+  clipDescriptionHe: string;
+  clipDescriptionEn: string;
+  weddingDescriptionHe: string;
+  weddingDescriptionEn: string;
+}
 
 export interface VideoFormatOption extends PriceableOptionLike<VideoFormatId> {
   /** CSS `aspect-ratio` value shown as a visual preview in the configurator. */
@@ -231,92 +269,173 @@ const LENGTH_OPTION_DEFS: readonly {
   id: VideoLengthId;
   labelHe: string;
   labelEn: string;
-  /** Half-minute steps above ~1 minute. */
-  halfStepsFromOneMinute: number;
+  durationHe: string;
+  durationEn: string;
+  songDescriptionHe: string;
+  songDescriptionEn: string;
+  clipDescriptionHe: string;
+  clipDescriptionEn: string;
+  weddingDescriptionHe: string;
+  weddingDescriptionEn: string;
 }[] = [
-  { id: 'min_1_0', labelHe: 'כ-1 דקה', labelEn: 'About 1 minute', halfStepsFromOneMinute: 0 },
-  { id: 'min_1_5', labelHe: 'כ-1.5 דקות', labelEn: 'About 1.5 minutes', halfStepsFromOneMinute: 1 },
-  { id: 'min_2_0', labelHe: 'כ-2 דקות', labelEn: 'About 2 minutes', halfStepsFromOneMinute: 2 },
-  { id: 'min_2_5', labelHe: 'כ-2.5 דקות', labelEn: 'About 2.5 minutes', halfStepsFromOneMinute: 3 },
-  { id: 'min_3_0', labelHe: 'כ-3 דקות', labelEn: 'About 3 minutes', halfStepsFromOneMinute: 4 },
-  { id: 'min_3_5', labelHe: 'כ-3.5 דקות', labelEn: 'About 3.5 minutes', halfStepsFromOneMinute: 5 },
-  { id: 'min_4_0', labelHe: 'כ-4 דקות', labelEn: 'About 4 minutes', halfStepsFromOneMinute: 6 },
-  { id: 'min_4_5', labelHe: 'כ-4.5 דקות', labelEn: 'About 4.5 minutes', halfStepsFromOneMinute: 7 },
+  {
+    id: 'short',
+    labelHe: 'קצר',
+    labelEn: 'Short',
+    durationHe: 'כדקה עד דקה וחצי',
+    durationEn: 'About 1 to 1.5 minutes',
+    songDescriptionHe: 'שיר קצר וקולע — מתאים לברכה או לרגע ממוקד.',
+    songDescriptionEn: 'A short, focused song — good for a greeting or a single moment.',
+    clipDescriptionHe: 'מתאים לסטורי, לרילס או לרגע קצר ומרגש.',
+    clipDescriptionEn: 'Fits a story, a reel, or a short emotional moment.',
+    weddingDescriptionHe: 'מתאים לסטורי או לרגע קצר מהיום.',
+    weddingDescriptionEn: 'Fits a story or a short moment from the day.',
+  },
+  {
+    id: 'medium',
+    labelHe: 'בינוני',
+    labelEn: 'Medium',
+    durationHe: 'כשתי דקות עד שתיים וחצי',
+    durationEn: 'About 2 to 2.5 minutes',
+    songDescriptionHe: 'שיר באורך סטנדרטי, עם מקום לסיפור.',
+    songDescriptionEn: 'A standard-length song, with room for the story.',
+    clipDescriptionHe: 'מתאים למתנה, ליום הולדת או להקרנה קצרה באירוע.',
+    clipDescriptionEn: 'Fits a gift, a birthday, or a short screening at an event.',
+    weddingDescriptionHe: 'מתאים למתנה לזוג או להקרנה קצרה בקבלת הפנים.',
+    weddingDescriptionEn: 'Fits a gift for the couple or a short screening at the reception.',
+  },
+  {
+    id: 'long',
+    labelHe: 'ארוך',
+    labelEn: 'Long',
+    durationHe: '3 דקות ומעלה',
+    durationEn: '3 minutes and up',
+    songDescriptionHe: 'שיר מלא, עם יותר מקום לפרטים ולרגש.',
+    songDescriptionEn: 'A full song, with more room for detail and emotion.',
+    clipDescriptionHe: 'מתאים להקרנה מלאה באירוע, כשיש יותר סיפור לספר.',
+    clipDescriptionEn: 'Fits a full screening at an event, when there is more story to tell.',
+    weddingDescriptionHe: 'יכול להתאים כשיר שמוצג באולם החתונה.',
+    weddingDescriptionEn: 'Can fit as a song shown in the wedding hall.',
+  },
 ];
 
-/** Length surcharge for N half-steps above the range minimum. */
-export function lengthSurcharge(halfSteps: number, halfStepPrice: number): number {
-  return halfSteps > 0 ? halfSteps * halfStepPrice : 0;
+function buildLengthOptions(includeSurcharge: boolean): readonly LengthOption[] {
+  return LENGTH_OPTION_DEFS.map((option) => {
+    const price = includeSurcharge ? LENGTH_SURCHARGES[option.id] : 0;
+    return {
+      id: option.id,
+      labelHe: option.labelHe,
+      labelEn: option.labelEn,
+      durationHe: option.durationHe,
+      durationEn: option.durationEn,
+      songDescriptionHe: option.songDescriptionHe,
+      songDescriptionEn: option.songDescriptionEn,
+      clipDescriptionHe: option.clipDescriptionHe,
+      clipDescriptionEn: option.clipDescriptionEn,
+      weddingDescriptionHe: option.weddingDescriptionHe,
+      weddingDescriptionEn: option.weddingDescriptionEn,
+      descriptionHe: option.clipDescriptionHe,
+      descriptionEn: option.clipDescriptionEn,
+      originalPrice: price,
+      price,
+    };
+  });
 }
 
-function buildLengthOptions(
-  maxId: VideoLengthId,
-  halfStepPrice = LENGTH_HALF_STEP_PRICE,
-  minId: VideoLengthId = PACKAGE_START_LENGTH_ID,
-): readonly PriceableOptionLike<VideoLengthId>[] {
-  const minIndex = LENGTH_OPTION_DEFS.findIndex((option) => option.id === minId);
-  const maxIndex = LENGTH_OPTION_DEFS.findIndex((option) => option.id === maxId);
-  if (minIndex < 0 || maxIndex < 0 || maxIndex < minIndex) return [];
-  const baseSteps = LENGTH_OPTION_DEFS[minIndex].halfStepsFromOneMinute;
-  return LENGTH_OPTION_DEFS.slice(minIndex, maxIndex + 1).map((option) => ({
-    id: option.id,
-    labelHe: option.labelHe,
-    labelEn: option.labelEn,
-    price: lengthSurcharge(option.halfStepsFromOneMinute - baseSteps, halfStepPrice),
-  }));
-}
+const SURPRISE_SONG_LENGTH_OPTION: LengthOption = {
+  id: 'surprise',
+  labelHe: 'תפתיעו אותי',
+  labelEn: 'Surprise me',
+  durationHe: 'לפי הסיפור',
+  durationEn: 'Based on the story',
+  songDescriptionHe: 'נבחר את האורך שמתאים לסיפור שלכם.',
+  songDescriptionEn: "We'll choose the length that fits your story.",
+  clipDescriptionHe: 'נבחר את האורך שמתאים לסיפור שלכם.',
+  clipDescriptionEn: "We'll choose the length that fits your story.",
+  weddingDescriptionHe: 'נבחר את האורך שמתאים לסיפור שלכם.',
+  weddingDescriptionEn: "We'll choose the length that fits your story.",
+  descriptionHe: 'נבחר את האורך שמתאים לסיפור שלכם.',
+  descriptionEn: "We'll choose the length that fits your story.",
+  originalPrice: 0,
+  price: 0,
+};
 
-/** Existing-song video: 1–4.5 minutes in half-minute steps. */
-export const VIDEO_LENGTH_OPTIONS = buildLengthOptions(
-  'min_4_5',
-  LENGTH_HALF_STEP_PRICE,
-  PACKAGE_START_LENGTH_ID,
-);
+/** Existing-song video: short / medium / long. */
+export const VIDEO_LENGTH_OPTIONS = buildLengthOptions(true);
 
-/** Full experience combined length: 1–4 minutes; package price is the 1-minute starting price. */
-export const SONG_LENGTH_OPTIONS_FULL_EXPERIENCE = buildLengthOptions(
-  'min_4_0',
-  FULL_EXPERIENCE_LENGTH_HALF_STEP_PRICE,
-  PACKAGE_START_LENGTH_ID,
-);
+/** Full experience combined length: short / medium / long. */
+export const SONG_LENGTH_OPTIONS_FULL_EXPERIENCE = buildLengthOptions(true);
 
-/** Personal song only — 1–4 minutes; package price is the 1-minute starting price. */
-export const SONG_LENGTH_OPTIONS = buildLengthOptions(
-  'min_4_0',
-  SONG_ONLY_LENGTH_HALF_STEP_PRICE,
-  PACKAGE_START_LENGTH_ID,
-);
+/** Personal song only — short / medium / long / surprise, with no length surcharge. */
+export const SONG_LENGTH_OPTIONS: readonly LengthOption[] = [
+  ...buildLengthOptions(false),
+  SURPRISE_SONG_LENGTH_OPTION,
+];
 
 export function getSongLengthOptions(
   mainProduct: MainProductId | null,
-): readonly PriceableOptionLike<SongLengthId>[] {
+): readonly LengthOption[] {
   return mainProduct === 'video_new_song' ? SONG_LENGTH_OPTIONS_FULL_EXPERIENCE : SONG_LENGTH_OPTIONS;
 }
 
 export function getVideoLengthOptions(
   _mainProduct: MainProductId | null,
-): readonly PriceableOptionLike<VideoLengthId>[] {
+): readonly LengthOption[] {
   return VIDEO_LENGTH_OPTIONS;
 }
 
-export function getSongLengthPrice(mainProduct: MainProductId, lengthId: SongLengthId): number {
+export function getSongLengthPrice(
+  mainProduct: MainProductId,
+  lengthId: SongLengthId,
+  useOriginal = false,
+): number {
   const options =
     mainProduct === 'video_new_song' ? SONG_LENGTH_OPTIONS_FULL_EXPERIENCE : SONG_LENGTH_OPTIONS;
-  return options.find((option) => option.id === lengthId)?.price ?? 0;
+  const option = options.find((candidate) => candidate.id === lengthId);
+  if (!option) return 0;
+  return useOriginal ? (option.originalPrice ?? option.price) : option.price;
 }
 
-export function getVideoLengthPrice(lengthId: VideoLengthId): number {
-  return VIDEO_LENGTH_OPTIONS.find((option) => option.id === lengthId)?.price ?? 0;
+export function getVideoLengthPrice(lengthId: VideoLengthId, useOriginal = false): number {
+  const option = VIDEO_LENGTH_OPTIONS.find((candidate) => candidate.id === lengthId);
+  if (!option) return 0;
+  return useOriginal ? (option.originalPrice ?? option.price) : option.price;
 }
 
 export function usesCombinedSongVideoLength(mainProduct: MainProductId | null): boolean {
   return mainProduct === 'video_new_song';
 }
 
+export function localizedLengthDuration(option: LengthOption, locale: Locale): string {
+  return locale === 'en' ? option.durationEn : option.durationHe;
+}
+
+export function localizedLengthUseCase(
+  option: LengthOption,
+  locale: Locale,
+  context: { weddings: boolean; songOnly: boolean },
+): string {
+  if (context.songOnly) {
+    return locale === 'en' ? option.songDescriptionEn : option.songDescriptionHe;
+  }
+  if (context.weddings) {
+    return locale === 'en' ? option.weddingDescriptionEn : option.weddingDescriptionHe;
+  }
+  return locale === 'en' ? option.clipDescriptionEn : option.clipDescriptionHe;
+}
+
 export const LEGACY_LENGTH_ID_MAP: Record<string, VideoLengthId> = {
-  up_to_2_min: 'min_2_0',
-  up_to_3_min: 'min_3_0',
-  up_to_4_min: 'min_4_0',
+  up_to_2_min: 'medium',
+  up_to_3_min: 'long',
+  up_to_4_min: 'long',
+  min_1_0: 'short',
+  min_1_5: 'short',
+  min_2_0: 'medium',
+  min_2_5: 'medium',
+  min_3_0: 'long',
+  min_3_5: 'long',
+  min_4_0: 'long',
+  min_4_5: 'long',
 };
 
 export function normalizeLengthId(value: string | null | undefined): VideoLengthId | '' {
@@ -325,12 +444,17 @@ export function normalizeLengthId(value: string | null | undefined): VideoLength
   return LENGTH_OPTION_DEFS.some((option) => option.id === value) ? (value as VideoLengthId) : '';
 }
 
+export function normalizeSongLengthId(value: string | null | undefined): SongLengthId | '' {
+  if (value === 'surprise') return 'surprise';
+  return normalizeLengthId(value);
+}
+
 export const VIDEO_FORMAT_OPTIONS: readonly VideoFormatOption[] = [
-  { id: 'landscape', labelHe: '16:9', labelEn: '16:9', price: 0, previewAspectRatio: '16 / 9', previewOrientation: 'landscape' },
-  { id: 'classic', labelHe: '4:3', labelEn: '4:3', price: 0, previewAspectRatio: '4 / 3', previewOrientation: 'landscape' },
-  { id: 'square', labelHe: '1:1', labelEn: '1:1', price: 0, previewAspectRatio: '1 / 1', previewOrientation: 'square' },
-  { id: 'portrait', labelHe: '9:16', labelEn: '9:16', price: 0, previewAspectRatio: '9 / 16', previewOrientation: 'portrait' },
-  { id: 'portrait_3_4', labelHe: '3:4', labelEn: '3:4', price: 0, previewAspectRatio: '3 / 4', previewOrientation: 'portrait' },
+  { id: 'landscape', labelHe: '16:9', labelEn: '16:9', price: 0, originalPrice: 0, previewAspectRatio: '16 / 9', previewOrientation: 'landscape' },
+  { id: 'classic', labelHe: '4:3', labelEn: '4:3', price: 0, originalPrice: 0, previewAspectRatio: '4 / 3', previewOrientation: 'landscape' },
+  { id: 'square', labelHe: '1:1', labelEn: '1:1', price: 0, originalPrice: 0, previewAspectRatio: '1 / 1', previewOrientation: 'square' },
+  { id: 'portrait', labelHe: '9:16', labelEn: '9:16', price: 0, originalPrice: 0, previewAspectRatio: '9 / 16', previewOrientation: 'portrait' },
+  { id: 'portrait_3_4', labelHe: '3:4', labelEn: '3:4', price: 0, originalPrice: 0, previewAspectRatio: '3 / 4', previewOrientation: 'portrait' },
 ];
 
 const VIDEO_FORMAT_IDS = new Set<VideoFormatId>(VIDEO_FORMAT_OPTIONS.map((option) => option.id));
@@ -344,8 +468,8 @@ export function normalizeVideoFormatId(value: string | null | undefined): VideoF
 }
 
 export const SUBTITLES_OPTIONS: readonly PriceableOptionLike<SubtitlesId>[] = [
-  { id: 'none', labelHe: 'ללא כתוביות', labelEn: 'No subtitles', price: 0 },
-  { id: 'selected', labelHe: 'כתוביות מעוצבות', labelEn: 'Styled subtitles', price: 0 },
+  { id: 'none', labelHe: 'ללא כתוביות', labelEn: 'No subtitles', price: 0, originalPrice: 0 },
+  { id: 'selected', labelHe: 'כתוביות מעוצבות', labelEn: 'Styled subtitles', price: 0, originalPrice: 0 },
 ];
 
 /** Default subtitle text color when styled subtitles are selected. */
@@ -365,18 +489,30 @@ export function normalizeHexColor(
   return fallback;
 }
 
+const ADDON_ORIGINAL_PRICES = {
+  social_short_version: 150,
+  custom_intro: 120,
+  outro_screen: 60,
+  names_dates_overlay: 60,
+  extra_version: 200,
+  separate_audio_file: 50,
+  extra_revision_round: 150,
+  ai_image_fill: 0,
+} as const;
+
 export const ADDON_OPTIONS: readonly AddonOption[] = [
-  { id: 'social_short_version', labelHe: 'גרסה קצרה לרשתות חברתיות', labelEn: 'Short version for social media', price: 150, videoOnly: true },
-  { id: 'custom_intro', labelHe: 'פתיח מותאם אישית', labelEn: 'Custom intro', price: 120, videoOnly: true },
-  { id: 'outro_screen', labelHe: 'מסך סיום', labelEn: 'End screen', price: 60, videoOnly: true },
-  { id: 'names_dates_overlay', labelHe: 'שילוב שמות ותאריכים', labelEn: 'Names and dates overlay', price: 60, videoOnly: true },
-  { id: 'extra_version', labelHe: 'גרסה נוספת', labelEn: 'Additional version', price: 200, videoOnly: false },
-  { id: 'separate_audio_file', labelHe: 'מסירת קובץ אודיו נפרד', labelEn: 'Separate audio file delivery', price: 50, videoOnly: false },
-  { id: 'extra_revision_round', labelHe: 'סבב תיקונים נוסף', labelEn: 'Extra revision round', price: 150, videoOnly: false },
+  { id: 'social_short_version', labelHe: 'גרסה קצרה לרשתות חברתיות', labelEn: 'Short version for social media', originalPrice: ADDON_ORIGINAL_PRICES.social_short_version, price: applyYearEndSale(ADDON_ORIGINAL_PRICES.social_short_version), videoOnly: true },
+  { id: 'custom_intro', labelHe: 'פתיח מותאם אישית', labelEn: 'Custom intro', originalPrice: ADDON_ORIGINAL_PRICES.custom_intro, price: applyYearEndSale(ADDON_ORIGINAL_PRICES.custom_intro), videoOnly: true },
+  { id: 'outro_screen', labelHe: 'מסך סיום', labelEn: 'End screen', originalPrice: ADDON_ORIGINAL_PRICES.outro_screen, price: applyYearEndSale(ADDON_ORIGINAL_PRICES.outro_screen), videoOnly: true },
+  { id: 'names_dates_overlay', labelHe: 'שילוב שמות ותאריכים', labelEn: 'Names and dates overlay', originalPrice: ADDON_ORIGINAL_PRICES.names_dates_overlay, price: applyYearEndSale(ADDON_ORIGINAL_PRICES.names_dates_overlay), videoOnly: true },
+  { id: 'extra_version', labelHe: 'גרסה נוספת', labelEn: 'Additional version', originalPrice: ADDON_ORIGINAL_PRICES.extra_version, price: applyYearEndSale(ADDON_ORIGINAL_PRICES.extra_version), videoOnly: false },
+  { id: 'separate_audio_file', labelHe: 'מסירת קובץ אודיו נפרד', labelEn: 'Separate audio file delivery', originalPrice: ADDON_ORIGINAL_PRICES.separate_audio_file, price: applyYearEndSale(ADDON_ORIGINAL_PRICES.separate_audio_file), videoOnly: false },
+  { id: 'extra_revision_round', labelHe: 'סבב תיקונים נוסף', labelEn: 'Extra revision round', originalPrice: ADDON_ORIGINAL_PRICES.extra_revision_round, price: applyYearEndSale(ADDON_ORIGINAL_PRICES.extra_revision_round), videoOnly: false },
   {
     id: 'ai_image_fill',
     labelHe: 'מילוי אוטומטי של התמונות לפורמט היציאה',
     labelEn: 'Automatic image fill for the output format',
+    originalPrice: 0,
     price: 0,
     videoOnly: true,
     selectable: false,

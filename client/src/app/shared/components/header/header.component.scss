@@ -43,13 +43,28 @@
   }
 }
 
+.header__promo {
+  margin: 0;
+  min-height: var(--promo-banner-height);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.45rem var(--space-4);
+  background: var(--gradient-brand);
+  color: var(--color-text-on-accent);
+  font-size: var(--font-size-small);
+  font-weight: var(--font-weight-semibold);
+  text-align: center;
+  line-height: 1.35;
+}
+
 .header__inner {
   @include container('xl');
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-5);
-  height: 76px;
+  height: var(--header-bar-height);
   // Keep brand/actions in a fixed LTR chrome; only the nav links flip for Hebrew.
   direction: ltr;
 }

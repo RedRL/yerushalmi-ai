@@ -1,6 +1,7 @@
 import { normalizeCouponCode } from '../pricing/coupon.config';
 import { calculatePriceBreakdown } from '../pricing/pricing.service';
-import type { PriceBreakdown, PricingSelection, SongLengthId } from '../pricing/pricing.types';
+import { normalizeSongLengthId } from '../pricing/pricing.config';
+import type { PriceBreakdown, PricingSelection } from '../pricing/pricing.types';
 import type { InquiryInput } from '../schemas/inquiry.schema';
 import { getStorageService } from '../storage/storage.factory';
 import { buildInquiryZipFileName, uniquifyZipFileNames } from '../storage/inquiry-zip-name.util';
@@ -18,25 +19,13 @@ export interface InquiryResult {
   photosBundleUrl?: string;
 }
 
-function isSongLengthId(value?: string): value is SongLengthId {
-  return (
-    value === 'min_1_0' ||
-    value === 'min_1_5' ||
-    value === 'min_2_0' ||
-    value === 'min_2_5' ||
-    value === 'min_3_0' ||
-    value === 'min_3_5' ||
-    value === 'min_4_0' ||
-    value === 'min_4_5'
-  );
-}
-
 function toPricingSelection(payload: InquiryInput): PricingSelection {
+  const songLength = normalizeSongLengthId(payload.song?.length);
   return {
     mainProduct: payload.mainProduct,
     videoSource: payload.video?.source,
     videoLength: payload.video?.length,
-    songLength: isSongLengthId(payload.song?.length) ? payload.song.length : undefined,
+    songLength: songLength || undefined,
     videoFormat: payload.video?.format,
     subtitles: payload.video?.subtitles,
     addons: payload.addons ?? [],

@@ -7,7 +7,7 @@ describe('inquirySchema', () => {
 
   it('accepts an inquiry with a contact-name upload folder', () => {
     const folderId = resolveUploadFolderId('משה כהן', undefined, inquiryReferenceId);
-    const uploadedFiles = Array.from({ length: 40 }, (_, index) => ({
+    const uploadedFiles = Array.from({ length: 50 }, (_, index) => ({
       id: String(index),
       type: 'image' as const,
       name: `photo-${index}.jpg`,

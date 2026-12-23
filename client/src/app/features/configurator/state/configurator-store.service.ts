@@ -8,7 +8,7 @@ import type { PageSnapshot } from '../../../core/analytics/analytics-controller'
 import { InquiryApiService } from '../../../core/services/inquiry-api.service';
 import { UploadApiService } from '../../../core/services/upload-api.service';
 import { PricingCalculatorService, type PriceTotals } from '../../../core/services/pricing-calculator.service';
-import { ADDON_OPTIONS, ALWAYS_INCLUDED_VIDEO_ADDONS, DEFAULT_SUBTITLES_COLOR, DEFAULT_SUBTITLES_HIGHLIGHT_COLOR, DEFAULT_VIDEO_SOURCE, DEFAULT_LENGTH_ID, DEFAULT_VIDEO_FORMAT, normalizeHexColor, normalizeLengthId, normalizeVideoFormatId, getSongLengthOptions, VIDEO_LENGTH_OPTIONS, findAddon, isSelectableAddon, PRODUCT_INCLUDES_VIDEO, SURPRISE_SONG_STYLE, isVocalistId } from '../../../core/config/pricing.config';
+import { ADDON_OPTIONS, ALWAYS_INCLUDED_VIDEO_ADDONS, DEFAULT_SUBTITLES_COLOR, DEFAULT_SUBTITLES_HIGHLIGHT_COLOR, DEFAULT_VIDEO_SOURCE, DEFAULT_LENGTH_ID, DEFAULT_VIDEO_FORMAT, normalizeHexColor, normalizeLengthId, normalizeSongLengthId, normalizeVideoFormatId, getSongLengthOptions, VIDEO_LENGTH_OPTIONS, findAddon, isSelectableAddon, PRODUCT_INCLUDES_VIDEO, SURPRISE_SONG_STYLE, isVocalistId } from '../../../core/config/pricing.config';
 import { getMinimumImageCountForVideoLength, getRecommendedMaxImageCountForVideoLength, getMaximumImageCountForVideoLength, getMaximumVideoCountForVideoLength } from '../../../core/config/upload-requirements.config';
 import type { AddonId, MainProductId, PriceBreakdown, PricingSelection, SongLengthId, VideoFormatId, VideoLengthId, VocalistId } from '../../../shared/models/pricing.model';
 import type { UploadedFileReference } from '../../../shared/models/upload.model';
@@ -118,14 +118,10 @@ function undefinedIfEmpty(value: string): string | undefined {
   return trimmed.length > 0 ? trimmed : undefined;
 }
 
-function isSongLengthId(value: string): value is SongLengthId {
-  return normalizeLengthId(value) !== '';
-}
-
 function resolveSongLength(length: string | null | undefined, mainProduct: MainProductId | null): SongLengthId {
   const options = getSongLengthOptions(mainProduct);
   const fallback = (options[0]?.id as SongLengthId | undefined) ?? DEFAULT_LENGTH_ID;
-  const normalized = normalizeLengthId(length) || fallback;
+  const normalized = normalizeSongLengthId(length) || fallback;
   return options.some((option) => option.id === normalized) ? normalized : fallback;
 }
 
@@ -390,8 +386,9 @@ export class ConfiguratorStoreService {
     this.songForm.controls.length.valueChanges
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe((length) => {
-        if (this.mainProduct() === 'video_new_song' && isSongLengthId(length)) {
-          this.videoForm.controls.length.setValue(length, { emitEvent: false });
+        const normalized = normalizeLengthId(length);
+        if (this.mainProduct() === 'video_new_song' && normalized) {
+          this.videoForm.controls.length.setValue(normalized, { emitEvent: false });
         }
       });
   }
@@ -498,8 +495,8 @@ export class ConfiguratorStoreService {
     return {
       mainProduct: this.mainProduct() ?? 'song_only',
       videoSource: this.includesVideo() ? DEFAULT_VIDEO_SOURCE : undefined,
-      videoLength: this.videoValue().length,
-      songLength: isSongLengthId(songLength) ? songLength : undefined,
+      videoLength: resolveVideoLength(this.videoValue().length),
+      songLength: normalizeSongLengthId(songLength) || undefined,
       videoFormat: this.videoValue().format,
       subtitles: this.videoValue().subtitles,
       addons: this.addons(),
@@ -589,7 +586,7 @@ export class ConfiguratorStoreService {
     this.formRevision();
     if (this.mainProduct() === 'video_new_song') {
       const length = this.songForm.controls.length.value;
-      return isSongLengthId(length) ? length : DEFAULT_LENGTH_ID;
+      return normalizeLengthId(length) || DEFAULT_LENGTH_ID;
     }
     return resolveVideoLength(this.videoForm.controls.length.value);
   });
@@ -2494,7 +2491,7 @@ export class ConfiguratorStoreService {
       this.songForm.controls.length.setValue(next, { emitEvent: false });
     }
     if (this.mainProduct() === 'video_new_song') {
-      this.videoForm.controls.length.setValue(next, { emitEvent: false });
+      this.videoForm.controls.length.setValue(normalizeLengthId(next) || DEFAULT_LENGTH_ID, { emitEvent: false });
     }
   }
 

@@ -11,17 +11,9 @@ export type MainProductId = 'song_only' | 'video_existing_song' | 'video_new_son
 
 export type VideoSourceId = 'customer_photos' | 'ai_only' | 'mixed' | 'customer_videos';
 
-export type VideoLengthId =
-  | 'min_1_0'
-  | 'min_1_5'
-  | 'min_2_0'
-  | 'min_2_5'
-  | 'min_3_0'
-  | 'min_3_5'
-  | 'min_4_0'
-  | 'min_4_5';
+export type VideoLengthId = 'short' | 'medium' | 'long';
 
-export type SongLengthId = VideoLengthId;
+export type SongLengthId = VideoLengthId | 'surprise';
 
 export type VideoFormatId = 'landscape' | 'portrait' | 'portrait_3_4' | 'classic' | 'square' | 'both';
 

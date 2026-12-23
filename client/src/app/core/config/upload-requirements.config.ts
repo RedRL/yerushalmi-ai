@@ -23,12 +23,17 @@ export const MAX_IMAGE_UPLOAD_MB = 50;
 export const MAX_VIDEO_UPLOAD_MB = 300;
 
 /** Longest selectable video length in the configurator. */
-export const MAX_SUPPORTED_VIDEO_LENGTH_ID: VideoLengthId = 'min_4_5';
+export const MAX_SUPPORTED_VIDEO_LENGTH_ID: VideoLengthId = 'long';
+
+/** Representative minutes used for photo/clip caps at each length tier. */
+const LENGTH_MINUTES: Record<VideoLengthId, number> = {
+  short: 1.5,
+  medium: 2.5,
+  long: 4.5,
+};
 
 export function videoLengthIdToMinutes(lengthId: VideoLengthId): number {
-  const match = /^min_(\d+)_(\d)$/.exec(lengthId);
-  if (!match) return 2;
-  return Number(match[1]) + Number(match[2]) / 10;
+  return LENGTH_MINUTES[lengthId] ?? 2.5;
 }
 
 export function getMinimumImageCountForVideoLength(lengthId: VideoLengthId): number {
@@ -43,7 +48,7 @@ export function getMaximumImageCountForVideoLength(lengthId: VideoLengthId): num
   return Math.ceil(videoLengthIdToMinutes(lengthId) * MAX_IMAGES_PER_VIDEO_MINUTE);
 }
 
-/** Hard cap on photos per inquiry — max allowed at longest video length (180 at 4.5 min). */
+/** Hard cap on photos per inquiry — max allowed at longest video length (180 at long / 4.5 min). */
 export const MAX_UPLOADED_IMAGES_PER_INQUIRY = getMaximumImageCountForVideoLength(
   MAX_SUPPORTED_VIDEO_LENGTH_ID,
 );

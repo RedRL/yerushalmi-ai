@@ -4,6 +4,7 @@
   [class.header--menu-open]="isMobileMenuOpen()"
   [class.header--tools-in-menu]="!toolsInHeader()"
 >
+  <p class="header__promo" role="status">{{ i18n.t('promo.yearEndSale') }}</p>
   <div class="header__inner">
     <a class="header__brand" href="#" (click)="$event.preventDefault(); navigateTo('top')">
       {{ brandName }}

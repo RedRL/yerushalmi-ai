@@ -20,9 +20,11 @@
           [captionColor]="subtitlesColor()"
           [highlightColor]="highlightColor()"
         />
-        <app-length-slider
+        <app-length-choice
           [options]="lengthOptions"
           [value]="store.videoForm.controls.length.value"
+          [weddings]="store.isWeddingsMode()"
+          [songOnly]="false"
           (selected)="selectLength($event)"
         />
       </app-wizard-screen>

@@ -1,0 +1,33 @@
+<div
+  class="length-choice"
+  role="radiogroup"
+  [class.length-choice--four]="options().length === 4"
+  [attr.aria-label]="i18n.t('length.choice.groupAria')"
+>
+  @for (option of options(); track option.id) {
+    <button
+      type="button"
+      class="length-choice__card"
+      role="radio"
+      [attr.aria-checked]="value() === option.id"
+      [class.length-choice__card--on]="value() === option.id"
+      (click)="choose(option.id)"
+    >
+      <span class="length-choice__title">{{ label(option) }}</span>
+      @if (duration(option)) {
+        <span class="length-choice__duration">{{ duration(option) }}</span>
+      }
+      <span class="length-choice__use">{{ useCase(option) }}</span>
+      <span class="length-choice__price">
+        @if (option.price > 0) {
+          {{ i18n.tf('priceSummary.addonSurcharge', { price: money.format(option.price) }) }}
+          @if ((option.originalPrice ?? 0) > option.price) {
+            <s>{{ money.format(option.originalPrice ?? 0) }}</s>
+          }
+        } @else {
+          {{ i18n.t('priceSummary.includedInPrice') }}
+        }
+      </span>
+    </button>
+  }
+</div>

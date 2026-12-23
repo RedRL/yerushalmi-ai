@@ -17,6 +17,7 @@ import { ContactSectionComponent } from '../contact/contact-section.component';
 import { WeddingsHeroComponent } from './components/weddings-hero/weddings-hero.component';
 import { WeddingsDemoComponent } from './components/weddings-demo/weddings-demo.component';
 import { WeddingsPricingComponent } from './components/weddings-pricing/weddings-pricing.component';
+import { HOME_MESSAGES } from '../home/home.messages';
 import { WEDDINGS_MESSAGES } from './weddings.messages';
 
 @Component({
@@ -45,7 +46,7 @@ export class WeddingsComponent implements OnInit {
   private readonly destroyRef = inject(DestroyRef);
 
   readonly processMessages = WEDDINGS_MESSAGES.process;
-  readonly creationMessages = WEDDINGS_MESSAGES.creation;
+  readonly creationMessages = HOME_MESSAGES.creation;
 
   ngOnInit(): void {
     this.document.documentElement.classList.add('weddings-theme');

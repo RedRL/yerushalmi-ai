@@ -134,6 +134,11 @@ html.weddings-theme .header:not(.header--scrolled):not(.header--menu-open) {
   -webkit-backdrop-filter: none;
 }
 
+html.weddings-theme .header__promo {
+  background: linear-gradient(90deg, #8a6a32, #c4a15a);
+  color: #fffdf8;
+}
+
 /* Solid cream bar only after scroll / while the mobile menu is open. */
 html.weddings-theme .header--scrolled,
 html.weddings-theme .header--menu-open {
@@ -200,6 +205,15 @@ html.weddings-theme .length-slider {
 
 html.weddings-theme .length-slider__range {
   accent-color: #b8945a;
+}
+
+html.weddings-theme .length-choice__card--on {
+  border-color: #c4a15a;
+  box-shadow: inset 0 0 0 2px rgba(184, 148, 90, 0.45);
+}
+
+html.weddings-theme .length-choice__duration {
+  color: #8a6a32;
 }
 
 /* Video frame preview stage: cream/gold, not dark navy */

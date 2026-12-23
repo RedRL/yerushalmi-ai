@@ -9,7 +9,7 @@ export interface PackageDefinition {
   readonly subtitle?: L10nText;
   readonly description: L10nText;
   readonly features: readonly L10nText[];
-  /** Lowest package price (≈1 minute for song / full experience). */
+  /** Lowest package sale price (short length). */
   readonly introPrice: number;
   readonly originalPrice: number;
   /** When true, UI shows "החל מ" / "From" before the intro price. */

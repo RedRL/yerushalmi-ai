@@ -101,7 +101,11 @@ export const UI_MESSAGES = {
   // Package cards / pricing
   // ---------------------------------------------------------------------------
   'package.pricePrefix': l10n('החל מ', 'From'),
-  'pricing.introBadge': l10n('מחיר היכרות · לזמן מוגבל', 'Intro price · limited time'),
+  'pricing.introBadge': l10n('40% הנחה · עד סוף השנה', '40% off · until the end of the year'),
+  'promo.yearEndSale': l10n(
+    'מבצע עד סוף השנה: 40% הנחה על מחירי החבילות',
+    'Sale until the end of the year: 40% off package prices',
+  ),
   'pricing.estimatedTotal': l10n('סה"כ משוער', 'Estimated total'),
 
   // ---------------------------------------------------------------------------
@@ -116,7 +120,7 @@ export const UI_MESSAGES = {
   'config.next': l10n('הבא', 'Next'),
   'config.submit': l10n('הגשת הבקשה', 'Submit request'),
   'config.estimatedTotal': l10n('סה"כ משוער', 'Estimated total'),
-  'config.introPrice': l10n('מחיר היכרות · לזמן מוגבל', 'Intro price · limited time'),
+  'config.introPrice': l10n('40% הנחה · עד סוף השנה', '40% off · until the end of the year'),
   'config.couponPercent': l10n('קופון {percent}%', '{percent}% coupon'),
   'config.removeCoupon': l10n('הסרת הקופון', 'Remove coupon'),
   'config.priceSummaryAria': l10n('סיכום מחיר', 'Price summary'),
@@ -152,7 +156,7 @@ export const UI_MESSAGES = {
   'priceSummary.couponDiscount': l10n('הנחת קופון {percent}%', '{percent}% coupon discount'),
   'priceSummary.removeCoupon': l10n('הסרת הקופון', 'Remove coupon'),
   'priceSummary.total': l10n('סה"כ משוער', 'Estimated total'),
-  'priceSummary.introPrice': l10n('מחיר היכרות · לזמן מוגבל', 'Intro price · limited time'),
+  'priceSummary.introPrice': l10n('40% הנחה · עד סוף השנה', '40% off · until the end of the year'),
   'priceSummary.disclaimer': l10n(
     'המחיר המוצג הוא מחיר משוער בהתאם לבחירות שסומנו. המחיר הסופי יאושר לאחר מעבר על החומרים ותיאום קצר. התשלום לא מתבצע בשלב זה, והשליחה אינה מתחילה את העבודה באופן אוטומטי - ניצור איתכם קשר לאישור לפני התחלת התהליך.',
     "The price shown is an estimate based on your selections. The final price is confirmed after we review your materials and have a short chat. No payment is taken at this stage, and submitting does not automatically start the work — we'll contact you for confirmation before we begin.",
@@ -311,7 +315,7 @@ export const UI_MESSAGES = {
   // Video step
   // ---------------------------------------------------------------------------
   'video.kicker': l10n('הסרטון', 'Video'),
-  'video.length.heading': l10n('כמה ארוך הסרטון?', 'How long should the video be?'),
+  'video.length.heading': l10n('איזה אורך מתאים לסרטון?', 'Which length fits the video?'),
   'video.format.heading': l10n('איך הסרטון יישב במסך?', 'How should the video fit the screen?'),
   'video.format.headingWedding': l10n('איזה פורמט יהיה הסרטון?', 'What format will the video be?'),
   'video.format.description': l10n('הפריים מתעדכן לפי הבחירה.', 'The frame updates with your choice.'),
@@ -1019,13 +1023,21 @@ export const UI_MESSAGES = {
     'רשות. מה שתמלאו כאן נכנס לקליפ המוזיקלי.',
     'Optional. Whatever you fill in here goes into the music video.',
   ),
-  'song.length.heading': l10n('כמה ארוך השיר?', 'How long should the song be?'),
-  'song.length.headingCombined': l10n('כמה ארוך הקליפ המוזיקלי?', 'How long should the music video be?'),
+  'song.length.heading': l10n('איזה אורך מתאים לשיר?', 'Which length fits the song?'),
+  'song.length.headingCombined': l10n('איזה אורך מתאים לקליפ?', 'Which length fits the clip?'),
   'song.length.headingCombinedWedding': l10n(
-    'כמה ארוך הקליפ המוזיקלי?',
-    'How long should the music video be?',
+    'איזה אורך מתאים לקליפ?',
+    'Which length fits the clip?',
   ),
-  'song.length.description': l10n('גררו את המד לאורך הרצוי', 'Drag the slider to the length you want'),
+  'song.length.description': l10n(
+    'בחרו קצר, בינוני או ארוך — לפי מה שמתאים לכם.',
+    'Choose short, medium, or long — whichever fits you best.',
+  ),
+  'song.length.descriptionSongOnly': l10n(
+    'בחרו קצר, בינוני, ארוך או תפתיעו אותי.',
+    'Choose short, medium, long, or surprise me.',
+  ),
+  'length.choice.groupAria': l10n('בחירת אורך', 'Choose a length'),
   'song.field.mood.title': l10n('איזה מצב רוח?', 'What mood?'),
   'song.field.mood.placeholder': l10n('שמח, מרגש, קצבי...', 'Happy, touching, upbeat...'),
   'song.field.names.title': l10n('שמות שחשוב שיופיעו', 'Names that must appear'),
@@ -1038,12 +1050,16 @@ export const UI_MESSAGES = {
   ),
   'song.field.commaSeparated': l10n('הפרידו בפסיקים', 'Separate with commas'),
   'video.length.descriptionExistingSong': l10n(
-    'מומלץ לבחור אורך שמתאים לשיר שבחרתם.',
-    'We recommend choosing a length that fits the song you picked.',
+    'בחרו קצר, בינוני או ארוך — מומלץ להתאים לאורך השיר שבחרתם.',
+    'Choose short, medium, or long — we recommend matching the song you picked.',
+  ),
+  'video.length.descriptionChoice': l10n(
+    'בחרו קצר, בינוני או ארוך — לפי מה שמתאים לכם.',
+    'Choose short, medium, or long — whichever fits you best.',
   ),
   'video.length.descriptionHalfStep': l10n(
-    'כל חצי דקה נוספת היא עוד {price}.',
-    'Each additional half minute is another {price}.',
+    'בחרו קצר, בינוני או ארוך — לפי מה שמתאים לכם.',
+    'Choose short, medium, or long — whichever fits you best.',
   ),
   'summary.relationship': l10n('קשר', 'Relationship'),
   'summary.occupation': l10n('מקצוע', 'Occupation'),
@@ -1135,11 +1151,6 @@ export const UI_MESSAGES = {
   'cookies.marketing': l10n('פרסום ושיווק', 'Advertising and marketing'),
   'cookies.withdraw': l10n('ביטול ההסכמה', 'Withdraw consent'),
   'cookies.close': l10n('סגירה', 'Close'),
-
-  'portfolio.aiScenesNote': l10n(
-    'לפעמים נשלב בקליפ סרטונים שנוצרים על בסיס התמונות שסיפקתם — לא רק תמונות מונפשות ישירות — כדי לספר את הסיפור טוב יותר. אפשר לראות זאת ב״בייבילישס״ ברוב סצנות הבתים בשיר. הדמויות בסצנות האלה לא תמיד זהות ב־100% לתמונות. אם אינכם רוצים שימוש כזה, ציינו זאת בהערות בבניית הפרויקט.',
-    'Sometimes we include clips generated from the photos you provided — not only directly animated photos — to tell the story better. You can see this in "Babylicious" in most of the verse scenes of the song. Characters in those scenes are not always 100% identical to the photos. If you prefer not to use this, note it in the comments when building your project.',
-  ),
 } as const satisfies Record<string, L10nText>;
 
 export type UiMessageKey = keyof typeof UI_MESSAGES;

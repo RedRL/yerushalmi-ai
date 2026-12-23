@@ -4,7 +4,6 @@ import { FIELD_LIMITS } from '../../../../../core/config/field-limits.config';
 import {
   DEFAULT_SUBTITLES_COLOR,
   DEFAULT_SUBTITLES_HIGHLIGHT_COLOR,
-  FULL_EXPERIENCE_LENGTH_HALF_STEP_PRICE,
   localizedOptionLabel,
   normalizeHexColor,
   SUBTITLES_OPTIONS,
@@ -16,13 +15,13 @@ import { LocaleService } from '../../../../../core/i18n/locale.service';
 import type { SubtitlesId, VideoFormatId, VideoLengthId } from '../../../../../shared/models/pricing.model';
 import { FORMAT_CAPTIONS } from '../../../experience/experience.config';
 import { ConfiguratorStoreService } from '../../../state/configurator-store.service';
-import { LengthSliderComponent } from '../../length-slider/length-slider.component';
+import { LengthChoiceComponent } from '../../length-choice/length-choice.component';
 import { VideoFramePreviewComponent } from '../../video-frame-preview/video-frame-preview.component';
 import { WizardScreenComponent } from '../../wizard-screen/wizard-screen.component';
 
 @Component({
   selector: 'app-video-step',
-  imports: [ReactiveFormsModule, WizardScreenComponent, VideoFramePreviewComponent, LengthSliderComponent],
+  imports: [ReactiveFormsModule, WizardScreenComponent, VideoFramePreviewComponent, LengthChoiceComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './video-step.component.html',
   styleUrl: './video-step.component.scss',
@@ -46,9 +45,7 @@ export class VideoStepComponent {
     if (this.store.requiresExistingSongRights()) {
       return this.i18n.t('video.length.descriptionExistingSong');
     }
-    return this.i18n.tf('video.length.descriptionHalfStep', {
-      price: this.money.format(FULL_EXPERIENCE_LENGTH_HALF_STEP_PRICE),
-    });
+    return this.i18n.t('video.length.descriptionChoice');
   }
 
   optionLabel(option: { labelHe: string; labelEn?: string }): string {

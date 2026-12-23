@@ -77,14 +77,16 @@
       <app-wizard-screen
         [kicker]="i18n.t('song.kicker')"
         [heading]="lengthTitle()"
-        [description]="i18n.t('song.length.description')"
+        [description]="lengthDescription()"
         [showActions]="false"
         [index]="screenIndex()"
         [total]="screenTotal()"
       >
-        <app-length-slider
+        <app-length-choice
           [options]="lengthOptions()"
           [value]="store.songForm.controls.length.value"
+          [weddings]="store.isWeddingsMode()"
+          [songOnly]="store.mainProduct() === 'song_only'"
           (selected)="setLength($event)"
         />
       </app-wizard-screen>

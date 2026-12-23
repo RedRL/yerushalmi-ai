@@ -21,12 +21,13 @@ export class ScrollRestorationService {
   private readonly injector = inject(Injector);
   private readonly router = inject(Router);
   private fragmentScrollToken = 0;
+  private seenInitialNavigation = false;
 
   init(): void {
     enableManualScrollRestoration();
 
     afterNextRender(() => {
-      this.restoreForPath(window.location.pathname);
+      this.restoreDocumentLoad(window.location.pathname);
     }, { injector: this.injector });
 
     this.router.events
@@ -35,7 +36,14 @@ export class ScrollRestorationService {
         takeUntilDestroyed(this.destroyRef),
       )
       .subscribe((event) => {
-        this.restoreForPath(event.urlAfterRedirects.split('?')[0] || '/');
+        const pathname = event.urlAfterRedirects.split('?')[0] || '/';
+        if (!this.seenInitialNavigation) {
+          this.seenInitialNavigation = true;
+          this.restoreDocumentLoad(pathname);
+          return;
+        }
+
+        this.restoreInAppNavigation(pathname);
       });
 
     fromEvent(window, 'scroll', { passive: true })
@@ -47,7 +55,20 @@ export class ScrollRestorationService {
       .subscribe(() => savePageScrollPosition(window.location.pathname));
   }
 
-  private restoreForPath(url: string): void {
+  /** Refresh and first load: return to the saved position, including landing pages. */
+  private restoreDocumentLoad(url: string): void {
+    const pathname = url.split('?')[0].split('#')[0] || '/';
+
+    if (DOCUMENT_PATHS.has(pathname)) {
+      resetPageScrollPosition(pathname);
+      return;
+    }
+
+    restorePageScrollPosition(pathname);
+  }
+
+  /** In-app navigations keep section jumps and open landing pages at the hero. */
+  private restoreInAppNavigation(url: string): void {
     const pathname = url.split('?')[0].split('#')[0] || '/';
     const sectionId = (history.state as { sectionId?: string | null } | null)?.sectionId;
 
@@ -58,6 +79,11 @@ export class ScrollRestorationService {
 
     if (LANDING_PATHS.has(pathname) && sectionId) {
       this.jumpToSectionWhenReady(sectionId);
+      return;
+    }
+
+    if (LANDING_PATHS.has(pathname)) {
+      resetPageScrollPosition(pathname);
       return;
     }
 

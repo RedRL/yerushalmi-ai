@@ -6,6 +6,8 @@ import {
   PRODUCT_INCLUDES_VIDEO,
   SONG_LENGTH_PRICES,
   SONG_LENGTH_FULL_EXPERIENCE_PRICES,
+  normalizeLengthId,
+  normalizeSongLengthId,
   usesCombinedSongVideoLength,
   SUBTITLES_PRICES,
   VAT_RATE,
@@ -33,15 +35,16 @@ export function calculatePriceBreakdown(selection: PricingSelection): PriceBreak
     quantity: 1,
   });
 
-  if (includesNewSong && selection.songLength) {
+  const songLengthId = normalizeSongLengthId(selection.songLength);
+  if (includesNewSong && songLengthId) {
     const songLengthPrices =
       selection.mainProduct === 'video_new_song'
         ? SONG_LENGTH_FULL_EXPERIENCE_PRICES
         : SONG_LENGTH_PRICES;
-    const songLength = songLengthPrices[selection.songLength];
+    const songLength = songLengthPrices[songLengthId];
     if (songLength && songLength.price !== 0) {
       lineItems.push({
-        id: `song_length:${selection.songLength}`,
+        id: `song_length:${songLengthId}`,
         labelHe: `אורך שיר — ${songLength.labelHe}`,
         amount: songLength.price,
         quantity: 1,
@@ -62,11 +65,12 @@ export function calculatePriceBreakdown(selection: PricingSelection): PriceBreak
       }
     }
 
-    if (selection.videoLength && !usesCombinedSongVideoLength(selection.mainProduct)) {
-      const length = VIDEO_LENGTH_PRICES[selection.videoLength];
+    const videoLengthId = normalizeLengthId(selection.videoLength);
+    if (videoLengthId && !usesCombinedSongVideoLength(selection.mainProduct)) {
+      const length = VIDEO_LENGTH_PRICES[videoLengthId];
       if (length) {
         lineItems.push({
-          id: `video_length:${selection.videoLength}`,
+          id: `video_length:${videoLengthId}`,
           labelHe: length.labelHe,
           amount: length.price,
           quantity: 1,

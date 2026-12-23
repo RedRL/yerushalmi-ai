@@ -1,3 +1,4 @@
+import { normalizeLengthId } from '../pricing/pricing.config';
 import type { VideoLengthId } from '../pricing/pricing.types';
 
 /** Keep in sync with client upload-requirements.config.ts — 120 max at 3 minutes. */
@@ -23,12 +24,17 @@ export function maxUploadBytesForKind(kind: 'image' | 'video' | 'audio'): number
   return kind === 'video' ? MAX_VIDEO_UPLOAD_BYTES : MAX_IMAGE_UPLOAD_BYTES;
 }
 
-export const MAX_SUPPORTED_VIDEO_LENGTH_ID: VideoLengthId = 'min_4_5';
+export const MAX_SUPPORTED_VIDEO_LENGTH_ID: VideoLengthId = 'long';
+
+/** Representative minutes used for photo/clip caps at each length tier. */
+const LENGTH_MINUTES: Record<VideoLengthId, number> = {
+  short: 1.5,
+  medium: 2.5,
+  long: 4.5,
+};
 
 export function videoLengthIdToMinutes(lengthId: VideoLengthId): number {
-  const match = /^min_(\d+)_(\d)$/.exec(lengthId);
-  if (!match) return 2;
-  return Number(match[1]) + Number(match[2]) / 10;
+  return LENGTH_MINUTES[lengthId] ?? 2.5;
 }
 
 export function getMinimumImageCountForVideoLength(lengthId: VideoLengthId): number {
@@ -60,7 +66,7 @@ export const MAX_UPLOADED_FILES_PER_INQUIRY =
   MAX_UPLOADED_IMAGES_PER_INQUIRY + MAX_UPLOADED_VIDEOS_PER_INQUIRY;
 
 export function isVideoLengthId(value: string | undefined): value is VideoLengthId {
-  return /^min_\d+_\d$/.test(value ?? '');
+  return value === 'short' || value === 'medium' || value === 'long';
 }
 
 export function resolveVideoLengthForUploadValidation(params: {
@@ -68,11 +74,13 @@ export function resolveVideoLengthForUploadValidation(params: {
   songLength?: string;
   videoLength?: VideoLengthId;
 }): VideoLengthId {
-  if (params.mainProduct === 'video_new_song' && isVideoLengthId(params.songLength)) {
-    return params.songLength;
+  const songLength = normalizeLengthId(params.songLength);
+  if (params.mainProduct === 'video_new_song' && songLength) {
+    return songLength;
   }
-  if (isVideoLengthId(params.videoLength)) {
-    return params.videoLength;
+  const videoLength = normalizeLengthId(params.videoLength);
+  if (videoLength) {
+    return videoLength;
   }
-  return 'min_1_0';
+  return 'short';
 }

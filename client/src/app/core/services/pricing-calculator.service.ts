@@ -52,6 +52,7 @@ export class PricingCalculatorService {
     const lineItems: PricingLineItem[] = [];
     const includesVideo = PRODUCT_INCLUDES_VIDEO[selection.mainProduct];
     const includesNewSong = PRODUCT_INCLUDES_NEW_SONG[selection.mainProduct];
+    const useOriginal = basePrices === MAIN_PRODUCT_ORIGINAL_PRICES;
 
     const product = MAIN_PRODUCT_OPTIONS.find((option) => option.id === selection.mainProduct);
     const productLabel = product?.titleHe ?? '';
@@ -65,7 +66,7 @@ export class PricingCalculatorService {
     });
 
     if (includesNewSong && selection.songLength) {
-      const songLengthPrice = getSongLengthPrice(selection.mainProduct, selection.songLength);
+      const songLengthPrice = getSongLengthPrice(selection.mainProduct, selection.songLength, useOriginal);
       const options = getSongLengthOptions(selection.mainProduct);
       const songLength = options.find((option) => option.id === selection.songLength);
       const showIncludedSongLength =
@@ -91,7 +92,8 @@ export class PricingCalculatorService {
 
       const length = VIDEO_LENGTH_OPTIONS.find((option) => option.id === selection.videoLength);
       if (length && !usesCombinedSongVideoLength(selection.mainProduct)) {
-        lineItems.push({ id: `video_length:${length.id}`, labelHe: length.labelHe, labelEn: length.labelEn, amount: length.price, quantity: 1 });
+        const lengthPrice = useOriginal ? (length.originalPrice ?? length.price) : length.price;
+        lineItems.push({ id: `video_length:${length.id}`, labelHe: length.labelHe, labelEn: length.labelEn, amount: lengthPrice, quantity: 1 });
       }
 
       const format = VIDEO_FORMAT_OPTIONS.find((option) => option.id === selection.videoFormat);
@@ -115,7 +117,8 @@ export class PricingCalculatorService {
     for (const addonId of uniqueAddons) {
       const addon = ADDON_OPTIONS.find((option) => option.id === addonId);
       if (addon) {
-        lineItems.push({ id: `addon:${addon.id}`, labelHe: addon.labelHe, labelEn: addon.labelEn, amount: addon.price, quantity: 1 });
+        const addonPrice = useOriginal ? (addon.originalPrice ?? addon.price) : addon.price;
+        lineItems.push({ id: `addon:${addon.id}`, labelHe: addon.labelHe, labelEn: addon.labelEn, amount: addonPrice, quantity: 1 });
       }
     }
 

@@ -23,7 +23,7 @@ describe('calculatePriceBreakdown', () => {
     const selection: PricingSelection = {
       mainProduct: 'video_existing_song',
       videoSource: 'customer_photos',
-      videoLength: 'min_1_0',
+      videoLength: 'short',
       videoFormat: 'landscape',
       subtitles: 'none',
       addons: [],
@@ -36,7 +36,7 @@ describe('calculatePriceBreakdown', () => {
   it('charges the full experience intro price for a 1-minute video_new_song', () => {
     const selection: PricingSelection = {
       mainProduct: 'video_new_song',
-      songLength: 'min_1_0',
+      songLength: 'short',
       videoSource: 'customer_photos',
       videoFormat: 'landscape',
       subtitles: 'none',
@@ -47,10 +47,10 @@ describe('calculatePriceBreakdown', () => {
     expect(breakdown.total).toBe(MAIN_PRODUCT_INTRO_PRICES.video_new_song);
   });
 
-  it('adds a linear 2-minute surcharge on the full experience (2 × ₪200)', () => {
+  it('adds a medium-length surcharge of ₪190 with no year-end discount', () => {
     const selection: PricingSelection = {
       mainProduct: 'video_new_song',
-      songLength: 'min_2_0',
+      songLength: 'medium',
       videoSource: 'customer_photos',
       videoFormat: 'landscape',
       subtitles: 'none',
@@ -58,16 +58,16 @@ describe('calculatePriceBreakdown', () => {
     };
     const breakdown = calculatePriceBreakdown(selection);
 
-    expect(breakdown.total).toBe(MAIN_PRODUCT_INTRO_PRICES.video_new_song + 400);
-    expect(breakdown.lineItems.some((item) => item.id === 'song_length:min_2_0' && item.amount === 400)).toBe(
+    expect(breakdown.total).toBe(MAIN_PRODUCT_INTRO_PRICES.video_new_song + 190);
+    expect(breakdown.lineItems.some((item) => item.id === 'song_length:medium' && item.amount === 190)).toBe(
       true,
     );
   });
 
-  it('allows a 4-minute full experience length', () => {
+  it('adds a long-length surcharge of ₪290 with no year-end discount', () => {
     const selection: PricingSelection = {
       mainProduct: 'video_new_song',
-      songLength: 'min_4_0',
+      songLength: 'long',
       videoSource: 'customer_photos',
       videoFormat: 'landscape',
       subtitles: 'none',
@@ -75,25 +75,27 @@ describe('calculatePriceBreakdown', () => {
     };
     const breakdown = calculatePriceBreakdown(selection);
 
-    expect(breakdown.total).toBe(MAIN_PRODUCT_INTRO_PRICES.video_new_song + 1200);
+    expect(breakdown.total).toBe(MAIN_PRODUCT_INTRO_PRICES.video_new_song + 290);
   });
 
-  it('adds a song_only surcharge for a 1.5-minute length', () => {
-    const selection: PricingSelection = {
-      mainProduct: 'song_only',
-      songLength: 'min_1_5',
-      addons: [],
-    };
-    const breakdown = calculatePriceBreakdown(selection);
+  it('does not add a song_only surcharge for medium, long, or surprise lengths', () => {
+    for (const songLength of ['medium', 'long', 'surprise'] as const) {
+      const breakdown = calculatePriceBreakdown({
+        mainProduct: 'song_only',
+        songLength,
+        addons: [],
+      });
 
-    expect(breakdown.total).toBe(MAIN_PRODUCT_INTRO_PRICES.song_only + 50);
+      expect(breakdown.total).toBe(MAIN_PRODUCT_INTRO_PRICES.song_only);
+      expect(breakdown.lineItems.some((item) => item.id.startsWith('song_length:'))).toBe(false);
+    }
   });
 
   it('adds video source, length, format and subtitle surcharges', () => {
     const selection: PricingSelection = {
       mainProduct: 'video_existing_song',
       videoSource: 'ai_only',
-      videoLength: 'min_3_0',
+      videoLength: 'long',
       videoFormat: 'portrait',
       subtitles: 'selected',
       addons: [],
@@ -103,7 +105,7 @@ describe('calculatePriceBreakdown', () => {
     const expectedTotal =
       MAIN_PRODUCT_INTRO_PRICES.video_existing_song +
       VIDEO_SOURCE_PRICES.ai_only.price +
-      VIDEO_LENGTH_PRICES.min_3_0.price +
+      VIDEO_LENGTH_PRICES.long.price +
       VIDEO_FORMAT_PRICES.portrait.price +
       SUBTITLES_PRICES.selected.price;
 
@@ -127,7 +129,7 @@ describe('calculatePriceBreakdown', () => {
     const selection: PricingSelection = {
       mainProduct: 'video_existing_song',
       videoSource: 'customer_photos',
-      videoLength: 'min_1_0',
+      videoLength: 'short',
       videoFormat: 'landscape',
       subtitles: 'none',
       addons: ['ai_image_fill'],

@@ -1,22 +1,11 @@
-import { L10nText, l10n } from '../../core/i18n/locale.types';
-import type {
-  HomeCreationMethod,
-  HomeCreationStageMessage,
-  HomeProcessStepMessage,
-} from '../home/home.messages';
+import { l10n } from '../../core/i18n/locale.types';
+import type { HomeProcessStepMessage } from '../home/home.messages';
 
 /**
  * Bilingual marketing + wedding-configurator copy for `/weddings`.
- * Process / creation structure mirrors HOME_MESSAGES; pricing & hero are wedding-specific.
+ * Transparency copy is shared with the clips page via HOME_MESSAGES.creation.
+ * Process, pricing, and hero stay wedding-specific.
  */
-
-export interface WeddingsCreationStageMessage {
-  step: number;
-  title: L10nText;
-  description: L10nText;
-  method: HomeCreationMethod;
-  methodLabel: L10nText;
-}
 
 export const WEDDINGS_MESSAGES = {
   hero: {
@@ -64,10 +53,6 @@ export const WEDDINGS_MESSAGES = {
     summaryLink: l10n(
       'לצפייה בסיכום הבקשה שהוגשה לקליפ הזה',
       'View the project submission summary for this clip',
-    ),
-    aiScenesNote: l10n(
-      'לפעמים נשלב בקליפ סרטונים שנוצרים על בסיס התמונות של הזוג — לא רק תמונות מונפשות ישירות — כדי לקדם את העלילה טוב יותר. אפשר לראות זאת ב״בייבילישס״ ברוב סצנות הבתים בשיר. הדמויות בסצנות כאלה לא תמיד זהות לגמרי לתמונות. אם אינכם מעוניינים בשימוש כזה, ציינו זאת בהערות בבניית הפרויקט.',
-      'Sometimes we include clips generated from the couple\'s photos — not only directly animated photos — to better advance the story. You can see this in "Babylicious" in most of the verse scenes of the song. Characters in those scenes are not always fully identical to the photos. If you prefer not to use this, note it in the comments when building your project.',
     ),
     summaryDialog: {
       title: l10n('סיכום בקשת הפרויקט — בייבילישס', 'Project submission summary — Babylicious'),
@@ -162,8 +147,8 @@ export const WEDDINGS_MESSAGES = {
               label: l10n('מילים שצריכות להופיע', 'Words that must appear'),
               value: l10n('כינוי החיבה שלנו — בייבילישס', 'Our pet name — Babylicious'),
             },
-            { label: l10n('אורך', 'Length'), value: l10n('כ־3 דקות', 'About 3 minutes') },
-            { label: l10n('שפת השיר', 'Song language'), value: l10n('עברית', 'Hebrew') },
+            { label: l10n('אורך', 'Length'), value: l10n('ארוך', 'Long') },
+            { label: l10n('שפת השיר', 'Song language'), value: l10n('עברית', 'English') },
           ],
         },
         {
@@ -251,82 +236,6 @@ export const WEDDINGS_MESSAGES = {
     ] satisfies HomeProcessStepMessage[],
   },
 
-  creation: {
-    eyebrow: l10n('שקיפות', 'Transparency'),
-    heading: l10n('איך באמת נוצר קליפ כזה?', 'How is a video like this really made?'),
-    subtitle: l10n(
-      'בינה מלאכותית יכולה לעשות היום הרבה מאוד. אבל כדי ליצור קליפ כזה צריך לשלב כלים שונים — וגם עבודה ידנית מדויקת.',
-      'Artificial intelligence can do a great deal today. But creating a video like this takes a combination of different tools — plus precise manual work.',
-    ),
-    methodLabels: {
-      manual: l10n('ידני', 'Manual'),
-      ai: l10n('כלי AI', 'AI tools'),
-      hybrid: l10n('AI + ידני', 'AI + manual'),
-    },
-    stages: [
-      {
-        step: 1,
-        title: l10n('כתיבת השיר', 'Writing the song'),
-        description: l10n(
-          'השיר נכתב גם באמצעות כלי AI. נכתבת סקיצה ראשונית לשיר, שמתבססת על המידע שסיפקתם. כלי AI לא מתמחים כיום בכתיבת שירים, ולכן נדרשת גם התערבות וכתיבה ידנית. עם ידע וניסיון רב בכתיבה והלחנת שירים — זה חלק שאנחנו מתערבים בו בעצמנו, וברמה גבוהה.',
-          'The song is written partly with AI tools. A first draft is created based on the information you provided. AI tools are not yet specialized in songwriting, so manual intervention and writing are also required. With extensive knowledge and experience in writing and composing songs, this is a part we handle ourselves, to a high standard.',
-        ),
-        method: 'hybrid',
-        methodLabel: l10n('AI + ידני', 'AI + manual'),
-      },
-      {
-        step: 2,
-        title: l10n('הלחנה', 'Composition'),
-        description: l10n(
-          'תהליך ההלחנה נעשה באמצעות כלי AI. גם כאן התוצאות דורשות פעמים רבות תיקונים והתערבות ידנית, עד שהשיר מרגיש מדויק.',
-          'The composition process is done with AI tools. Here too, the results often require corrections and manual intervention until the song feels just right.',
-        ),
-        method: 'hybrid',
-        methodLabel: l10n('AI + ידני', 'AI + manual'),
-      },
-      {
-        step: 3,
-        title: l10n('עריכת התמונות', 'Photo editing'),
-        description: l10n(
-          'התמונות שאתם שולחים עוברות עריכה בכלי AI. אפשר גם לשלוח תמונות ישנות בשחור-לבן — והן יקבלו צבע. כל התמונות מותאמות לפורמט שנבחר, כולל מילוי אוטומטי של הקצוות באמצעות כלי AI.',
-          'The photos you send are edited with AI tools. You can even send old black-and-white photos — and they will be colorized. All photos are adapted to the chosen format, including automatic edge filling with AI tools.',
-        ),
-        method: 'ai',
-        methodLabel: l10n('כלי AI', 'AI tools'),
-      },
-      {
-        step: 4,
-        title: l10n('הנפשה', 'Animation'),
-        description: l10n(
-          'התמונות מונפשות באמצעות כלי AI שונים, והופכות לסצנות וידאו. גם כאן יש תהליך ידני: אנחנו בוחרים אילו תמונות מתאימות להיות מונפשות יחד. חלק מהסרטונים נוצרים לפעמים רק על סמך התמונות, כדי לקדם טוב יותר את העלילה בקליפ — הדמויות שם לא תמיד זהות ב־100% לתמונות, ואפשר לבקש בהערות שלא לשלב קטעים כאלה.',
-          'The photos are animated using various AI tools and turned into video scenes. Here too there is a manual process: we choose which photos work well animated together. Some clips are sometimes created from the photos alone to better advance the story in the video — characters there are not always 100% identical to the photos, and you can ask in the notes not to include such segments.',
-        ),
-        method: 'hybrid',
-        methodLabel: l10n('AI + ידני', 'AI + manual'),
-      },
-      {
-        step: 5,
-        title: l10n('עריכת הווידאו', 'Video editing'),
-        description: l10n(
-          'התוכן של הסרטונים מותאם לשיר עצמו. זה תהליך ידני: אנחנו בוחרים תוכן שיתאים למילות השיר ולמוזיקה במקום המתאים.',
-          'The content of the clips is matched to the song itself. This is a manual process: we choose content that fits the lyrics and the music at the right moment.',
-        ),
-        method: 'manual',
-        methodLabel: l10n('ידני', 'Manual'),
-      },
-      {
-        step: 6,
-        title: l10n('כתוביות', 'Subtitles'),
-        description: l10n(
-          'הכתוביות נוצרות רק באמצעות כלי AI — מותאמות לקצב ולמילים של השיר.',
-          'Subtitles are created using AI tools only — timed to the rhythm and lyrics of the song.',
-        ),
-        method: 'ai',
-        methodLabel: l10n('כלי AI', 'AI tools'),
-      },
-    ] satisfies HomeCreationStageMessage[],
-  },
-
   pricing: {
     eyebrow: l10n('חבילות לחתונה', 'Wedding packages'),
     heading: l10n(
@@ -334,8 +243,8 @@ export const WEDDINGS_MESSAGES = {
       'Choose how to turn your story into a wedding creation',
     ),
     subtitle: l10n(
-      'שיר לחופה, קליפ מרגש, או החוויה המלאה — בחרו את החבילה שמתאימה לכם.',
-      'A song for the chuppah, a moving clip, or the full experience — choose the package that fits you.',
+      'שיר לחופה, קליפ מרגש, או החוויה המלאה — בחרו את החבילה שמתאימה לכם. עד סוף השנה: 40% הנחה על כל המחירים.',
+      'A song for the chuppah, a moving clip, or the full experience — choose the package that fits you. Until the end of the year: 40% off all prices.',
     ),
   },
 } as const;

@@ -15,7 +15,7 @@ import { STYLE_TONES, VOICE_TONES } from '../../../experience/experience.config'
 import { StylePreviewPlayer } from '../../../experience/style-preview-player.service';
 import { ConfiguratorStoreService } from '../../../state/configurator-store.service';
 import type { WeddingVibe } from '../../../state/wedding-details.util';
-import { LengthSliderComponent } from '../../length-slider/length-slider.component';
+import { LengthChoiceComponent } from '../../length-choice/length-choice.component';
 import { WizardScreenComponent } from '../../wizard-screen/wizard-screen.component';
 
 const ALL_OPTIONAL_FIELDS = [
@@ -67,7 +67,7 @@ const WEDDING_OPTIONAL_EXCLUDED = new Set(['mood', 'namesToInclude']);
 
 @Component({
   selector: 'app-song-step',
-  imports: [ReactiveFormsModule, WizardScreenComponent, LengthSliderComponent],
+  imports: [ReactiveFormsModule, WizardScreenComponent, LengthChoiceComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './song-step.component.html',
   styleUrl: './song-step.component.scss',
@@ -110,6 +110,12 @@ export class SongStepComponent {
     }
     return this.i18n.t(this.store.isFullExperience() ? 'song.length.headingCombined' : 'song.length.heading');
   });
+
+  readonly lengthDescription = computed(() =>
+    this.store.mainProduct() === 'song_only'
+      ? this.i18n.t('song.length.descriptionSongOnly')
+      : this.i18n.t('song.length.description'),
+  );
 
   styleLabel(style: string): string {
     return localizedSongStyleLabel(style, this.i18n.locale());

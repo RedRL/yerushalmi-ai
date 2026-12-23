@@ -24,16 +24,23 @@ export const mainProductSchema = z.enum(['song_only', 'video_existing_song', 'vi
 
 export const videoSourceSchema = z.enum(['customer_photos', 'ai_only', 'mixed', 'customer_videos']);
 
-export const videoLengthSchema = z.enum([
-  'min_1_0',
-  'min_1_5',
-  'min_2_0',
-  'min_2_5',
-  'min_3_0',
-  'min_3_5',
-  'min_4_0',
-  'min_4_5',
-]);
+export const videoLengthSchema = z.preprocess((value) => {
+  if (typeof value !== 'string') return value;
+  const legacy: Record<string, 'short' | 'medium' | 'long'> = {
+    up_to_2_min: 'medium',
+    up_to_3_min: 'long',
+    up_to_4_min: 'long',
+    min_1_0: 'short',
+    min_1_5: 'short',
+    min_2_0: 'medium',
+    min_2_5: 'medium',
+    min_3_0: 'long',
+    min_3_5: 'long',
+    min_4_0: 'long',
+    min_4_5: 'long',
+  };
+  return legacy[value] ?? value;
+}, z.enum(['short', 'medium', 'long']));
 
 export const videoFormatSchema = z.enum(['landscape', 'portrait', 'portrait_3_4', 'classic', 'square', 'both']);
 

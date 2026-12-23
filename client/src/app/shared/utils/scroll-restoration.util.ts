@@ -1,5 +1,6 @@
 const STORAGE_PREFIX = 'yerushalmi.scroll.v1:';
-const MAX_RESTORE_ATTEMPTS = 24;
+const MAX_RESTORE_ATTEMPTS = 60;
+const RESTORE_RETRY_MS = 50;
 
 function storageKey(pathname: string): string {
   return `${STORAGE_PREFIX}${pathname || '/'}`;
@@ -48,9 +49,12 @@ export function clearSavedPageScrollPosition(pathname = window.location.pathname
   }
 }
 
-/** Landing pages should always open at the hero, not a previously saved scroll position. */
+/** Refresh should return to the saved position on every page that stores one. */
 export function shouldRestoreScrollPosition(pathname = window.location.pathname): boolean {
-  return pathname !== '/' && pathname !== '/clips' && pathname !== '/weddings';
+  return pathname !== '/clips/terms'
+    && pathname !== '/weddings/terms'
+    && pathname !== '/clips/privacy'
+    && pathname !== '/weddings/privacy';
 }
 
 /** Jump to the top and discard any saved scroll position for the route. */
@@ -97,11 +101,11 @@ export function restorePageScrollPosition(pathname = window.location.pathname): 
     instantScrollTo(nextY);
 
     attempts++;
-    const closeEnough = Math.abs(window.scrollY - nextY) <= 2;
-    const layoutReady = document.documentElement.scrollHeight >= targetY + window.innerHeight * 0.35;
+    const closeEnough = Math.abs(window.scrollY - targetY) <= 2;
+    const layoutReady = document.documentElement.scrollHeight >= targetY + window.innerHeight - 2;
 
-    if (!closeEnough && attempts < MAX_RESTORE_ATTEMPTS && !layoutReady) {
-      requestAnimationFrame(apply);
+    if ((!closeEnough || !layoutReady) && attempts < MAX_RESTORE_ATTEMPTS) {
+      window.setTimeout(apply, RESTORE_RETRY_MS);
       return;
     }
 

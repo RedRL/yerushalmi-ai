@@ -205,11 +205,11 @@ export const HOME_MESSAGES = {
         step: 5,
         title: l10n('עריכת הווידאו', 'Video editing'),
         description: l10n(
-          'התוכן של הסרטונים מותאם לשיר עצמו. זה תהליך ידני: אנחנו בוחרים תוכן שיתאים למילות השיר ולמוזיקה במקום המתאים, עורכים אפקטים ומבצעים התאמות כדי שהסרטונים ישולבו יחד כמו שצריך.',
-          'The content of the clips is matched to the song itself. This is a manual process: we choose content that fits the lyrics and the music at the right moment, edit effects and make adjustments so the clips blend together seamlessly.',
+          'התוכן של הסרטונים מותאם לשיר עצמו. אנחנו בוחרים תוכן שיתאים למילות השיר ולמוזיקה במקום המתאים, עורכים אפקטים ומבצעים התאמות כדי שהסרטונים ישולבו יחד כמו שצריך.',
+          'The content of the clips is matched to the song itself. We choose content that fits the lyrics and the music at the right moment, edit effects and make adjustments so the clips blend together seamlessly.',
         ),
-        method: 'manual',
-        methodLabel: l10n('ידני', 'Manual'),
+        method: 'hybrid',
+        methodLabel: l10n('AI + ידני', 'AI + manual'),
       },
       {
         step: 6,
