@@ -1,10 +1,9 @@
-import type { MainProductId, AddonId, VideoLengthId, SongLengthId, VideoFormatId, VideoSourceId, SubtitlesId } from '../pricing/pricing.types';
+import type { MainProductId, AddonId, VideoLengthId, VideoFormatId, VideoSourceId, SubtitlesId } from '../pricing/pricing.types';
 import {
   ADDON_CONFIG,
-  SONG_LENGTH_FULL_EXPERIENCE_PRICES,
-  SONG_LENGTH_PRICES,
+  getSongLengthOption,
+  normalizeSongLengthId,
   SUBTITLES_PRICES,
-  usesCombinedSongVideoLength,
   VIDEO_FORMAT_PRICES,
   VIDEO_LENGTH_PRICES,
   VIDEO_SOURCE_PRICES,
@@ -20,10 +19,9 @@ export function resolveSongLengthLabel(
   mainProduct: MainProductId,
 ): string | undefined {
   if (!lengthId) return undefined;
-  const prices = usesCombinedSongVideoLength(mainProduct)
-    ? SONG_LENGTH_FULL_EXPERIENCE_PRICES
-    : SONG_LENGTH_PRICES;
-  return prices[lengthId as SongLengthId]?.labelHe ?? lengthId;
+  const songLengthId = normalizeSongLengthId(lengthId);
+  if (!songLengthId) return lengthId;
+  return getSongLengthOption(mainProduct, songLengthId)?.labelHe ?? lengthId;
 }
 
 const VIDEO_FORMAT_CAPTIONS: Partial<Record<VideoFormatId, string>> = {

@@ -5,6 +5,7 @@ import { WHATSAPP_CONFIG } from '../../../../../core/config/site.config';
 import { LocaleService } from '../../../../../core/i18n/locale.service';
 import { WhatsappClickDirective } from '../../../../../shared/directives/whatsapp-click.directive';
 import { formatShortInquiryReference } from '../../../../../shared/utils/inquiry-reference.util';
+import { scrollToSectionFromNav } from '../../../../../shared/utils/scroll-to.util';
 import { ConfiguratorStoreService } from '../../../state/configurator-store.service';
 
 @Component({
@@ -25,6 +26,9 @@ export class ContactStepComponent {
   );
   readonly privacyHref = computed(() =>
     this.store.isWeddingsMode() ? '/weddings/privacy' : '/clips/privacy',
+  );
+  readonly contactSectionHref = computed(() =>
+    this.store.isWeddingsMode() ? '/weddings#contact' : '/clips#contact',
   );
   readonly limits = FIELD_LIMITS;
   readonly formatShortInquiryReference = formatShortInquiryReference;
@@ -48,6 +52,11 @@ export class ContactStepComponent {
 
   startNewProject(): void {
     this.store.reset();
+  }
+
+  goToContactForm(event: Event): void {
+    event.preventDefault();
+    scrollToSectionFromNav('contact');
   }
 
   /** On mobile the coupon note sits under the field and can fall below the visible area. */

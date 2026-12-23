@@ -135,6 +135,16 @@ export function usesCombinedSongVideoLength(mainProduct: MainProductId): boolean
   return mainProduct === 'video_new_song';
 }
 
+export function getSongLengthOption(
+  mainProduct: MainProductId,
+  lengthId: SongLengthId,
+): { labelHe: string; price: number; originalPrice: number } | undefined {
+  if (usesCombinedSongVideoLength(mainProduct)) {
+    return lengthId === 'surprise' ? undefined : SONG_LENGTH_FULL_EXPERIENCE_PRICES[lengthId];
+  }
+  return SONG_LENGTH_PRICES[lengthId];
+}
+
 /** Existing-song video: short / medium / long. */
 export const VIDEO_LENGTH_PRICES = buildLengthPrices(true);
 

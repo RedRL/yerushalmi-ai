@@ -4,8 +4,7 @@ import {
   MAIN_PRODUCT_LABELS,
   PRODUCT_INCLUDES_NEW_SONG,
   PRODUCT_INCLUDES_VIDEO,
-  SONG_LENGTH_PRICES,
-  SONG_LENGTH_FULL_EXPERIENCE_PRICES,
+  getSongLengthOption,
   normalizeLengthId,
   normalizeSongLengthId,
   usesCombinedSongVideoLength,
@@ -37,11 +36,7 @@ export function calculatePriceBreakdown(selection: PricingSelection): PriceBreak
 
   const songLengthId = normalizeSongLengthId(selection.songLength);
   if (includesNewSong && songLengthId) {
-    const songLengthPrices =
-      selection.mainProduct === 'video_new_song'
-        ? SONG_LENGTH_FULL_EXPERIENCE_PRICES
-        : SONG_LENGTH_PRICES;
-    const songLength = songLengthPrices[songLengthId];
+    const songLength = getSongLengthOption(selection.mainProduct, songLengthId);
     if (songLength && songLength.price !== 0) {
       lineItems.push({
         id: `song_length:${songLengthId}`,

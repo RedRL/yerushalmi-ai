@@ -126,7 +126,7 @@
       @if (store.submitError()) {
         <p class="contact-step__error" role="alert" aria-live="assertive">
           {{ store.submitError() }}
-          <a href="#contact">{{ i18n.t('contact.contactFormLink') }}</a>
+          <a [href]="contactSectionHref()" (click)="goToContactForm($event)">{{ i18n.t('contact.contactFormLink') }}</a>
         </p>
       }
     </form>
