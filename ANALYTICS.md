@@ -58,7 +58,7 @@ Names, phones, emails, stories, file names, and coupon codes are not sent to GA4
 | `contact_request` | `ContactSectionComponent.submit()` after the contact API succeeds | `event_id` = message id, `page_section=contact` | `contact_request` | `Contact` | Secondary |
 | `select_product` | Click on a pricing card or a configurator product card. Not when a draft is restored | `product_id`, `entry` (`pricing_card` or `configurator_card`), `list_price_ils` from `MAIN_PRODUCT_INTRO_PRICES` | `select_product` | custom `SelectProduct` | No |
 | `whatsapp_click` | Click on a `wa.me` link | `placement`: `footer`, `contact_section`, or `inquiry_success` | `whatsapp_click` | custom `WhatsAppClick` | No |
-| `configurator_entry` | First intentional entry, or a restored draft that already has a product or a later step | `source`, `resumed`, `experience`, `product_id` | yes | no | No |
+| `configurator_entry` | First intentional entry, or a restored draft that already has a product or a later step | `source`, `resumed`, `experience`, `product_id` | yes | custom `ConfiguratorEntry` for an intentional entry only. A restored draft stays in GA4 | No |
 | `configurator_step_view` | The visible step or screen changes, including the restored step once | `step_id`, `screen_field`, `step_index`, `experience`, `product_id` | yes | no | No |
 | `configurator_step_complete` | Forward move after validation | same step fields, for the screen that was left | yes | no | No |
 | `configurator_step_back` | Back button or progress jump to an earlier step | `from_step`, `from_screen`, `to_step`, `to_screen` | yes | no | No |
@@ -68,7 +68,7 @@ Names, phones, emails, stories, file names, and coupon codes are not sent to GA4
 | `coupon_result` | Apply succeeds or fails, or a coupon is removed | `result`: `applied`, `invalid`, or `removed`. `percent` only when applied. No code | yes | no | No |
 | `files_added` | Accepted images, or videos that pass the duration check | `added_count`, `image_count`, `video_count`, `product_id`, `experience`. No file names | yes | no | No |
 | `email_intent` | Touch: the mailto click. Desktop: Gmail, mail app, or copy inside the compose dialog | `placement`: `footer`, `contact_section`, or `terms`. `method`: `gmail`, `mailto`, or `copy` | yes | no | No |
-| `video_open` | A portfolio or wedding-demo card opens the modal. One click, including when the Hebrew gallery renders the card three times | `content_id`, `youtube_id`, `section` (`gallery`, `reactions`, `weddings_demo`), `kind` | yes | no | No |
+| `video_open` | A portfolio or wedding-demo card opens the modal. One click, including when the Hebrew gallery renders the card three times. The autoplaying hero background is not tracked | `content_id`, `youtube_id`, `section` (`gallery`, `reactions`, `weddings_demo`), `kind` | yes | custom `VideoOpen` with `content_id` and `page_path` | No |
 | `video_start` | YouTube player state becomes playing | `content_id`, `youtube_id`, `section`, `kind` | yes | no | No |
 | `video_progress` | Watched time, not the seek position, crosses 25, 50, or 75 percent | `progress_percent` | yes | no | No |
 | `video_complete` | Watched time reaches about 90 percent, or playback ends after at least 75 percent was watched | `content_id`, `youtube_id`, `section` | yes | no | No |
@@ -84,7 +84,7 @@ Names, phones, emails, stories, file names, and coupon codes are not sent to GA4
 | `nav_click` | Header or mobile section link. The brand control that scrolls to the top is not included | `section_id`, `surface`: `header` or `mobile` | yes | no | No |
 | `scroll_depth` | Document scroll crosses 25, 50, 75, or 90 percent, once per page | `progress_percent` | yes | no | No |
 
-Meta receives page views plus the four advertising signals above (`Lead`, `Contact`, `SelectProduct`, `WhatsAppClick`). The rest stay in GA4. WhatsApp and email are intent, not confirmed requests. There is no `purchase`, `AddToCart`, `begin_checkout`, or `InitiateCheckout`.
+Meta receives page views plus `Lead`, `Contact`, `SelectProduct`, `WhatsAppClick`, `VideoOpen`, and `ConfiguratorEntry`. `VideoOpen` and `ConfiguratorEntry` are custom events, not Lead or Purchase. A restored configurator draft does not send `ConfiguratorEntry`. The rest stay in GA4. WhatsApp and email are intent, not confirmed requests. There is no `purchase`, `AddToCart`, `begin_checkout`, or `InitiateCheckout`.
 
 Configurator `step_id` values are the stable ids `product`, `details`, `song`, `video`, `extras`, `upload`, `summary`, and `contact`. `screen_field` is the flow field (`occasion`, `howMet`, `styles`, and so on). A file-picker screen with no field id is `files`. Wedding and clips story screens differ. `/weddings` does not include `extras`. `song_only` does not include `video` or `upload`. Choosing wedding on `/clips` cannot continue. A restored draft emits `configurator_entry` with `resumed=true` and one step view. It does not emit `select_product` again. There is no unload abandonment event.
 
@@ -139,7 +139,7 @@ Configurator funnel by product and page: Explorations → Funnel exploration. St
 1. Use a production build, or temporarily set `analytics.enabled` to `true` in development and point the IDs at a test property. Do not leave production IDs enabled on a developer machine.
 2. Before a choice, the network panel should show neither `gtag/js` nor `fbevents.js`.
 3. Accept analytics only. GA4 events appear. The pixel script does not.
-4. Accept marketing. `PageView`, and later `Lead` / `Contact` / `SelectProduct` / `WhatsAppClick`, appear. Other events do not.
+4. Accept marketing. `PageView`, and later `Lead` / `Contact` / `SelectProduct` / `WhatsAppClick` / `VideoOpen` / `ConfiguratorEntry`, appear. Other events do not.
 5. Open Cookie settings, then preference management, and save with the categories unchecked. Later clicks do not send.
 6. Submit a test inquiry. `generate_lead` value equals the server total in ILS. The admin email shows the page, and campaign fields only if that measurement was allowed.
 7. Open Babylicious on `/clips` and on `/weddings`. `video_open` uses the same `content_id` and a different `page_path`.

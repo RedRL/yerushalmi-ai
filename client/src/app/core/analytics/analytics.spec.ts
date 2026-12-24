@@ -187,6 +187,10 @@ describe('analytics controller', () => {
     expect(ANALYTICS_CATALOG.contact_request.meta?.name).toBe('Contact');
     expect(ANALYTICS_CATALOG.configurator_step_view.meta).toBeNull();
     expect(ANALYTICS_CATALOG.whatsapp_click.conversion).toBe('no');
+    expect(ANALYTICS_CATALOG.video_open.meta).toEqual({ name: 'VideoOpen', kind: 'custom' });
+    expect(ANALYTICS_CATALOG.configurator_entry.meta).toEqual({ name: 'ConfiguratorEntry', kind: 'custom' });
+    expect(ANALYTICS_CATALOG.video_open.conversion).toBe('no');
+    expect(ANALYTICS_CATALOG.configurator_entry.conversion).toBe('no');
   });
 
   it('attributes the same film to the route, not the content id', () => {
@@ -202,6 +206,83 @@ describe('analytics controller', () => {
     weddings.track('video_open', { content_id: 'babylicious', section: 'weddings_demo' });
     expect(clips.dispatched[0]?.params['page_path']).toBe('/clips');
     expect(weddings.dispatched[0]?.params['page_path']).toBe('/weddings');
+  });
+
+  it('maps intentional video opens and configurator entries to Meta without treating them as leads', () => {
+    let path = '/clips';
+    const controller = new AnalyticsController(
+      host({ path: () => path, analyticsPolicy: 'notice-only', marketingPolicy: 'notice-only' }),
+    );
+    controller.start();
+    controller.track('video_open', {
+      content_id: 'babylicious',
+      youtube_id: '7pcjSw9pBPc',
+      section: 'gallery',
+    });
+    controller.track('configurator_entry', {
+      source: 'pricing_card',
+      resumed: false,
+      experience: 'clips',
+      product_id: 'song_only',
+    });
+    path = '/weddings';
+    controller.track('video_open', { content_id: 'babylicious', section: 'weddings_demo' });
+    controller.track('configurator_entry', {
+      source: 'configurator_card',
+      resumed: false,
+      experience: 'weddings',
+      product_id: 'video_new_song',
+    });
+    controller.track('configurator_entry', {
+      source: 'resumed_draft',
+      resumed: true,
+      experience: 'weddings',
+      product_id: 'song_only',
+    });
+
+    const metaVideos = controller.dispatched.filter(
+      (event) => event.destination === 'meta' && event.name === 'video_open',
+    );
+    const metaEntries = controller.dispatched.filter(
+      (event) => event.destination === 'meta' && event.name === 'configurator_entry',
+    );
+    expect(metaVideos.map((event) => event.params)).toEqual([
+      { content_id: 'babylicious', page_path: '/clips', locale: 'he' },
+      { content_id: 'babylicious', page_path: '/weddings', locale: 'he' },
+    ]);
+    expect(metaEntries.map((event) => event.params['page_path'])).toEqual(['/clips', '/weddings']);
+    expect(controller.dispatched.filter((event) => event.destination === 'ga4' && event.name === 'video_open')).toHaveLength(2);
+    expect(
+      controller.dispatched.filter((event) => event.destination === 'ga4' && event.name === 'configurator_entry'),
+    ).toHaveLength(3);
+    expect(controller.dispatched.some((event) => event.name === 'generate_lead')).toBe(false);
+    expect(ANALYTICS_CATALOG.video_open.meta?.name).toBe('VideoOpen');
+    expect(ANALYTICS_CATALOG.configurator_entry.meta?.name).toBe('ConfiguratorEntry');
+  });
+
+  it('does not send Meta video or configurator events without marketing consent, including after withdrawal', () => {
+    const controller = new AnalyticsController(host());
+    controller.start();
+    controller.savePreferences(true, false);
+    controller.track('video_open', { content_id: 'babylicious', section: 'gallery' });
+    controller.track('configurator_entry', { source: 'pricing_card', resumed: false, product_id: 'song_only' });
+    expect(controller.dispatched.filter((event) => event.destination === 'meta')).toEqual([]);
+    expect(controller.dispatched.filter((event) => event.destination === 'ga4' && event.name === 'video_open')).toHaveLength(1);
+
+    controller.savePreferences(true, true);
+    controller.track('video_open', { content_id: 'babylicious', section: 'gallery' });
+    expect(
+      controller.dispatched.filter((event) => event.destination === 'meta' && event.name === 'video_open'),
+    ).toHaveLength(1);
+    controller.withdraw();
+    controller.track('video_open', { content_id: 'almog', section: 'gallery' });
+    controller.track('configurator_entry', { source: 'step_continue', resumed: false });
+    expect(
+      controller.dispatched.filter((event) => event.destination === 'meta' && event.name === 'video_open'),
+    ).toHaveLength(1);
+    expect(
+      controller.dispatched.filter((event) => event.destination === 'meta' && event.name === 'configurator_entry'),
+    ).toHaveLength(0);
   });
 });
 
@@ -445,6 +526,34 @@ describe('analytics delivery', () => {
     expect(delivered.filter((event) => event.destination === 'meta' && event.name === 'PageView')).toHaveLength(1);
     controller.track('whatsapp_click', { placement: 'footer' });
     expect(delivered.some((event) => event.destination === 'meta' && event.name === 'WhatsAppClick')).toBe(true);
+  });
+
+  it('delivers VideoOpen and ConfiguratorEntry as custom Meta events with route attribution', async () => {
+    const delivered: DeliveredEvent[] = [];
+    let path = '/clips';
+    const controller = new AnalyticsController(
+      host({
+        path: () => path,
+        transport: deferredTransport({ delivered }),
+      }),
+    );
+    controller.start();
+    controller.acceptAll();
+    await settle();
+    controller.track('video_open', { content_id: 'babylicious', youtube_id: '7pcjSw9pBPc', section: 'gallery' });
+    controller.track('configurator_entry', { source: 'pricing_card', resumed: false, product_id: 'song_only' });
+    path = '/weddings';
+    controller.track('video_open', { content_id: 'babylicious', section: 'weddings_demo' });
+    controller.track('configurator_entry', { source: 'resumed_draft', resumed: true, product_id: 'song_only' });
+    const videoOpens = delivered.filter((event) => event.destination === 'meta' && event.name === 'VideoOpen');
+    const entries = delivered.filter((event) => event.destination === 'meta' && event.name === 'ConfiguratorEntry');
+    expect(videoOpens.map((event) => event.params)).toEqual([
+      { content_id: 'babylicious', page_path: '/clips', locale: 'he' },
+      { content_id: 'babylicious', page_path: '/weddings', locale: 'he' },
+    ]);
+    expect(entries).toHaveLength(1);
+    expect(entries[0]?.params).toEqual({ page_path: '/clips', locale: 'he' });
+    expect(delivered.some((event) => event.name === 'Lead' || event.name === 'Purchase')).toBe(false);
   });
 });
 

@@ -260,7 +260,7 @@ export class AnalyticsController {
       }
     }
     if (spec.meta && this.marketingAllowed() && this.metaState !== 'blocked') {
-      if (!this.pageViewAlreadyQueued('meta', name)) {
+      if (!this.pageViewAlreadyQueued('meta', name) && metaEventAllowed(name, clean)) {
         const metaParams = metaParameters(name, clean);
         this.dispatched.push({ name, destination: 'meta', params: metaParams, eventId });
         this.enqueueMeta({
@@ -607,7 +607,29 @@ function metaParameters(
   if (name === 'page_view') {
     return sanitizeParams({ page_path: params['page_path'], locale: params['locale'] });
   }
+  if (name === 'video_open') {
+    return sanitizeParams({
+      content_id: params['content_id'],
+      page_path: params['page_path'],
+      locale: params['locale'],
+    });
+  }
+  if (name === 'configurator_entry') {
+    return sanitizeParams({
+      page_path: params['page_path'],
+      locale: params['locale'],
+    });
+  }
   return params;
+}
+
+function metaEventAllowed(
+  name: AnalyticsEventName,
+  params: Record<string, AnalyticsParamValue>,
+): boolean {
+  // Restored drafts still emit the GA4 entry. Meta should count only a visitor action.
+  if (name === 'configurator_entry' && params['resumed'] === true) return false;
+  return true;
 }
 
 export function mapStorage(storage: Storage | null | undefined): MemoryStorage | null {
