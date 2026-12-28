@@ -1,0 +1,23 @@
+import type { Pool } from 'pg';
+export async function probe(pool: Pool) {
+  const query = {
+    text: `select current_user = 'journey_server' as identity_ok,
+  exists(select from pg_roles where rolname=current_user and rolcanlogin and not (rolsuper or rolbypassrls or rolcreatedb or rolcreaterole or rolinherit)) as restricted,
+  has_schema_privilege('journey','USAGE') and not has_schema_privilege('journey','CREATE') as schema_ok,
+  not has_table_privilege('journey.profiles','DELETE,TRUNCATE') as profile_restricted,
+  (select bool_and(has_column_privilege('journey.profiles',col,priv))
+    from (values ('id','INSERT'),('email','INSERT'),('language','INSERT'),('email','UPDATE'),('updated_at','UPDATE'),('id','SELECT'),('email','SELECT')) v(col,priv)) as profile_ok,
+  (select bool_and(has_table_privilege('journey.'||t,p))
+    from unnest(array['projects','photos','jobs','links','details']) t
+    cross join unnest(array['SELECT','INSERT','UPDATE','DELETE']) p) as operations_ok,
+  (select count(*)=6 from pg_class c join pg_namespace n on c.relnamespace=n.oid
+    where n.nspname='journey' and c.relname in ('profiles','projects','photos','links','jobs','details')
+    and c.relrowsecurity and exists(select from pg_policies where schemaname='journey' and tablename=c.relname and 'journey_server'=any(roles) and cmd='ALL')) as policies_ok,
+  exists(select from information_schema.columns where table_schema='journey' and table_name='links' and column_name='nonce') as nonce_ok,
+  exists(select from pg_constraint where conrelid='journey.jobs'::regclass and conname='jobs_kind_check' and pg_get_constraintdef(oid) like '%submitted%') as receipt_ok`,
+    query_timeout: 5000,
+  };
+  const { rows } = await pool.query(query);
+  if (!rows.length || Object.values(rows[0]).some((ok) => ok !== true))
+    throw Error('Database readiness failed');
+}

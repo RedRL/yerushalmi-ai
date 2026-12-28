@@ -158,6 +158,11 @@
 @if (receivedCount) {
   <p role="status">✓ {{ t('תמונות שהתקבלו', 'Photos received') }} · {{ receivedCount }}</p>
 }
+@if (!busy && retryable.length > 1) {
+  <button type="button" class="primary" [disabled]="saveBlocked || pending || !rights || (!project && !contributor.trim())" (click)="send(retryable)">
+    {{ t('המשך העלאת התמונות שנותרו','Resume remaining uploads') }} · {{retryable.length}}
+  </button>
+}
 @for (u of queue; track u) {
   <p [hidden]="u.done">
     {{ u.file.name }} ·
@@ -172,7 +177,7 @@
               : t('העלאה נכשלה', 'Upload failed')
       }}
       <button
-        [disabled]="busy || pending || !rights || (!project && !contributor.trim())"
+        [disabled]="saveBlocked || busy || pending || !rights || (!project && !contributor.trim())"
         (click)="send([u])"
       >
         {{ t('נסו שוב', 'Retry') }}

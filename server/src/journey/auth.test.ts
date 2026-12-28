@@ -19,11 +19,17 @@ it('does not grant a session for an OTP request or a wrong code, verifies email 
     const req = { headers: {}, body: { email: 'demo@example.test' } } as Request;
     const res = { cookie: vi.fn(), clearCookie: vi.fn() } as unknown as Response;
     fetch.mockResolvedValueOnce(new Response('{}', { status: 422 }));
+    await expect(login(req, res)).rejects.toMatchObject({ status: 401 });
+    expect(res.cookie).not.toHaveBeenCalled();
+    fetch.mockResolvedValueOnce(new Response('{}', { status: 200 }));
     await login(req, res);
     expect(res.cookie).not.toHaveBeenCalled();
     req.body.code = '123456';
     fetch.mockResolvedValueOnce(new Response('{}', { status: 403 }));
     await expect(login(req, res)).rejects.toMatchObject({ status: 401 });
+    fetch.mockResolvedValueOnce(Response.json({access_token:'',expires_in:60}));
+    await expect(login(req,res)).rejects.toThrow();
+    expect(res.cookie).not.toHaveBeenCalled();
     fetch.mockResolvedValueOnce(Response.json({ access_token: 'sample', expires_in: 3600 }));
     await login(req, res);
     expect(res.cookie).toHaveBeenCalledWith(

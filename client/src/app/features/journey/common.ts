@@ -1,5 +1,5 @@
 import { inject, Injectable, signal, ChangeDetectorRef } from '@angular/core';
-import { environment } from '../../../environments/environment';
+import { journeyBaseUrl } from '../../../environments/journey-api';
 import { LocaleService } from '../../core/i18n/locale.service';
 import { CurrencyService } from '../../core/i18n/currency.service';
 import { AnalyticsService } from '../../core/analytics/analytics.service';
@@ -21,7 +21,7 @@ export class PackageChoice {
 }
 export { validEmail } from '../../shared/utils/email.util';
 export async function api<T = void>(path: string, body: object) {
-  const response = await fetch(environment.apiBaseUrl + '/' + path, {
+  const response = await fetch(journeyBaseUrl + '/' + path, {
     method: 'POST',
     credentials: 'include',
     headers: { 'Content-Type': 'application/json', 'X-Journey': '1' },

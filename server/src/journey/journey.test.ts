@@ -45,7 +45,17 @@ beforeAll(async () => {
     "create role anon;create role authenticated;create schema auth;create table auth.users(id uuid primary key);",
   );
   await sql.exec(readFileSync("migrations/001_projects.sql", "utf8"));
+  await sql.exec(readFileSync("migrations/004_submission_receipt.sql", "utf8"));
   await sql.query("insert into auth.users values($1),($2)", [owner, other]);
+  await sql.exec(
+    "create role journey_server login noinherit connection limit 12;",
+  );
+  await sql.exec(readFileSync("dev/setup-journey-role.sql", "utf8"));
+  await sql.exec(
+    "revoke delete on journey.links, journey.details from journey_server;",
+  );
+  await sql.exec(readFileSync("migrations/003_draft_delete.sql", "utf8"));
+  await sql.exec("set role journey_server;");
 }, 30000);
 afterAll(async () => {
   server.close();
@@ -360,6 +370,11 @@ it("persists once, enforces ownership, version, link scope, real image bytes and
   const photos = await post("photos", { id }, "owner");
   expect(photos).toHaveLength(1);
   expect(photos[0].shared).toBe(true);
+  const beforeRetry = await sql.query("select id from journey.jobs");
+  expect(await post("photo", meta, "", png)).toEqual({});
+  expect((await sql.query("select id from journey.jobs")).rows.length).toBe(
+    beforeRetry.rows.length,
+  );
   const update = {
     id,
     photo: photos[0].id,
@@ -409,7 +424,22 @@ it("persists once, enforces ownership, version, link scope, real image bytes and
   expect((await post("projects", {}, "owner"))[0].data.photoOrder).toEqual(
     ordered,
   );
+  const finalLink = await post("link", { id }, "owner");
   expect(await post("finish", { id, version: 2 }, "owner")).toEqual({});
+  expect(
+    (
+      await sql.query(
+        "select kind from journey.jobs where project=$1 and kind in ('submitted','ready') order by kind",
+        [id],
+      )
+    ).rows,
+  ).toEqual([{ kind: "ready" }, { kind: "submitted" }]);
+  expect(await post("collection", finalLink)).toBe(403);
+  expect(await post("link", { id }, "owner")).toBe(409);
+  expect(
+    await post("photo", { ...meta, token: finalLink.token }, "", png),
+  ).toBe(403);
+  expect(await post("finish", { id, version: 2 }, "owner")).toBe(409);
   expect(await post("save", { id, version: 1, data }, "owner")).toBe(409);
   await post("inquiries", {
     ...input,
@@ -466,6 +496,23 @@ it("persists once, enforces ownership, version, link scope, real image bytes and
   ).toBe(422);
   expect(await post("delete", { id: draft.id }, "other")).toBe(404);
   expect(await post("delete", { id: draft.id }, "owner")).toEqual({});
+  for (const table of ["photos", "details", "jobs", "links"]) {
+    expect(
+      (
+        await sql.query(
+          "select 1 from journey." + table + " where project=$1",
+          [draft.id],
+        )
+      ).rows,
+    ).toHaveLength(0);
+  }
+  expect(
+    (
+      await sql.query(
+        "select 1 from journey.jobs where kind='delete' and object_key like 'premium-%'",
+      )
+    ).rows,
+  ).toHaveLength(50);
   expect(await post("delete", { id }, "owner")).toBe(409);
   await post("inquiries", { ...input, request: randomUUID() });
   const incomplete = (await post("projects", {}, "owner"))[0].id;
@@ -585,4 +632,53 @@ it("accepts concise answers and only requests relevant lyrics in all 28 combinat
         ]);
     }
   }
+});
+
+it("keeps pre-release writes off and limits the pilot to the designated address", async () => {
+  const previous = env.isProduction;
+  try {
+    env.isProduction = true;
+    vi.stubEnv("JOURNEY_RELEASE", "off");
+    expect(await post("inquiries", input)).toBe(503);
+    vi.stubEnv("JOURNEY_RELEASE", "pilot");
+    vi.stubEnv("JOURNEY_PILOT_EMAIL", input.email);
+    expect(await post("login", { email: "other@example.test" })).toBe(403);
+    expect(
+      await post("inquiries", { ...input, email: "other@example.test" }),
+    ).toBe(403);
+    expect(await post("projects", {}, "other")).toBe(403);
+    expect((await post("inquiries", input)).created).toBe(false);
+  } finally {
+    env.isProduction = previous;
+    vi.unstubAllEnvs();
+  }
+});
+it("requires the browser origin and custom header and permits credentialed preflights", async () => {
+  const url =
+    "http://127.0.0.1:" +
+    (server.address() as AddressInfo).port +
+    "/api/projects";
+  const origin = env.clientOrigins[0];
+  for (const headers of [
+    { origin },
+    { origin: "https://other.example.test", "x-journey": "1" },
+    { "x-journey": "1" },
+  ]) {
+    const res = await fetch(url, {
+      method: "POST",
+      headers: headers as Record<string, string>,
+    });
+    expect(res.status).toBe(403);
+  }
+  const r = await fetch(url, {
+    method: "OPTIONS",
+    headers: {
+      origin,
+      "access-control-request-method": "POST",
+      "access-control-request-headers": "content-type,x-journey,x-photo",
+    },
+  });
+  expect(r.headers.get("access-control-allow-origin")).toBe(origin);
+  expect(r.headers.get("access-control-allow-credentials")).toBe("true");
+  expect(r.headers.get("access-control-allow-headers")).toContain("x-photo");
 });

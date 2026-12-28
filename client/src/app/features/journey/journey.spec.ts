@@ -1,5 +1,5 @@
 import { RouterTestingHarness } from '@angular/router/testing';
-import { Photos } from './photos';
+import { Photos, retryUpload } from './photos';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { afterEach, expect, it, vi } from 'vitest';
@@ -660,6 +660,24 @@ it('keeps personal-area login blocked until the email is valid', async () => {
   expect(button.getAttribute('aria-disabled')).toBe('false');
 });
 
+it('resends without the previous code and trims a pasted OTP before verification', async () => {
+  setup();
+  const request = vi.fn().mockResolvedValueOnce(new Response('', { status: 401 }));
+  vi.stubGlobal('fetch', request);
+  const area = TestBed.createComponent(Area).componentInstance;
+  await vi.waitFor(() => expect(area.busy).toBe(false));
+  area.email = 'sample@example.test';
+  area.sent = true;
+  request.mockResolvedValueOnce(Response.json({}));
+  await area.login(false);
+  expect(JSON.parse(request.mock.calls.at(-1)![1].body)).toEqual({ email: area.email });
+  area.code = ' 01234567 ';
+  request.mockResolvedValueOnce(Response.json({})).mockResolvedValueOnce(Response.json([]));
+  await area.login(true);
+  expect(JSON.parse(request.mock.calls.at(-2)![1].body).code).toBe('01234567');
+  expect(area.projects).toEqual([]);
+});
+
 it('marks incomplete inquiries as disabled while keeping the missing fields accessible', () => {
   setup();
   const f = TestBed.createComponent(ConfiguratorComponent);
@@ -745,7 +763,7 @@ it('keeps a draft until deletion is explicitly confirmed', async () => {
   const f = TestBed.createComponent(Area);
   await vi.waitFor(() => expect(f.componentInstance.projects).toHaveLength(1));
   f.detectChanges();
-  const dialog = f.nativeElement.querySelector('dialog');
+  const dialog = f.nativeElement.querySelector('dialog:has(.destructive)');
   dialog.showModal = vi.fn(() => (dialog.open = true));
   dialog.close = vi.fn(() => (dialog.open = false));
   const trigger = f.nativeElement.querySelector('button.delete');
@@ -867,4 +885,50 @@ it('loads the matching personal-area page for the project experience', async () 
   expect(location.pathname).toBe('/clips/projects');
   expect(document.documentElement.classList.contains('weddings-theme')).toBe(false);
   expect(document.title).toContain('קליפים מוזיקליים');
+});
+
+it('backs off for transient upload failures and never retries a permanent rejection', async () => {
+  vi.useFakeTimers();
+  try {
+    const send = vi
+      .fn()
+      .mockRejectedValueOnce(429)
+      .mockRejectedValueOnce(503)
+      .mockResolvedValue(undefined);
+    const result = retryUpload(send, () => false);
+    await vi.runAllTimersAsync();
+    await result;
+    expect(send).toHaveBeenCalledTimes(3);
+    const invalid = vi.fn().mockRejectedValue(415);
+    await expect(retryUpload(invalid, () => false)).rejects.toBe(415);
+    expect(invalid).toHaveBeenCalledTimes(1);
+  } finally {
+    vi.useRealTimers();
+  }
+});
+it('keeps the current editor and draft when signing back in and checks project identity', async () => {
+  setup();
+  const request = vi.fn().mockResolvedValueOnce(Response.json([]));
+  vi.stubGlobal('fetch', request);
+  const fixture = TestBed.createComponent(Area);
+  const a = fixture.componentInstance;
+  await vi.waitFor(() => expect(a.busy).toBe(false));
+  fixture.detectChanges();
+  const dialog = fixture.nativeElement.querySelector('[aria-labelledby="resume-heading"]');
+  dialog.showModal = vi.fn(() => (dialog.open = true));
+  dialog.close = vi.fn(() => (dialog.open = false));
+  const original = { id: 'p1', version: 3 } as Project;
+  a.current = original;
+  a.email = 'sample@example.test';
+  a.expire();
+  for (const id of ['another', 'p1']) {
+    a.sent = true;
+    a.code = '012345';
+    request.mockResolvedValueOnce(Response.json({})).mockResolvedValueOnce(Response.json([{ id }]));
+    await a.reconnect(true);
+    expect(a.expired).toBe(id !== 'p1');
+    expect(a.current).toBe(original);
+  }
+  expect(a.projects?.[0]).toBe(original);
+  expect(dialog.close).toHaveBeenCalledTimes(1);
 });

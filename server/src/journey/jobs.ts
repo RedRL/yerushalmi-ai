@@ -1,3 +1,4 @@
+import { staffConfig } from "./production";
 import { env } from "../config/env";
 import { db } from "./db";
 import { storage } from "./storage";
@@ -18,11 +19,13 @@ const creators: Record<string, string> = {
   family: "משפחה",
   other: "אחר",
 };
+const clean = (value: unknown) =>
+  String(value ?? "").replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, "");
 function questionnaire(data: Record<string, unknown> | undefined) {
   if (!data) return "";
   const line = (label: string, value: unknown) =>
     typeof value === "string" && value.trim()
-      ? label + ": " + value.trim()
+      ? label + ": " + clean(value.trim())
       : "";
   return [
     line("מי מכין", creators[String(data.creator || "")] || data.creator),
@@ -64,6 +67,11 @@ function questionnaire(data: Record<string, unknown> | undefined) {
     line("סגנון אחר", data.customStyle),
     line("קול", data.voice),
     line("שיר", data.song),
+    line("יחס מסך", data.format),
+    line("כתוביות", data.subtitles),
+    line("צבע הכתוביות", data.captionColor),
+    line("קריוקי", data.karaoke),
+    line("צבע הדגשה", data.highlightColor),
     line(
       "שפת השיר",
       data.songLanguage === "en"
@@ -77,8 +85,24 @@ function questionnaire(data: Record<string, unknown> | undefined) {
     .filter(Boolean)
     .join("\n");
 }
+let running = false;
 export async function drain() {
-  if (!process.env.JOURNEY_DATABASE_URL) return;
+  if (running) return;
+  running = true;
+  try {
+    await processBatch();
+  } finally {
+    running = false;
+  }
+}
+async function processBatch() {
+  if (
+    !env.isProduction ||
+    !process.env.JOURNEY_DATABASE_URL ||
+    !["pilot", "public"].includes(process.env.JOURNEY_RELEASE ?? "")
+  )
+    return;
+  const pilot = env.isProduction && process.env.JOURNEY_RELEASE === "pilot";
   try {
     const mail =
       env.isProduction &&
@@ -86,8 +110,14 @@ export async function drain() {
       process.env.JOURNEY_MAIL === "enabled";
     const { rows } = await db.query(
       `update journey.jobs set due=now()+interval '5 minutes', attempts=attempts+1 where id in
- (select id from journey.jobs where due<=now() and attempts<12 and (kind='delete' or $1) order by due limit 8 for update skip locked) returning *`,
-      [mail],
+ (select id from journey.jobs where due<=now() and attempts<12 and ((kind='delete' and $2) or (kind<>'delete' and $1 and ($3::text is null or project in(select id from journey.projects where email=$3)))) order by due limit 8 for update skip locked) returning *`,
+      [
+        mail,
+        process.env.PROJECT_STORAGE === "r2" && !pilot,
+        pilot
+          ? (process.env.JOURNEY_PILOT_EMAIL ?? "").trim().toLowerCase()
+          : null,
+      ],
     );
     for (const job of rows) {
       try {
@@ -98,14 +128,18 @@ export async function drain() {
               job.project,
             ])
           ).rows[0];
-          const customer = job.kind === "customer",
+          const staff = staffConfig();
+          const submitted = job.kind === "submitted",
+            customer = job.kind === "customer" || submitted,
             en = customer && p.language === "en",
             q = limits(p);
           const t = (he: string, english: string) => (en ? english : he);
           const subject =
-            (job.kind === "ready"
-              ? "הטופס הוגש"
-              : t("קיבלנו את הבקשה", "Inquiry received")) +
+            (submitted
+              ? t("קיבלנו את החומרים", "Materials received")
+              : job.kind === "ready"
+                ? "הטופס הוגש"
+                : t("קיבלנו את הבקשה", "Inquiry received")) +
             " #" +
             p.reference;
           const details =
@@ -128,16 +162,30 @@ export async function drain() {
               : [];
           const text = [
             customer
-              ? t("שלום ", "Hello ") + p.name
-              : [p.name, p.phone, p.email].join(" · "),
+              ? t("שלום ", "Hello ") + clean(p.name)
+              : [p.name, p.phone, p.email].map(clean).join(" · "),
             subject,
+            submitted &&
+              t(
+                "הפרויקט ננעל לעריכה. לבקשת שינוי כתבו לנו בצירוף מספר הפנייה.",
+                "Editing is now locked. Contact us with your reference number to request changes.",
+              ),
+            job.kind === "ready" &&
+              staff &&
+              "הורדת כל חומרי הפרויקט · " +
+                staff.origin +
+                "/api/production/" +
+                job.project +
+                ".zip",
             labels[p.product][+en],
-            p.occasion === "wedding" ? t("חתונה", "Wedding") : p.occasion,
+            p.occasion === "wedding"
+              ? t("חתונה", "Wedding")
+              : clean(String(p.occasion || "")),
             p.event_date?.toLocaleDateString("sv-SE"),
             p.product === "song_only"
               ? ""
               : t("אורך הקליפ כ־2–3 דקות", "Video length about 2–3 minutes"),
-            p.description,
+            p.description ? clean(p.description) : "",
             job.kind === "ready" && questionnaire(details),
             job.kind === "ready" &&
               q &&
@@ -154,11 +202,12 @@ export async function drain() {
                 ? "סדר יחסי שבחר הלקוח (שאר התמונות לבחירתנו)"
                 : "סדר התמונות לבחירתנו"),
             ...arranged.map(
-              (ph, i) => i + 1 + ". " + ph.filename + " · " + ph.id,
+              (ph, i) => i + 1 + ". " + clean(ph.filename) + " · " + ph.id,
             ),
             p.coupon && t("קופון ", "Coupon ") + p.coupon,
             t("מחיר ", "Price ") + "₪" + p.estimate,
-            q &&
+            !submitted &&
+              q &&
               t("מומלץ להעלות תמונות בטווח ", "Recommended photo count ") +
                 "\u2066" +
                 q.range +
@@ -173,7 +222,8 @@ export async function drain() {
                 "את התמונות נשלב בעיקר בפזמונים. בבתי השיר ניצור עלילה בכיכובכם לפי מילות השיר.",
                 "Your photos will appear mainly in the choruses. In the verses, we’ll create a story starring you based on the lyrics.",
               ),
-            customer &&
+            !submitted &&
+              customer &&
               q &&
               t(
                 "אפשר לשלוח למשפחה ולחברים קישור לאיסוף תמונות באזור האישי.",
@@ -205,10 +255,26 @@ export async function drain() {
             signal: AbortSignal.timeout(10000),
           });
           if (!response.ok) throw Error();
+          const delivery = (await response.json?.().catch(() => undefined)) as
+            { id?: unknown } | undefined;
+          if (
+            typeof delivery?.id === "string" &&
+            /^[a-f0-9-]{36}$/i.test(delivery.id)
+          )
+            console.info("Resend accepted journey message", {
+              id: delivery.id,
+              job: job.id,
+              kind: job.kind,
+            });
         }
         await db.query("delete from journey.jobs where id=$1", [job.id]);
       } catch {
-        console.error("Project notification or cleanup pending retry");
+        console.error(
+          job.attempts >= 12
+            ? "Journey job exhausted"
+            : "Project notification or cleanup pending retry",
+          { job: job.id, kind: job.kind, attempt: job.attempts },
+        );
       }
     }
   } catch {

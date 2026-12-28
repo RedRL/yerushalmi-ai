@@ -17,7 +17,7 @@ import {
   DEFAULT_SUBTITLES_HIGHLIGHT_COLOR,
 } from '../../core/config/pricing.config';
 import { EventDate } from './date';
-import { Component, HostListener, inject, viewChild } from '@angular/core';
+import { Component, ElementRef, HostListener, inject, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { api, Limits, Product, validEmail, View } from './common';
 import { StylePreviewPlayer } from '../configurator/experience/style-preview-player.service';
@@ -159,6 +159,65 @@ export class Area extends View {
     if (this.home === '/weddings') document.documentElement.classList.add('weddings-theme');
     if (!this.collection) void this.load();
   }
+  sessionDialog = viewChild<ElementRef<HTMLDialogElement>>('sessionDialog');
+  expired = false;
+  reauthError = '';
+  expire() {
+    if (!this.projects || this.expired) return;
+    this.expired = true;
+    this.code = '';
+    this.sent = false;
+    this.reauthError = '';
+    this.demoCode = '';
+    const dialog = this.sessionDialog()?.nativeElement;
+    if (dialog && !dialog.open) dialog.showModal();
+    this.cd.markForCheck();
+  }
+  async reconnect(verify: boolean) {
+    if (
+      this.busy ||
+      !this.expired ||
+      !validEmail(this.email.trim()) ||
+      (verify && this.loginBlocked)
+    )
+      return;
+    this.busy = true;
+    this.reauthError = '';
+    try {
+      const result = await api<{ demoCode?: string }>('login', {
+        email: this.email.trim(),
+        ...(verify ? { code: this.code.trim() } : {}),
+      });
+      this.code = '';
+      if (!verify) {
+        this.sent = true;
+        this.demoCode = result.demoCode ?? '';
+        return;
+      }
+      this.sent = false;
+      this.demoCode = '';
+      const projects = await api<Project[]>('projects', { language: this.i.locale() });
+      if (this.current && !projects.some((p) => p.id === this.current!.id)) {
+        this.reauthError = this.t('התחברו עם המייל של הפרויקט', 'Use the email for this project');
+        return;
+      }
+      const active = this.current;
+      this.projects = projects.map((p) => (active && p.id === active.id ? active : p));
+      this.expired = false;
+      this.error = '';
+      this.sessionDialog()?.nativeElement.close();
+      if (this.dirty) await this.save();
+      this.photos()?.refreshList();
+    } catch (e) {
+      this.reauthError =
+        e === 429
+          ? this.t('חכו כמה דקות ונסו שוב', 'Please wait and retry')
+          : this.t('הכניסה לא הושלמה. נסו שוב', 'Sign-in failed. Please retry');
+    } finally {
+      this.busy = false;
+      this.cd.markForCheck();
+    }
+  }
   async run(fn: () => Promise<void>) {
     if (this.busy) return;
     this.busy = true;
@@ -166,6 +225,10 @@ export class Area extends View {
     try {
       await fn();
     } catch (e) {
+      if (e === 401 && this.projects) {
+        this.expire();
+        return;
+      }
       this.error =
         e === 429
           ? this.t('המתינו כמה דקות לפני ניסיון נוסף', 'Please wait a few minutes before retrying')
@@ -193,14 +256,14 @@ export class Area extends View {
     });
   }
   async login(verify: boolean) {
-    if (this.loginBlocked) {
+    if (verify ? !this.sent || this.loginBlocked : !validEmail(this.email.trim())) {
       this.cd.markForCheck();
       return;
     }
     await this.run(async () => {
       const response = await api<{ demoCode?: string }>('login', {
-        email: this.email,
-        ...(verify ? { code: this.code } : {}),
+        email: this.email.trim(),
+        ...(verify ? { code: this.code.trim() } : {}),
       });
       this.demoCode = response.demoCode ?? '';
       this.sent = true;
@@ -355,7 +418,7 @@ export class Area extends View {
   }
   async save() {
     const p = this.current;
-    if (!p || !this.dirty || this.saving || this.conflict) return;
+    if (!p || this.expired || !this.dirty || this.saving || this.conflict) return;
     this.saving = true;
     this.failed = false;
     this.dirty = false;
@@ -372,11 +435,7 @@ export class Area extends View {
       this.failed = true;
       this.dirty = true;
       this.conflict = e === 409;
-      if (e === 401)
-        this.error = this.t(
-          'פג תוקף הכניסה. התחברו בלשונית חדשה ונסו שוב כאן.',
-          'Sign in again in a new tab and retry here.',
-        );
+      if (e === 401) this.expire();
     } finally {
       this.saving = false;
       this.cd.markForCheck();
@@ -926,7 +985,7 @@ export class Area extends View {
     if (this.failed)
       return this.t('השמירה נכשלה. נסו לשמור שוב', 'Save failed. Please retry saving');
     if (this.saving || this.dirty) return this.t('שומרים את הפרטים…', 'Saving details…');
-    if (this.photos()?.busy || this.photos()?.pending || this.photos()?.hasPhotoChanges)
+    if (this.photos()?.busy || this.photos()?.pending || this.photos()?.pendingRemovals.length)
       return this.t('ממתינים לסיום עדכון התמונות…', 'Waiting for photo updates…');
     return '';
   }
@@ -956,7 +1015,7 @@ export class Area extends View {
     );
   }
   get submitBlocked() {
-    return !!(this.missing || this.finishBlocker || this.photoWarning);
+    return !!(this.missing || this.finishBlocker || this.expired);
   }
   reviewSubmission(dialog: HTMLDialogElement) {
     if (!this.submitBlocked) dialog.showModal();

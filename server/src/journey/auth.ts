@@ -28,7 +28,7 @@ async function auth(path: string, body?: object, token?: string) {
     signal: AbortSignal.timeout(12000),
   });
   if (r.status === 429) throw new Failure(429);
-  if (path === 'otp' && (r.ok || r.status === 422)) return {};
+  if (path === 'otp' && r.ok) return {};
   if (!r.ok) throw new Failure(r.status >= 500 ? 503 : 401);
   return path === 'logout' ? {} : (r.json() as Promise<Record<string, unknown>>);
 }
@@ -45,9 +45,9 @@ export async function login(req: Request, res: Response) {
     .regex(/^\d{6,10}$/)
     .parse(req.body.code);
   const result = await auth('verify', { email: address, token, type: 'email' });
-  res.cookie('journey', z.string().parse(result.access_token), {
+  res.cookie('journey', z.string().min(1).parse(result.access_token), {
     ...options,
-    maxAge: Math.min(Number(result.expires_in), 3600) * 1000,
+    maxAge: Math.min(z.number().int().positive().parse(result.expires_in), 3600) * 1000,
   });
 }
 export async function logout(req: Request, res: Response) {

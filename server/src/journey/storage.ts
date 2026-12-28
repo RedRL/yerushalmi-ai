@@ -26,6 +26,7 @@ function bucket(key: string) {
   if (
     !env.isProduction ||
     env.storageProvider !== 'r2' ||
+    !process.env.JOURNEY_PRIVATE_BUCKET ||
     process.env.PROJECT_STORAGE !== 'r2' ||
     env.nodeEnv === 'test'
   )
@@ -36,7 +37,8 @@ function bucket(key: string) {
     endpoint: 'https://' + r.accountId + '.r2.cloudflarestorage.com',
     credentials: { accessKeyId: r.accessKeyId, secretAccessKey: r.secretAccessKey },
   });
-  return { Key: key, Bucket: r.bucketName };
+  if(!/^journey\/[a-f0-9-]{36}\/[a-f0-9-]{36}$/.test(key))throw Error();
+  return { Key: key, Bucket: process.env.JOURNEY_PRIVATE_BUCKET };
 }
 const local = () => !env.isProduction;
 export const storage = {

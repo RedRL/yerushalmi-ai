@@ -1,8 +1,18 @@
 import { Pool, PoolClient } from 'pg';
 import { env } from '../config/env';
 const url = process.env.JOURNEY_DATABASE_URL;
-if (url && !env.isProduction && !['localhost', '127.0.0.1', '[::1]'].includes(new URL(url).hostname))
+if (
+  url &&
+  !env.isProduction &&
+  !['localhost', '127.0.0.1', '[::1]'].includes(new URL(url).hostname)
+)
   throw Error('Use local PostgreSQL in development');
+if (
+  url &&
+  env.isProduction &&
+  [...new URL(url).searchParams.keys()].some((k) => k.toLowerCase().startsWith('ssl'))
+)
+  throw Error('Use the server TLS configuration');
 export const db = new Pool({
   connectionString: process.env.JOURNEY_DATABASE_URL,
   max: 6,

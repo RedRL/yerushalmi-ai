@@ -23,6 +23,7 @@ async function main() {
   const sql = new PGlite();
   await sql.exec('create role anon; create role authenticated; create schema auth; create table auth.users(id uuid primary key default gen_random_uuid(), email text unique);');
   await sql.exec(readFileSync('migrations/001_projects.sql', 'utf8'));
+  await sql.exec(readFileSync('migrations/004_submission_receipt.sql', 'utf8'));
   function adapter(connection: PGlite | Transaction) {
     return {
       async query(statement: string, args?: unknown[]) {

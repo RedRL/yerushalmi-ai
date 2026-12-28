@@ -21,9 +21,24 @@ function linkToken(id: string, nonce: string) {
 const services = { db, transaction, user, login, logout, drain };
 export function createJourney({ db, transaction, user, login, logout, drain } = services) {
   const journey = express.Router();
+  const pilot = () => env.isProduction && process.env.JOURNEY_RELEASE === 'pilot';
+  const allowed = (email?: string) =>
+    !pilot() || (!!email && email === process.env.JOURNEY_PILOT_EMAIL?.trim().toLowerCase());
   journey.use((req, res, next) => {
     res.set('Cache-Control', 'private, no-store');
     if (!env.clientOrigins.includes(req.get('origin') || '') || req.get('x-journey') !== '1') {
+      res.sendStatus(403);
+      return;
+    }
+    if (env.isProduction && !pilot() && process.env.JOURNEY_RELEASE !== 'public') {
+      res.sendStatus(503);
+      return;
+    }
+    if (
+      pilot() &&
+      ['/login', '/inquiries'].includes(req.path.toLowerCase().replace(/\/+$/, '')) &&
+      (typeof req.body?.email !== 'string' || !allowed(req.body.email.trim().toLowerCase()))
+    ) {
       res.sendStatus(403);
       return;
     }
@@ -77,12 +92,18 @@ export function createJourney({ db, transaction, user, login, logout, drain } = 
             ])
           ).rows[0];
           if (!old) throw new Failure(409);
-          return { reference: old.reference, total: old.estimate, limits: limits(old), created: false };
+          return {
+            reference: old.reference,
+            total: old.estimate,
+            limits: limits(old),
+            created: false,
+          };
         }
         await c.query('insert into journey.details(project) values($1)', [p.id]);
-        await c.query("insert into journey.jobs(project,kind) values($1,'business'),($1,'customer')", [
-          p.id,
-        ]);
+        await c.query(
+          "insert into journey.jobs(project,kind) values($1,'business'),($1,'customer')",
+          [p.id],
+        );
         return { reference: p.reference, total: price.total, limits: limits(p), created: true };
       });
       void drain();
@@ -103,6 +124,7 @@ export function createJourney({ db, transaction, user, login, logout, drain } = 
     '/projects',
     route(async (req) => {
       const u = await user(req);
+      if (!allowed(u.email)) throw new Failure(403);
       return transaction(async (c) => {
         await c.query(
           'insert into journey.profiles(id,email,language) values($1,$2,$3) on conflict(id) do update set email=excluded.email,updated_at=now()',
@@ -129,12 +151,20 @@ export function createJourney({ db, transaction, user, login, logout, drain } = 
       });
     }),
   );
-  async function owned(req: Request, fn: (c: PoolClient, p: Project) => Promise<unknown>, write = true) {
+  async function owned(
+    req: Request,
+    fn: (c: PoolClient, p: Project) => Promise<unknown>,
+    write = true,
+  ) {
     const u = await user(req),
       id = z.string().uuid().parse(req.body.id);
+    if (!allowed(u.email)) throw new Failure(403);
     return transaction(async (c) => {
       const p = (
-        await c.query('select * from journey.projects where id=$1 and owner=$2 for update', [id, u.id])
+        await c.query('select * from journey.projects where id=$1 and owner=$2 for update', [
+          id,
+          u.id,
+        ])
       ).rows[0];
       if (!p) throw new Failure(404);
       if (write && p.status !== 'inquiry') throw new Failure(409);
@@ -195,10 +225,16 @@ export function createJourney({ db, transaction, user, login, logout, drain } = 
       await owned(req, async (c, p) => {
         const d = (await c.query('select * from journey.details where project=$1', [p.id])).rows[0];
         const count = await photoCount(c, p.id);
-        if (d.version !== req.body.version || missing(p, d.data, count).length) throw new Failure(409);
-        await c.query("update journey.projects set status='ready',updated_at=now() where id=$1", [p.id]);
+        if (d.version !== req.body.version || missing(p, d.data, count).length)
+          throw new Failure(409);
+        await c.query("update journey.projects set status='ready',updated_at=now() where id=$1", [
+          p.id,
+        ]);
         await c.query('update journey.links set revoked=true where project=$1', [p.id]);
-        await c.query("insert into journey.jobs(project,kind) values($1,'ready')", [p.id]);
+        await c.query(
+          "insert into journey.jobs(project,kind) values($1,'ready'),($1,'submitted')",
+          [p.id],
+        );
       });
       void drain();
     }),
@@ -224,15 +260,18 @@ export function createJourney({ db, transaction, user, login, logout, drain } = 
     ),
   );
   async function photoCount(c: PoolClient, id: string) {
-    return (await c.query('select count(*)::int n from journey.photos where project=$1', [id])).rows[0]
-      .n;
+    return (await c.query('select count(*)::int n from journey.photos where project=$1', [id]))
+      .rows[0].n;
   }
-  async function uploadAccess(req: Request, fn: (c: PoolClient, p: Project) => Promise<unknown>) {
+  async function uploadAccess(
+    req: Request,
+    fn: (c: PoolClient, p: Project) => Promise<unknown>,
+    checkLimit = true,
+  ) {
     const check = async (c: PoolClient, p: Project) => {
       const q = limits(p);
-      if (!q || p.status !== 'inquiry') throw new Failure(403);
-      const count = await photoCount(c, p.id);
-      if (count >= q.max) throw new Failure(422);
+      if (!allowed(p.email) || !q || p.status !== 'inquiry') throw new Failure(403);
+      if (checkLimit && (await photoCount(c, p.id)) >= q.max) throw new Failure(422);
       return fn(c, p);
     };
     if (!req.body.token) return owned(req, check);
@@ -282,7 +321,7 @@ export function createJourney({ db, transaction, user, login, logout, drain } = 
         return;
       }
       if (processing >= 3) {
-        res.sendStatus(429);
+        res.set('Retry-After', '2').sendStatus(429);
         return;
       }
       processing++;
@@ -312,11 +351,31 @@ export function createJourney({ db, transaction, user, login, logout, drain } = 
         })
         .parse(metadata);
       if (req.body.token && !req.body.contributor) throw new Failure(400);
-      const project = await uploadAccess(req, async (_, p) => p.id);
+      const project = await uploadAccess(req, async (_, p) => p.id, false);
 
       const image = await decode(raw).catch(() => {
         throw new Failure(415);
       });
+      const hash = digest(image.bytes);
+      const duplicate = await uploadAccess(
+        req,
+        async (c, p) => {
+          if (p.id !== project) throw new Failure(403);
+          if (
+            (
+              await c.query('select 1 from journey.photos where project=$1 and digest=$2', [
+                p.id,
+                hash,
+              ])
+            ).rowCount
+          )
+            return true;
+          if ((await photoCount(c, p.id)) >= limits(p)!.max) throw new Failure(422);
+          return false;
+        },
+        false,
+      );
+      if (duplicate) return;
       const id = randomUUID(),
         key = 'journey/' + project + '/' + id;
       const job = (
@@ -338,7 +397,7 @@ export function createJourney({ db, transaction, user, login, logout, drain } = 
             req.body.filename,
             image.bytes.length,
             image.mime,
-            digest(image.bytes),
+            hash,
             req.body.contributor,
             !!req.body.token,
             req.body.note,
@@ -346,7 +405,9 @@ export function createJourney({ db, transaction, user, login, logout, drain } = 
           ],
         );
         if (r.rowCount) {
-          const removed = await c.query('delete from journey.jobs where id=$1 and attempts=0', [job.id]);
+          const removed = await c.query('delete from journey.jobs where id=$1 and attempts=0', [
+            job.id,
+          ]);
           if (!removed.rowCount) throw new Failure(409);
         }
       });
@@ -399,11 +460,10 @@ export function createJourney({ db, transaction, user, login, logout, drain } = 
         const version = z.number().int().nonnegative().parse(req.body.version);
         if (
           !(
-            await c.query('select 1 from journey.photos where project=$1 and id=$2 and version=$3', [
-              p.id,
-              id,
-              version,
-            ])
+            await c.query(
+              'select 1 from journey.photos where project=$1 and id=$2 and version=$3',
+              [p.id, id, version],
+            )
           ).rowCount
         )
           throw new Failure(409);

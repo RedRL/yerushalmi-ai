@@ -127,6 +127,7 @@ export const details = z
 import quantities from "./quantities.json";
 export { quantities };
 export interface Project {
+  email?: string;
   id: string;
   product: string;
   duration: keyof typeof quantities;

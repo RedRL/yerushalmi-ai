@@ -54,6 +54,14 @@
               ],
               "outputHashing": "all"
             },
+            "parallel": {
+              "fileReplacements": [
+                {
+                  "replace": "src/environments/journey-api.ts",
+                  "with": "src/environments/journey-api.parallel.ts"
+                }
+              ]
+            },
             "development": {
               "optimization": false,
               "extractLicenses": false,

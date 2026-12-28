@@ -802,7 +802,7 @@
       }
     </fieldset>
     @if (p.limits) {
-      <app-photos
+      <app-photos (expired)="expire()"
         [project]="p"
         [rights]="d.rights"
         (rightsChange)="d.rights = $event; change()"
@@ -817,10 +817,7 @@
       @let fields = missing;
       @let blocker = finishBlocker;
       @let warning = photoWarning;
-      @let tip =
-        (fields ? i.tf('validation.completeFields', { fields: fields }) : blocker) +
-        ((fields || blocker) && warning ? ' · ' : '') +
-        warning;
+      @let tip = fields ? i.tf('validation.completeFields', { fields: fields }) : blocker;
       <div class="configurator__submit-wrap" [class.configurator__submit-wrap--blocked]="!!tip">
         @if (tip) {
           <span class="configurator__nav-tooltip" role="tooltip" id="finish-tip">{{ tip }}</span>
@@ -881,5 +878,21 @@
   }
   @if (error && projects) {
     <p role="alert">{{ error }}</p>
+  }
+  @if(projects){
+  <dialog #sessionDialog class="project-dialog" aria-labelledby="resume-heading" (cancel)="$event.preventDefault()">
+    <h2 id="resume-heading">{{t('נדרשת כניסה חוזרת','Sign in again')}}</h2>
+    <p>{{t('השאירו את הדף פתוח כדי לשמור על הטיוטה והתמונות שבחרתם. אחרי הכניסה אפשר להמשיך בהעלאה.', 'Keep this page open to preserve your draft and selected photos. Resume uploads after signing in.')}}</p>
+    <form (ngSubmit)="reconnect(sent)" novalidate>
+      <label>{{t('מייל','Email')}}<input type="email" class="field__control" name="resumeEmail" [(ngModel)]="email" (ngModelChange)="sent=false;code=''" autocomplete="email" dir="ltr"></label>
+      @if(sent){
+        @if(demoCode){<strong>{{demoCode}}</strong>}
+        <label>{{t('קוד מהמייל','Email code')}}<input name="resumeCode" class="field__control" [(ngModel)]="code" inputmode="numeric" autocomplete="one-time-code" dir="ltr"></label>
+        <button type="button" [disabled]="busy" (click)="reconnect(false)">{{t('שלחו שוב','Resend')}}</button>
+      }
+      @if(reauthError){<p role="alert">{{reauthError}}</p>}
+      <button class="primary" [disabled]="busy || loginBlocked">{{sent?t('המשך','Continue'):t('שלחו לי קוד','Send code')}}</button>
+    </form>
+  </dialog>
   }
 </main>

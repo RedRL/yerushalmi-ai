@@ -22,13 +22,19 @@ afterEach(() => {
 it('keeps failed mail queued and retries with the same key and a login URL without secrets', async () => {
   vi.stubEnv('JOURNEY_DATABASE_URL', 'mock');
   vi.stubEnv('JOURNEY_MAIL', 'enabled');
+  vi.stubEnv('JOURNEY_RELEASE', 'public');
   const send = vi.fn().mockResolvedValueOnce({ ok: false }).mockResolvedValueOnce({ ok: true });
   vi.stubGlobal('fetch', send);
   vi.spyOn(console, 'error').mockImplementation(() => {});
   const job = { kind: 'customer', id: 'mail-id', project: 'private-project' };
   const project = {
-    product: 'premium', language: 'en', reference: '10001', name: 'Demo',
-    email: 'demo@example.test', experience: 'weddings', estimate: 1380,
+    product: 'premium',
+    language: 'en',
+    reference: '10001',
+    name: 'Demo',
+    email: 'demo@example.test',
+    experience: 'weddings',
+    estimate: 1380,
   };
   for (let i = 0; i < 2; i++) {
     query.mockResolvedValueOnce({ rows: [job] }).mockResolvedValueOnce({ rows: [project] });
@@ -49,4 +55,79 @@ it('keeps failed mail queued and retries with the same key and a login URL witho
     expect(mail.text).not.toContain(job.project);
     expect(mail.text).not.toContain('private@example.test');
   }
+});
+it('strips control characters from customer and questionnaire text in mail', async () => {
+  vi.stubEnv('JOURNEY_DATABASE_URL', 'mock');
+  vi.stubEnv('JOURNEY_MAIL', 'enabled');
+  vi.stubEnv('JOURNEY_RELEASE', 'public');
+  const send = vi.fn().mockResolvedValue({ ok: true });
+  vi.stubGlobal('fetch', send);
+  vi.stubEnv('STAFF_ACCESS_ISSUER', 'https://test.cloudflareaccess.com');
+  vi.stubEnv('STAFF_ORIGIN', 'https://staff.example.test');
+  vi.stubEnv('STAFF_ACCESS_AUD', 'aud');
+  vi.stubEnv('STAFF_EMAIL', 'staff@example.test');
+  const job = { kind: 'ready', id: 'mail-ready', project: 'private-project' };
+  const project = {
+    product: 'premium',
+    language: 'he',
+    reference: '10002',
+    name: 'Demo\u0007Name',
+    phone: '050\u0000123',
+    email: 'demo@example.test',
+    experience: 'clips',
+    occasion: 'birthday\u0001',
+    description: 'Hello\u0008world',
+    estimate: 1380,
+  };
+  query.mockImplementation(async (sql: string) => {
+    if (sql.includes('update journey.jobs')) return { rows: [job] };
+    if (sql.includes('from journey.projects')) return { rows: [project] };
+    if (sql.includes('from journey.details d'))
+      return { rows: [{ filename: 'pic\u0007.jpg', id: 'photo-1' }] };
+    if (sql.includes('from journey.details'))
+      return { rows: [{ data: { story: 'Story\u0007line', genres: ['pop'] } }] };
+    if (sql.includes('count(*)')) return { rows: [{ n: 1 }] };
+    return { rows: [] };
+  });
+  await drain();
+  expect(send).toHaveBeenCalled();
+  const mail = JSON.parse(send.mock.calls[0][1].body);
+  expect(mail.text).toContain('https://staff.example.test/api/production/private-project.zip');
+  expect(mail.text).toContain('DemoName');
+  expect(mail.text).toContain('050123');
+  expect(mail.text).toContain('birthday');
+  expect(mail.text).toContain('Helloworld');
+  expect(mail.text).toContain('Storyline');
+  expect(mail.text).toContain('pic.jpg');
+  expect(mail.text).not.toMatch(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/);
+});
+
+it('sends a separate locked-project receipt without the staff link or an invitation to upload', async () => {
+  vi.stubEnv('JOURNEY_RELEASE', 'public');
+  vi.stubEnv('JOURNEY_MAIL', 'enabled');
+  vi.stubEnv('JOURNEY_DATABASE_URL', 'mock');
+  const send = vi.fn().mockResolvedValue(Response.json({}));
+  vi.stubGlobal('fetch', send);
+  query
+    .mockReset()
+    .mockResolvedValueOnce({ rows: [{ id: 'receipt', kind: 'submitted', project: 'id' }] })
+    .mockResolvedValueOnce({
+      rows: [
+        {
+          id: 'id',
+          name: 'Demo',
+          email: 'demo@example.test',
+          language: 'en',
+          reference: 42,
+          experience: 'clips',
+          product: 'premium',
+        },
+      ],
+    })
+    .mockResolvedValueOnce({ rows: [] });
+  await drain();
+  const mail = JSON.parse(send.mock.calls[0][1].body);
+  expect(mail.to).toEqual(['demo@example.test']);
+  expect(mail.text).toContain('Editing is now locked');
+  expect(mail.text).not.toMatch(/Invite friends|production\/|Recommended photo/);
 });
