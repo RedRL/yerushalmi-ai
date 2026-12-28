@@ -2,6 +2,13 @@ const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const PHONE_PATTERN = /^\+?[0-9][0-9\s().-]{6,}[0-9]$/;
 
 const BLOCKED_KEYS = new Set([
+  'project_id',
+  'projectid',
+  'token',
+  'access_token',
+  'collection_token',
+  'note',
+  'description',
   'email',
   'phone',
   'name',
@@ -59,6 +66,7 @@ const UTM_KEYS = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'ut
 export function sanitizeTrackedUrl(input: string, options: { includeGclid?: boolean } = {}): string {
   try {
     const url = new URL(input, 'https://yerushalmi.ai');
+    if (/^\/(collect|(clips|weddings)\/projects)(\/|$)/.test(url.pathname)) return url.origin + '/' + url.pathname.split('/').slice(1,url.pathname.startsWith('/collect')?2:3).join('/');
     const kept = new URLSearchParams();
     for (const key of UTM_KEYS) {
       const value = url.searchParams.get(key);

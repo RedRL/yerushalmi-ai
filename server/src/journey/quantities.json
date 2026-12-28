@@ -1,0 +1,5 @@
+{
+ "short":{"min":25,"range":"30–45","max":60},
+ "medium":{"min":50,"range":"55–75","max":90},
+ "long":{"min":75,"range":"80–105","max":120}
+}

@@ -1,0 +1,885 @@
+<main class="sheet project-area">
+  <nav>
+    @if (current) {
+      <button [disabled]="locked" (click)="close()">‹ {{ t('חזרה', 'Back') }}</button>
+    }
+    @if (projects && !current) {
+      <button [disabled]="busy" (click)="logout()">{{ t('יציאה', 'Log out') }}</button>
+    } @else {
+      <a [href]="home">{{ t('חזרה לאתר', 'Back to site') }}</a>
+    }
+  </nav>
+  @if (collection) {
+    <h1>{{ t('אוספים תמונות יחד', 'Collect photos together') }}</h1>
+    <app-photos [token]="token" (working)="uploading = $event" />
+  } @else if (!projects) {
+    <h1>{{ t('האזור האישי שלי', 'My projects') }}</h1>
+    <p>
+      {{
+        t(
+          'הזינו את המייל מהפנייה. נשלח קוד חד־פעמי לכניסה מכל מכשיר.',
+          'Use your inquiry email. We’ll send a one-time code to sign in on any device.'
+        )
+      }}
+    </p>
+    <form novalidate (ngSubmit)="login(sent)">
+      <label
+        >{{ t('מייל', 'Email')
+        }}<input
+          class="field__control"
+          type="email"
+          dir="ltr"
+          autocomplete="email"
+          name="email"
+          [(ngModel)]="email"
+          (ngModelChange)="sent = false; error = ''"
+      /></label>
+      @if (sent) {
+        <p role="status">
+          @if (demoCode) {
+            {{ t('מצב הדגמה מקומי · הזינו את הקוד', 'Local demo · Enter this code') }}
+            <strong dir="ltr">{{ demoCode }}</strong>
+          } @else {
+            {{ t('בדקו את תיבת הדואר וגם את תיקיית הספאם.', 'Check your inbox and spam folder.') }}
+          }
+        </p>
+        <label
+          >{{ t('קוד מהמייל', 'Email code')
+          }}<input
+            class="field__control"
+            dir="ltr"
+            inputmode="numeric"
+            autocomplete="one-time-code"
+            pattern="[0-9]{6,10}"
+            name="code"
+            [(ngModel)]="code"
+            (ngModelChange)="error = ''"
+        /></label>
+        <button type="button" [disabled]="busy" (click)="login(false)">
+          {{ t('שלחו שוב', 'Resend') }}
+        </button>
+      }
+      @let tip = loginTip;
+      <div class="configurator__submit-wrap" [class.configurator__submit-wrap--blocked]="!!tip">
+        @if (tip) {
+          <span id="login-tip" class="configurator__nav-tooltip" role="tooltip">{{ tip }}</span>
+        }
+        <button
+          class="primary"
+          [attr.aria-disabled]="loginBlocked || busy"
+          [attr.aria-describedby]="tip ? 'login-tip' : null"
+        >
+          {{ sent ? t('כניסה', 'Sign in') : t('שלחו לי קוד', 'Send code') }}
+        </button>
+      </div>
+    </form>
+  } @else if (!current) {
+    <h1>{{ t('הפרויקטים שלי', 'My projects') }}</h1>
+    @for (p of projects; track p.id) {
+      <article>
+        @if (p.status === 'inquiry') {
+          <button class="row" [disabled]="busy" (click)="open(p)">
+            <strong>{{ label(p.product) }} · #{{ p.reference }}</strong> {{ status(p) }} ›
+          </button>
+          @if (p.payment === 'unpaid') {
+            <button
+              class="delete"
+              [disabled]="busy"
+              aria-haspopup="dialog"
+              (click)="deleting = p; deleteDialog.showModal()"
+            >
+              {{ t('מחיקת טיוטה', 'Delete draft') }}
+            </button>
+          }
+        } @else {
+          <strong>{{ label(p.product) }} · #{{ p.reference }} · {{ status(p) }}</strong>
+          <p>
+            {{ t('הפרויקט נעול. לשינויים', 'This project is locked. For changes') }}
+            <a [href]="'/' + p.experience + '#contact-' + p.reference">{{
+              t('פנו אלינו', 'contact us')
+            }}</a>
+          </p>
+        }
+      </article>
+    } @empty {
+      <p>{{ t('עדיין אין פניות בחשבון הזה.', 'No inquiries for this email yet.') }}</p>
+    }
+    <dialog
+      #deleteDialog
+      class="project-dialog"
+      aria-labelledby="delete-heading"
+      aria-describedby="delete-warning"
+      (close)="deleting = undefined"
+    >
+      <h2 id="delete-heading">{{ t('למחוק את הטיוטה?', 'Delete this draft?') }}</h2>
+      @if (deleting; as draft) {
+        <strong
+          >{{ label(draft.product) }} · <bdi>#{{ draft.reference }}</bdi></strong
+        >
+      }
+      <p id="delete-warning">
+        {{
+          t(
+            'הטיוטה וכל התמונות שהועלו אליה יימחקו לצמיתות וקישור השיתוף יפסיק לעבוד. לא ניתן לבטל את המחיקה.',
+            'The draft and all its photos will be permanently deleted. The sharing link will stop working. This cannot be undone.'
+          )
+        }}
+      </p>
+      <div class="actions">
+        <button type="button" autofocus (click)="deleteDialog.close()">
+          {{ t('ביטול', 'Cancel') }}
+        </button>
+        <button type="button" class="destructive" (click)="removeProject(deleteDialog)">
+          {{ t('מחיקה לצמיתות', 'Delete permanently') }}
+        </button>
+      </div>
+    </dialog>
+    <a class="new" [href]="home + '#configurator'"
+      >＋ {{ t('פתיחת פרויקט חדש', 'Start a new project') }}</a
+    >
+  } @else {
+    @let p = current;
+    <h1>{{ label(p.product) }} · #{{ p.reference }}</h1>
+    <p>
+      {{ label(p.product) }}
+      @if (p.limits) {
+        · {{ t('כ־2–3 דקות', 'About 2–3 minutes') }}
+      }
+    </p>
+    <p>
+      {{ p.confirmed !== null ? t('מחיר מאושר', 'Confirmed') : t('מחיר', 'Price') }}
+      {{ currency.format(p.confirmed ?? p.estimate) }} ·
+      {{
+        p.payment === 'paid'
+          ? t('שולם', 'Paid')
+          : p.payment === 'refunded'
+            ? t('הוחזר', 'Refunded')
+            : t('טרם שולם', 'Unpaid')
+      }}
+      · {{ status(p) }}
+    </p>
+    <p>
+      {{ t('לשינוי חבילה או אורך', 'To change your package or duration,') }}
+      <a
+        [href]="'/' + p.experience + '#contact-' + p.reference"
+        target="_blank"
+        rel="noopener noreferrer"
+        >{{ t('פנו אלינו', 'contact us') }}</a
+      >
+      {{ t('בצירוף מספר הפנייה', 'with inquiry number') }} <bdi>#{{ p.reference }}</bdi
+      >. {{ t('אפשר גם', 'You can also') }}
+      <a [href]="home + '#configurator'" target="_blank" rel="noopener">{{
+        t('לפתוח פרויקט חדש', 'start a new project')
+      }}</a
+      >.
+      {{
+        t(
+          'נתחיל בהפקה רק אחרי קבלת החומרים, אישור שלנו ותשלום מלא.',
+          'Production starts after we receive all materials, approve the project and receive full payment.'
+        )
+      }}
+    </p>
+    @if (p.product === 'premium') {
+      <p>
+        {{
+          t(
+            'את התמונות שלכם נשלב בעיקר בפזמונים. בבתי השיר ניצור עלילה בכיכובכם לפי מילות השיר. לשינויים ולבקשות מיוחדות אפשר לפנות אלינו בכתב או בשיחת הטלפון.',
+            'We’ll use your photos mainly in the choruses. For the verses, we’ll create a story starring you based on the lyrics. You can request changes in writing or during our call.'
+          )
+        }}
+      </p>
+    }
+
+    <p role="status">
+      {{
+        failed
+          ? t('השמירה נכשלה', 'Save failed')
+          : saving || dirty
+            ? t('שומרים…', 'Saving…')
+            : t('פרטי הטופס נשמרו · ', 'Form details saved · ') + savedTime
+      }}
+    </p>
+    @if (conflict) {
+      <p role="alert">
+        {{
+          t(
+            'גרסה חדשה נשמרה במכשיר אחר. העתיקו שינויים שתרצו לשמור לפני טעינה מחדש.',
+            'New version on another device. Copy your edits before reloading.'
+          )
+        }}
+      </p>
+      <button (click)="reload()">{{ t('טעינת גרסת השרת', 'Reload server version') }}</button>
+    } @else if (failed) {
+      <button (click)="save()">{{ t('ניסיון נוסף', 'Retry') }}</button>
+    }
+    <p class="date-note">{{ optionalHint }}</p>
+    <fieldset [disabled]="p.status !== 'inquiry' || busy">
+      <details class="event-details">
+        <summary>✓ {{ t('פרטי האירוע', 'Event details') }}</summary>
+
+        <p>{{ occasionLabel(p.occasion) }}</p>
+        <app-event-date
+          [label]="i.t('details.eventDate.heading') + t(' (רשות)', ' (optional)')"
+          [value]="d.date"
+          (valueChange)="d.date = $event; change()"
+        />
+        <p class="date-note" id="delivery-note">{{ i.t('details.eventDate.description') }}</p>
+      </details>
+      <details open>
+        <summary>
+          {{ storySectionDone ? '✓' : '○' }}
+          {{
+            writingSong
+              ? t('הסיפור והאנשים', 'Your story and people')
+              : t('מי במרכז הקליפ?', 'Who is the video about?')
+          }}
+        </summary>
+        <h3>
+          {{
+            p.product === 'song_only'
+              ? t('מי מכין את השיר?', 'Who is preparing the song?')
+              : t('מי מכין את הקליפ?', 'Who is preparing the video?')
+          }}
+        </h3>
+        <div class="choice-row">
+          @for (c of creators; track c) {
+            <button
+              class="choice-chip"
+              [class.choice-chip--on]="d.creator === c"
+              [attr.aria-pressed]="d.creator === c"
+              (click)="d.creator = c; change()"
+            >
+              {{ creatorLabel(c) }}
+            </button>
+          }
+        </div>
+        @if (d.creator) {
+          @if (rules.relation) {
+            <label
+              >{{ relationLabel
+              }}<input
+                class="field__control"
+                maxlength="120"
+                [(ngModel)]="d.relation"
+                (ngModelChange)="change()"
+            /></label>
+          }
+          @if (couple) {
+            <div class="grid">
+              <label
+                >{{ t('שם בן/בת הזוג הראשון/ה', "First partner's name")
+                }}<input
+                  class="field__control"
+                  maxlength="80"
+                  [(ngModel)]="d.partner1Name"
+                  (ngModelChange)="change()"
+              /></label>
+              <label
+                >{{ t('שם בן/בת הזוג השני/ה', "Second partner's name")
+                }}<input
+                  class="field__control"
+                  maxlength="80"
+                  [(ngModel)]="d.partner2Name"
+                  (ngModelChange)="change()"
+              /></label>
+            </div>
+          } @else {
+            <label
+              >{{ nameLabel
+              }}<input
+                class="field__control"
+                maxlength="80"
+                [(ngModel)]="d.personName"
+                (ngModelChange)="change()"
+            /></label>
+          }
+          @if (rules.address) {
+            <p>{{ addressPrompt }}</p>
+            <div class="choice-row">
+              @for (id of addresses; track id) {
+                <button
+                  class="choice-chip"
+                  [class.choice-chip--on]="d.addressAs === id"
+                  [attr.aria-pressed]="d.addressAs === id"
+                  (click)="d.addressAs = id; change()"
+                >
+                  {{ addressLabel(id) }}
+                </button>
+              }
+            </div>
+          }
+          @if (rules.age) {
+            <label
+              >{{ ageLabel
+              }}<input
+                class="field__control"
+                maxlength="20"
+                [(ngModel)]="d.age"
+                (ngModelChange)="change()"
+            /></label>
+          }
+
+          @if (rules.years) {
+            <label
+              >{{ yearsTogetherLabel
+              }}<input
+                class="field__control"
+                maxlength="40"
+                [(ngModel)]="d.yearsTogether"
+                (ngModelChange)="change()"
+            /></label>
+          }
+          @for (key of rules.fields; track key) {
+            @let field = question(key);
+            <label
+              >{{ field.label }}<small>{{ field.hint }}</small>
+              <textarea
+                class="field__control"
+                [attr.maxlength]="field.max"
+                [(ngModel)]="d[key]"
+                (ngModelChange)="change()"
+              ></textarea>
+            </label>
+          }
+          @if (briefAnswers) {
+            <p class="answer-tip" role="status">
+              {{
+                t(
+                  'עוד פרט קטן או זיכרון משותף יעזרו לנו להפוך את השיר לאישי יותר. אפשר גם להמשיך עם מה שכבר נכתב.',
+                  'One more detail or memory can make the song more personal. You can also continue as you are.'
+                )
+              }}
+            </p>
+          }
+          @if (writingSong) {
+            <p>{{ moodPrompt }}</p>
+            <div class="choice-row">
+              @for (id of moods; track id) {
+                <button
+                  class="choice-chip"
+                  [class.choice-chip--on]="d.mood === id"
+                  [attr.aria-pressed]="d.mood === id"
+                  (click)="d.mood = id; change()"
+                >
+                  {{ moodLabel(id) }}
+                </button>
+              }
+            </div>
+          }
+
+          <details class="extras">
+            <summary>
+              {{
+                writingSong
+                  ? t(
+                      'עוד פרטים שיהפכו את השיר לאישי יותר (רשות)',
+                      'Personal touches for the song (optional)'
+                    )
+                  : t('עוד פרטים לקליפ (רשות)', 'Video details (optional)')
+              }}
+            </summary>
+            @if (writingSong) {
+              @if (eventId === 'wedding') {
+                <label
+                  >{{ yearsTogetherLabel
+                  }}<input
+                    class="field__control"
+                    maxlength="40"
+                    [(ngModel)]="d.yearsTogether"
+                    (ngModelChange)="change()"
+                /></label>
+              }
+              @if (couple) {
+                <label
+                  >{{
+                    self
+                      ? t('מה תרצו לאחל לעצמכם?', 'What do you wish for yourselves?')
+                      : t('מה תרצו להגיד או לאחל להם?', 'What would you like to say or wish them?')
+                  }}<textarea
+                    class="field__control"
+                    maxlength="2000"
+                    [(ngModel)]="d.wish"
+                    (ngModelChange)="change()"
+                  ></textarea>
+                </label>
+              }
+              @if (mitzvah) {
+                <label
+                  >{{
+                    self
+                      ? t('מה החלום שלך לעתיד?', 'What do you dream of doing?')
+                      : t(
+                          gender === 'male'
+                            ? 'מה הוא חולם לעשות כשיגדל?'
+                            : 'מה היא חולמת לעשות כשתגדל?',
+                          'What do they dream of doing when they grow up?'
+                        )
+                  }}<textarea
+                    class="field__control"
+                    maxlength="2000"
+                    [(ngModel)]="d.dreams"
+                    (ngModelChange)="change()"
+                  ></textarea>
+                </label>
+              }
+              @if (eventId === 'just_because') {
+                <label
+                  >{{ t('תחביבים והרגלים מיוחדים', 'Hobbies and quirks')
+                  }}<textarea
+                    class="field__control"
+                    maxlength="2000"
+                    [(ngModel)]="d.passions"
+                    (ngModelChange)="change()"
+                  ></textarea>
+                </label>
+              }
+              <label
+                >{{
+                  t(
+                    'כינויים, משפטים קבועים ובדיחות פרטיות',
+                    'Nicknames, catchphrases and inside jokes'
+                  )
+                }}<textarea
+                  class="field__control"
+                  maxlength="500"
+                  [(ngModel)]="d.catchphrase"
+                  (ngModelChange)="change()"
+                ></textarea>
+              </label>
+              <label
+                >{{
+                  t(
+                    'אנשים, מקומות, חיות מחמד או פרטים שחשוב להזכיר',
+                    'People, places, pets or details to mention'
+                  )
+                }}<textarea
+                  class="field__control"
+                  maxlength="500"
+                  [(ngModel)]="d.peopleToMention"
+                  (ngModelChange)="change()"
+                ></textarea>
+              </label>
+              @if (p.product === 'premium') {
+                <label
+                  >{{
+                    t(
+                      'יש רעיון לסצנות או לעלילה של הקליפ?',
+                      'Any ideas for scenes or a storyline?'
+                    )
+                  }}<small>{{
+                    t(
+                      'אפשר לתאר מקום, תקופה, זיכרון או חלום. אם תשאירו את הבחירה לנו, ניצור את העלילה לפי מילות השיר.',
+                      'Describe a place, time, memory or dream. Otherwise we’ll create a story inspired by the lyrics.'
+                    )
+                  }}</small
+                  ><textarea
+                    class="field__control"
+                    maxlength="2000"
+                    [(ngModel)]="d.sceneIdeas"
+                    (ngModelChange)="change()"
+                  ></textarea>
+                </label>
+              }
+            } @else {
+              <label
+                >{{ t('כמה מילים על האנשים והאירוע', 'A little about the people and occasion')
+                }}<textarea
+                  class="field__control"
+                  maxlength="1200"
+                  [(ngModel)]="d.about1"
+                  (ngModelChange)="change()"
+                ></textarea>
+              </label>
+              <label
+                >{{
+                  t(
+                    'אילו רגעים או אנשים חשוב להבליט בקליפ?',
+                    'Which moments or people should we highlight?'
+                  )
+                }}<textarea
+                  class="field__control"
+                  maxlength="8000"
+                  [(ngModel)]="d.story"
+                  (ngModelChange)="change()"
+                ></textarea>
+              </label>
+            }
+            <label
+              >{{
+                writingSong
+                  ? t(
+                      'בקשות מיוחדות או נושאים שחשוב להימנע מהם',
+                      'Special requests or topics to avoid'
+                    )
+                  : t(
+                      'הקדשה, טקסט לקליפ או בקשות מיוחדות',
+                      'Dedication, on-screen text or special requests'
+                    )
+              }}<textarea
+                class="field__control"
+                maxlength="3000"
+                [(ngModel)]="d.instructions"
+                (ngModelChange)="change()"
+              ></textarea>
+            </label>
+          </details>
+        }
+      </details>
+      @if (p.product === 'video_existing_song') {
+        <label
+          >{{ t('שם השיר והמבצע או קישור לשיר', 'Song title and artist or link')
+          }}<input
+            class="field__control"
+            maxlength="500"
+            [(ngModel)]="d.song"
+            (ngModelChange)="change()"
+        /></label>
+      } @else {
+        <details open (toggle)="player.stop()">
+          <summary>♫ {{ t('התאמת השיר', 'Song preferences') }}</summary>
+          <h3>{{ t('שפת השיר', 'Song language') }}</h3>
+          <div class="choice-row">
+            @for (lang of languages; track lang) {
+              <button
+                type="button"
+                class="choice-chip language-choice"
+                [attr.aria-label]="languageLabel(lang)"
+                [class.choice-chip--on]="d.songLanguage === lang"
+                [attr.aria-pressed]="d.songLanguage === lang"
+                (click)="d.songLanguage = lang; change()"
+              >
+                {{ languageLabel(lang) }}
+              </button>
+            }
+          </div>
+          <h3>{{ t('סגנון מוזיקלי', 'Music style') }}</h3>
+          <p>
+            {{ styleHint }}
+          </p>
+          <div class="tone-grid tone-grid--styles">
+            @for (g of styles; track g; let j = $index) {
+              @let playing = player.playingId() === 'style:' + g;
+              <div class="music-tile">
+                <button
+                  type="button"
+                  class="tone-tile"
+                  [class.tone-tile--on]="d.genres.includes(g)"
+                  [class.tone-tile--playing]="playing"
+                  [style.--tone]="tones[g].color"
+                  [style.--ink]="tones[g].ink"
+                  [attr.aria-label]="style(g, i.locale(), true)"
+                  [attr.aria-pressed]="d.genres.includes(g)"
+                  (click)="toggle(g)"
+                >
+                  <span class="art" aria-hidden="true">{{ instruments[j] }}</span
+                  ><span class="tone-tile__eq" aria-hidden="true"><i></i><i></i><i></i></span
+                  ><span class="tone-tile__name">{{ style(g, i.locale(), true) }}</span>
+                </button>
+                @if (j < 9) {
+                  <button
+                    class="listen"
+                    [attr.aria-label]="
+                      (playing ? t('עצירה ', 'Stop ') : t('נגינה ', 'Play ')) + style(g, i.locale())
+                    "
+                    (click)="player.toggleStyle(g)"
+                  >
+                    <svg
+                      width="20"
+                      height="20"
+                      viewBox="0 0 24 24"
+                      fill="currentColor"
+                      aria-hidden="true"
+                    >
+                      @if (playing) {
+                        <rect x="5" y="5" width="14" height="14" rx="2" />
+                      } @else {
+                        <path
+                          d="M7 4.6a1 1 0 0 1 1.55-.83l11 7.4a1 1 0 0 1 0 1.66l-11 7.4A1 1 0 0 1 7 19.4Z"
+                        />
+                      }
+                    </svg>
+                  </button>
+                }
+              </div>
+            }
+          </div>
+          @if (d.genres.includes('אחר')) {
+            <label
+              >{{ d.genres.length > 1
+                ? t('איזה סגנון אחר? (רשות)', 'Which other genre? (optional)')
+                : t('איזה סגנון אחר?', 'Which other genre?')
+              }}<input
+                class="field__control"
+                maxlength="120"
+                [(ngModel)]="d.customStyle"
+                (ngModelChange)="change()"
+            /></label>
+          }
+          <label
+            >{{ t('העדפות מוזיקליות ודוגמאות (רשות)', 'Music preferences and examples (optional)')
+            }}<input
+              class="field__control"
+              maxlength="500"
+              [(ngModel)]="d.song"
+              (ngModelChange)="change()"
+          /></label>
+          <h3>{{ t('קול', 'Vocals') }}</h3>
+          <div class="tone-grid tone-grid--voices">
+            @for (v of voiceIds; track v) {
+              @let playing = player.playingId() === 'voice:' + v;
+              @let name =
+                v === 'male'
+                  ? t('זמר', 'Male')
+                  : v === 'female'
+                    ? t('זמרת', 'Female')
+                    : v === 'both'
+                      ? t('דואט', 'Duet')
+                      : t('תפתיעו אותנו', 'Surprise us');
+              <div class="music-tile">
+                <button
+                  class="tone-tile"
+                  [class.tone-tile--on]="d.voice === v"
+                  [class.tone-tile--playing]="playing"
+                  [style.--tone]="voices[v].color"
+                  [style.--ink]="voices[v].ink"
+                  [attr.aria-label]="name"
+                  [attr.aria-pressed]="d.voice === v"
+                  (click)="player.stop(); d.voice = v; change()"
+                >
+                  <span class="art vocals" aria-hidden="true"
+                    >{{ v === 'both' ? '🎙🎙' : v === 'surprise' ? '✧' : '🎙' }}<i></i></span
+                  ><span class="tone-tile__eq" aria-hidden="true"><i></i><i></i><i></i></span
+                  ><span class="tone-tile__name">{{ name }}</span>
+                </button>
+                @if (v !== 'surprise') {
+                  <button
+                    class="listen"
+                    [attr.aria-label]="
+                      (playing ? t('עצירה ', 'Stop ') : t('נגינה ', 'Play ')) + name
+                    "
+                    (click)="playing ? player.stop() : player.playVoice(v)"
+                  >
+                    <svg
+                      width="20"
+                      height="20"
+                      viewBox="0 0 24 24"
+                      fill="currentColor"
+                      aria-hidden="true"
+                    >
+                      @if (playing) {
+                        <rect x="5" y="5" width="14" height="14" rx="2" />
+                      } @else {
+                        <path
+                          d="M7 4.6a1 1 0 0 1 1.55-.83l11 7.4a1 1 0 0 1 0 1.66l-11 7.4A1 1 0 0 1 7 19.4Z"
+                        />
+                      }
+                    </svg>
+                  </button>
+                }
+              </div>
+            }
+          </div>
+        </details>
+      }
+      @if (p.limits) {
+        <details open>
+          <summary>{{ t('התאמת הקליפ', 'Video preferences') }}</summary>
+          <h3>{{ t('יחס מסך', 'Aspect ratio') }}</h3>
+          <div class="choice-row">
+            @for (f of formats; track f.id) {
+              <button
+                class="choice-chip"
+                [class.choice-chip--on]="d.format === f.id"
+                [attr.aria-pressed]="d.format === f.id"
+                (click)="d.format = f.id; change()"
+              >
+                <span class="choice-chip__ratio" [style.aspect-ratio]="f.previewAspectRatio"></span
+                ><bdi dir="ltr">{{ f.labelHe }}</bdi
+                ><small>{{ i.tx(captions[f.id]) }}</small>
+              </button>
+            }
+          </div>
+          <app-video-frame-preview
+            [filled]="true"
+            [format]="d.format"
+            [subtitles]="d.subtitles"
+            [captionColor]="d.captionColor || defaultColor"
+            [highlightColor]="d.highlightColor || defaultHighlight"
+            [karaoke]="!!d.karaoke && d.karaoke !== 'off'"
+            [karaokeHighlightMode]="d.karaoke === 'surround' ? 'surround' : 'word'"
+          />
+          <h3>{{ t('כתוביות', 'Subtitles') }}</h3>
+          <div class="choice-row">
+            @for (sub of subtitleIds; track sub) {
+              <button
+                class="choice-chip"
+                [class.choice-chip--on]="d.subtitles === sub"
+                [attr.aria-pressed]="d.subtitles === sub"
+                (click)="
+                  d.subtitles = sub; d.karaoke = sub === 'none' ? 'off' : d.karaoke; change()
+                "
+              >
+                {{
+                  sub === 'none'
+                    ? t('בלי כתוביות', 'Without subtitles')
+                    : t('עם כתוביות', 'With subtitles')
+                }}
+              </button>
+            }
+          </div>
+          @if (d.subtitles !== 'none') {
+            <h3>{{ i.t('video.karaoke.groupAria') }}</h3>
+            <div class="choice-row">
+              @for (m of modes; track m) {
+                <button
+                  class="choice-chip"
+                  [class.choice-chip--on]="(d.karaoke || 'off') === m"
+                  [attr.aria-pressed]="(d.karaoke || 'off') === m"
+                  (click)="d.karaoke = m; change()"
+                >
+                  {{
+                    i.t(
+                      m === 'off'
+                        ? 'video.karaoke.offTitle'
+                        : m === 'word'
+                          ? 'video.karaoke.onTitle'
+                          : 'video.karaoke.surroundTitle'
+                    )
+                  }}
+                </button>
+              }
+            </div>
+            <div
+              class="color-fields"
+              [class.color-fields--with-highlight]="(d.karaoke || 'off') !== 'off'"
+            >
+              <label class="color-field" for="subtitlesColor">
+                <span class="color-field__label">{{ i.t('video.subtitles.color') }}</span>
+                <span class="color-field__control">
+                  <input
+                    id="subtitlesColor"
+                    class="color-field__input"
+                    type="color"
+                    [value]="d.captionColor || defaultColor"
+                    (input)="d.captionColor = $any($event.target).value; change()"
+                  />
+                  <span class="color-field__value">{{ d.captionColor || defaultColor }}</span>
+                </span>
+              </label>
+
+              @if ((d.karaoke || 'off') !== 'off') {
+                <label class="color-field" for="subtitlesHighlightColor">
+                  <span class="color-field__label">{{
+                    i.t('video.subtitles.highlightColor')
+                  }}</span>
+                  <span class="color-field__control">
+                    <input
+                      id="subtitlesHighlightColor"
+                      class="color-field__input"
+                      type="color"
+                      [value]="d.highlightColor || defaultHighlight"
+                      (input)="d.highlightColor = $any($event.target).value; change()"
+                    />
+                    <span class="color-field__value">{{
+                      d.highlightColor || defaultHighlight
+                    }}</span>
+                  </span>
+                </label>
+              }
+            </div>
+          }
+        </details>
+      }
+      @if (!p.limits) {
+        <label class="check consent-checkbox"
+          ><input type="checkbox" [(ngModel)]="d.rights" (ngModelChange)="change()" />{{
+            t(
+              'יש לי רשות לשתף את החומרים ולהשתמש בהם בהפקה.',
+              'I have permission to share and use the materials for production.'
+            )
+          }}</label
+        >
+      }
+    </fieldset>
+    @if (p.limits) {
+      <app-photos
+        [project]="p"
+        [rights]="d.rights"
+        (rightsChange)="d.rights = $event; change()"
+        [order]="d.photoOrder || []"
+        (orderChange)="d.photoOrder = $event; change()"
+        [saveBlocked]="saving || dirty || conflict || failed"
+        (working)="uploading = $event"
+      />
+    }
+    @if (p.status === 'inquiry') {
+      <p>{{ lockNotice }}</p>
+      @let fields = missing;
+      @let blocker = finishBlocker;
+      @let warning = photoWarning;
+      @let tip =
+        (fields ? i.tf('validation.completeFields', { fields: fields }) : blocker) +
+        ((fields || blocker) && warning ? ' · ' : '') +
+        warning;
+      <div class="configurator__submit-wrap" [class.configurator__submit-wrap--blocked]="!!tip">
+        @if (tip) {
+          <span class="configurator__nav-tooltip" role="tooltip" id="finish-tip">{{ tip }}</span>
+        }
+        <button
+          class="primary"
+          type="button"
+          [attr.aria-describedby]="tip ? 'finish-tip' : null"
+          [attr.aria-disabled]="submitBlocked"
+          aria-haspopup="dialog"
+          (click)="reviewSubmission(finishDialog)"
+        >
+          {{ t('סיימתי למלא את הפרטים', 'Submit completed details') }}
+        </button>
+      </div>
+      <dialog
+        #finishDialog
+        class="project-dialog finish-dialog"
+        aria-labelledby="confirm-heading"
+        aria-describedby="confirm-lock"
+      >
+        <h2 id="confirm-heading">
+          {{ t('לשלוח את הטופס ולנעול את הפרויקט?', 'Submit and lock the project?') }}
+        </h2>
+        <p id="confirm-lock">
+          {{ lockNotice }}
+          {{
+            t(
+              'לבקשת שינויים בהמשך, פנו אלינו עם מספר הפנייה.',
+              'For later changes, contact us with your reference number.'
+            )
+          }}
+        </p>
+        @if (warning) {
+          <p class="warning">{{ warning }}</p>
+        }
+        @if (submitBlocked) {
+          <p role="alert">{{ tip }}</p>
+        }
+        <div class="actions">
+          <button type="button" autofocus (click)="finishDialog.close()">
+            {{ t('חזרה לעריכה', 'Keep editing') }}
+          </button>
+          <button
+            type="button"
+            class="primary"
+            [disabled]="submitBlocked"
+            (click)="finish(finishDialog)"
+          >
+            {{ t('כן, לשלוח ולנעול', 'Submit and lock') }}
+          </button>
+        </div>
+      </dialog>
+    }
+  }
+  @if (busy) {
+    <p role="status">{{ t('רק רגע…', 'One moment…') }}</p>
+  }
+  @if (error && projects) {
+    <p role="alert">{{ error }}</p>
+  }
+</main>

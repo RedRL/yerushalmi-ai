@@ -15,14 +15,13 @@ import {
 } from '@angular/core';
 import { LocaleService } from '../../../core/i18n/locale.service';
 import { l10n } from '../../../core/i18n/locale.types';
-import type { UploadedFileKind, UploadedFileReference } from '../../models/upload.model';
+import type { UploadedFileReference } from '../../models/upload.model';
 import { isAcceptedFileType } from '../../utils/file-type.util';
-import { cloneUploadFile, cloneUploadFiles } from '../../utils/upload-file-store.util';
+import { cloneUploadFiles } from '../../utils/upload-file-store.util';
 import {
   resolveUploadedFileLightboxUrl,
   resolveUploadedFileTileUrl,
 } from '../../utils/image-thumbnail.util';
-import { yieldToMain } from '../../utils/yield-to-main.util';
 
 interface RelativeRect {
   top: number;
@@ -56,11 +55,12 @@ interface FlightAnimationOptions {
 export class FileUploadComponent implements OnDestroy {
   readonly i18n = inject(LocaleService);
 
-  readonly kind = input.required<UploadedFileKind>();
+  readonly disabled = input(false);
   readonly accept = input('');
   readonly acceptDescriptionHe = input('');
   /** 0 = no file-count limit. */
   readonly maxFiles = input(0);
+  readonly readOnly = input(false);
   /** 0 = no file-size limit. */
   readonly maxSizeMb = input(0);
   readonly files = input<UploadedFileReference[]>([]);
@@ -73,8 +73,6 @@ export class FileUploadComponent implements OnDestroy {
   readonly selectionStarted = output<void>();
 
   readonly promptNoun = computed(() => {
-    if (this.kind() === 'video') return this.i18n.t('fileUpload.noun.video');
-    if (this.kind() === 'audio') return this.i18n.tx(l10n('קבצי שמע', 'audio files'));
     return this.i18n.t('fileUpload.noun.image');
   });
 
@@ -117,7 +115,6 @@ export class FileUploadComponent implements OnDestroy {
   private readonly lightboxRoot = viewChild<ElementRef<HTMLElement>>('lightboxRoot');
   private readonly lightboxDialog = viewChild<ElementRef<HTMLElement>>('lightboxDialog');
   private readonly lightboxImage = viewChild<ElementRef<HTMLImageElement>>('lightboxImage');
-  private readonly lightboxVideo = viewChild<ElementRef<HTMLVideoElement>>('lightboxVideo');
   private readonly flightShell = viewChild<ElementRef<HTMLElement>>('flightShell');
   private previewOriginElement: HTMLElement | null = null;
   private backdropAnimation: Animation | null = null;
@@ -139,9 +136,7 @@ export class FileUploadComponent implements OnDestroy {
   }
 
   canPreview(file: UploadedFileReference): boolean {
-    if (file.type === 'video') {
-      return Boolean(this.lightboxUrl(file));
-    }
+
     return Boolean(file.lightboxPreviewUrl || file.thumbnailDataUrl);
   }
 
@@ -163,9 +158,8 @@ export class FileUploadComponent implements OnDestroy {
       this.attachLightboxToPanel();
       this.restorePinnedScrolls();
 
-      if (!useMotion || file.type === 'video') {
+      if (!useMotion) {
         this.completeOpen();
-        this.playLightboxVideo();
         return;
       }
 
@@ -498,7 +492,6 @@ export class FileUploadComponent implements OnDestroy {
       this.resetFlightSignals();
     }
 
-    this.pauseLightboxVideo();
     this.isOpeningPreview.set(false);
     this.isClosingPreview.set(false);
     this.previewOriginElement = null;
@@ -514,18 +507,7 @@ export class FileUploadComponent implements OnDestroy {
     });
   }
 
-  private playLightboxVideo(): void {
-    const video = this.lightboxVideo()?.nativeElement;
-    if (!video) return;
-    void video.play().catch(() => undefined);
-  }
 
-  private pauseLightboxVideo(): void {
-    const video = this.lightboxVideo()?.nativeElement;
-    if (!video) return;
-    video.pause();
-    video.currentTime = 0;
-  }
 
   private attachLightboxToPanel(): void {
     if (!this.previewedFileId()) return;
@@ -577,7 +559,7 @@ export class FileUploadComponent implements OnDestroy {
   }
 
   openFileDialog(): void {
-    this.fileInput()?.nativeElement.click();
+    if (!this.disabled() && !this.isImporting()) this.fileInput()?.nativeElement.click();
   }
 
   onKeydown(event: KeyboardEvent): void {
@@ -612,7 +594,7 @@ export class FileUploadComponent implements OnDestroy {
     if (!this.isExternalFileDrag(event)) return;
 
     const files = event.dataTransfer?.files;
-    if (files?.length) {
+    if (files?.length && !this.disabled() && !this.isImporting()) {
       this.beginSelection();
       void cloneUploadFiles(Array.from(files)).then((durable) => this.validateAndEmit(durable));
     }
@@ -634,11 +616,7 @@ export class FileUploadComponent implements OnDestroy {
     this.beginSelection();
     try {
       // Clone while the input still owns the FileList. Clearing first empties files on iOS.
-      for (const file of picked) {
-        const durable = await cloneUploadFile(file);
-        this.validateAndEmit([durable]);
-        await yieldToMain();
-      }
+      this.validateAndEmit(await cloneUploadFiles(picked));
     } finally {
       input.value = '';
       this.isImporting.set(false);
@@ -663,7 +641,7 @@ export class FileUploadComponent implements OnDestroy {
     }
 
     if (cap > 0 && candidateFiles.length > remainingSlots) {
-      this.addError(`ניתן להוסיף עוד ${remainingSlots} ${this.promptNoun()} בלבד (מקסימום ${cap}).`);
+      this.addError(this.i18n.isEnglish() ? `Only ${remainingSlots} more photos can be added.` : `ניתן להוסיף עוד ${remainingSlots} ${this.promptNoun()} בלבד (מקסימום ${cap}).`);
     }
 
     const maxBytes = this.maxSizeMb() > 0 ? this.maxSizeMb() * 1024 * 1024 : Number.POSITIVE_INFINITY;
@@ -673,8 +651,7 @@ export class FileUploadComponent implements OnDestroy {
 
     for (const file of candidateFiles.slice(0, remainingSlots)) {
       if (!isAcceptedFileType(file, accept)) {
-        const typeLabel = this.kind() === 'image' ? 'תמונה נתמכת' : this.kind() === 'video' ? 'סרטון נתמך' : 'קובץ נתמך';
-        this.addError(`"${file.name}" אינו ${typeLabel}. ניתן להעלות ${acceptLabel}.`);
+        this.addError(this.i18n.isEnglish() ? 'Choose an image: '+acceptLabel : 'בחרו תמונה בפורמט '+acceptLabel);
         continue;
       }
 

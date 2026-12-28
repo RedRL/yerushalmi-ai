@@ -10,8 +10,8 @@ import { HeaderComponent } from '../../shared/components/header/header.component
 import { FooterComponent } from '../../shared/components/footer/footer.component';
 import { ProcessSectionComponent } from '../home/components/process-section/process-section.component';
 import { CreationProcessSectionComponent } from '../home/components/creation-process-section/creation-process-section.component';
-import { ConfiguratorComponent } from '../configurator/configurator.component';
-import { ConfiguratorStoreService } from '../configurator/state/configurator-store.service';
+import { ConfiguratorComponent } from '../journey/inquiry';
+import { PackageChoice } from '../journey/common';
 import { CONFIGURATOR_EXPERIENCE_MODE } from '../configurator/experience/experience-mode';
 import { ContactSectionComponent } from '../contact/contact-section.component';
 import { WeddingsHeroComponent } from './components/weddings-hero/weddings-hero.component';
@@ -24,7 +24,7 @@ import { WEDDINGS_MESSAGES } from './weddings.messages';
   selector: 'app-weddings',
   providers: [
     { provide: CONFIGURATOR_EXPERIENCE_MODE, useValue: 'weddings' as const },
-    ConfiguratorStoreService,
+    PackageChoice,
   ],
   imports: [
     HeaderComponent,

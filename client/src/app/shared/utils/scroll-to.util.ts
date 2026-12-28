@@ -11,7 +11,7 @@ const NAV_SCROLL_OFFSETS: Readonly<Record<string, number>> = {
   'hero-stage': 55,
   portfolio: -4,
   pricing: -20,
-  configurator: -18,
+  configurator: 136,
   contact: -40,
 };
 
@@ -22,21 +22,21 @@ const NAV_SCROLL_OFFSETS_MOBILE: Readonly<Record<string, number>> = {
   portfolio: 12,
   transparency: 28,
   pricing: 28,
-  configurator: 28,
+  configurator: 140,
   contact: 24,
 };
 
-/** Below 1024px — "בניית הפרויקט" / "התחילו ליצור" land higher on the page. */
-const CONFIGURATOR_BELOW_DESKTOP_OFFSET = 84;
+/** Below 1024px — "בניית הפרויקט" / "התחילו ליצור" land a bit lower than desktop. */
+const CONFIGURATOR_BELOW_DESKTOP_OFFSET = 140;
 
 /** 1024–1199 — same links, milder lift than phone so they don't overshoot. */
-const CONFIGURATOR_TABLET_OFFSET = 12;
+const CONFIGURATOR_TABLET_OFFSET = 140;
 
 /** At 1000px and below — "דוגמאות" lands higher on the page. */
 const PORTFOLIO_BELOW_1000_OFFSET = 36;
 
-/** Short landscape (e.g. 1500×760, 800×600) — "בניית הפרויקט" lands higher. */
-const CONFIGURATOR_SHORT_LANDSCAPE_OFFSET = 72;
+/** Short landscape (e.g. 1500×760, 800×600) — "בניית הפרויקט" landing offset. */
+const CONFIGURATOR_SHORT_LANDSCAPE_OFFSET = 136;
 
 const SCROLL_DURATION_MS = 720;
 const JS_SCROLL_CLASS = 'is-js-scrolling';
@@ -56,7 +56,7 @@ function getNavScrollOffset(sectionId: string): number {
   const height = window.innerHeight;
 
   if (sectionId === 'configurator' && width >= 1024 && height >= 841) {
-    return -10;
+    return 136;
   }
 
   if (sectionId === 'configurator' && isShortLandscape()) {

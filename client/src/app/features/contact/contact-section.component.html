@@ -28,31 +28,16 @@
           <div class="field">
             <label class="field__label" for="simpleContactName">{{ i18n.t('simpleContact.name') }}</label>
             <input id="simpleContactName" class="field__control" formControlName="name" autocomplete="name" [maxlength]="limits.contactName" />
-            <span class="field__error" aria-live="polite">
-              @if (form.controls.name.invalid && form.controls.name.touched) {
-                {{ i18n.t('simpleContact.nameError') }}
-              }
-            </span>
           </div>
 
           <div class="field">
             <label class="field__label" for="simpleContactPhone">{{ i18n.t('simpleContact.phone') }}</label>
             <input id="simpleContactPhone" class="field__control" type="tel" formControlName="phone" autocomplete="tel" [maxlength]="limits.contactPhone" />
-            <span class="field__error" aria-live="polite">
-              @if (form.controls.phone.invalid && form.controls.phone.touched) {
-                {{ i18n.t('simpleContact.phoneError') }}
-              }
-            </span>
           </div>
 
           <div class="field">
             <label class="field__label" for="simpleContactEmail">{{ i18n.t('simpleContact.email') }}</label>
             <input id="simpleContactEmail" class="field__control" type="email" formControlName="email" autocomplete="email" [maxlength]="limits.contactEmail" />
-            <span class="field__error" aria-live="polite">
-              @if (form.controls.email.invalid && form.controls.email.touched) {
-                {{ i18n.t('simpleContact.emailError') }}
-              }
-            </span>
           </div>
 
           <div class="field contact__message-field">
@@ -65,11 +50,6 @@
               [placeholder]="i18n.t('simpleContact.messagePlaceholder')"
               [maxlength]="limits.simpleContactMessage"
             ></textarea>
-            <span class="field__error" aria-live="polite">
-              @if (form.controls.message.invalid && form.controls.message.touched) {
-                {{ i18n.t('simpleContact.messageError') }}
-              }
-            </span>
           </div>
         </div>
 
@@ -79,18 +59,34 @@
         </p>
 
         <div class="contact__actions">
-          <button type="submit" class="contact__cta contact__cta--primary" [disabled]="isSubmitting()" [attr.aria-busy]="isSubmitting()">
-            @if (isSubmitting()) {
-              {{ i18n.t('simpleContact.sending') }}
-            } @else {
-              {{ i18n.t('simpleContact.submit') }}
+          @let tip = submitTip;
+          <div
+            class="configurator__submit-wrap"
+            [class.configurator__submit-wrap--blocked]="!!tip"
+          >
+            @if (tip) {
+              <span
+                id="contact-tip"
+                class="configurator__nav-tooltip"
+                role="tooltip"
+                >{{ tip }}</span
+              >
             }
-          </button>
+            <button
+              type="submit"
+              class="contact__cta contact__cta--primary"
+              [attr.aria-disabled]="!!missingFields || isSubmitting()"
+              [attr.aria-busy]="isSubmitting()"
+              [attr.aria-describedby]="tip ? 'contact-tip' : null"
+            >
+              @if (isSubmitting()) {
+                {{ i18n.t('simpleContact.sending') }}
+              } @else {
+                {{ i18n.t('simpleContact.submit') }}
+              }
+            </button>
+          </div>
         </div>
-
-        @if (submitError()) {
-          <p class="contact__error" role="alert">{{ submitError() }}</p>
-        }
       </form>
     }
   </div>

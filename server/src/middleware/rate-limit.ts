@@ -6,7 +6,7 @@ const skipInDevelopment = (): boolean => env.nodeEnv === 'development';
 /** Applied to POST /api/inquiries - a real customer will not submit dozens per minute. */
 export const inquiriesRateLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
-  limit: 10,
+  limit: 40,
   standardHeaders: true,
   legacyHeaders: false,
   skip: skipInDevelopment,
@@ -16,7 +16,7 @@ export const inquiriesRateLimiter = rateLimit({
 /** Applied to POST /api/contact-messages. */
 export const contactRateLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
-  limit: 10,
+  limit: 40,
   standardHeaders: true,
   legacyHeaders: false,
   skip: skipInDevelopment,

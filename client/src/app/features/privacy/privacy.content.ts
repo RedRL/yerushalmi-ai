@@ -67,8 +67,8 @@ export const PRIVACY_CONTENT = {
           'Song and video preferences, including the name or link of an existing song, and a coupon code if you enter one.',
         ),
         l10n(
-          'תמונות, סרטונים והקלטות שמע, כולל שם הקובץ, הערה קצרה וסדר ההופעה, כשהחבילה כוללת קליפ.',
-          'Photographs, videos, and audio recordings, including the file name, a short note, and the order, when the package includes a video.',
+          'תמונות בלבד, כולל שם הקובץ, הערה קצרה וסדר ההופעה, כשהחבילה כוללת קליפ.',
+          'Photos only, including the file name, a short note, and the order, when the package includes a video.',
         ),
         l10n(
           'האישורים שסימנתם: שיש לכם רשות לשלוח את החומרים, שאפשר לחזור אליכם, ושקראתם את התקנון.',
@@ -80,8 +80,8 @@ export const PRIVACY_CONTENT = {
       title: l10n('4. מידע על אנשים אחרים', '4. Information about other people'),
       paragraphs: [
         l10n(
-          'הסיפור, השמות, התמונות, הסרטונים וההקלטות יכולים לכלול מידע על אנשים אחרים, כולל קטינים. מי ששולח את הבקשה צריך לוודא שיש לו רשות למסור את המידע והחומרים האלה, ולהשתמש בהם לצורך יצירת הפרויקט, כמפורט בתקנון.',
-          'The story, names, photographs, videos, and recordings may include information about other people, including minors. The person sending the request needs to make sure they have permission to provide those details and materials, and to use them to create the project, as described in the terms.',
+          'הסיפור, השמות, והתמונות יכולים לכלול מידע על אנשים אחרים, כולל קטינים. מי ששולח את הבקשה צריך לוודא שיש לו רשות למסור את המידע והחומרים האלה, ולהשתמש בהם לצורך יצירת הפרויקט, כמפורט בתקנון.',
+          'The story, names, and photos may include information about other people, including minors. The person sending the request needs to make sure they have permission to provide those details and materials, and to use them to create the project, as described in the terms.',
         ),
       ],
     },
@@ -105,7 +105,10 @@ export const PRIVACY_CONTENT = {
           'כדי לשלוח אישור עם מספר הפנייה לכתובת האימייל שנמסרה.',
           'To send a confirmation with the request number to the email address provided.',
         ),
-        l10n('כדי לענות על הודעה מטופס יצירת הקשר.', 'To answer a message sent from the contact form.'),
+        l10n(
+          'כדי לענות על הודעה מטופס יצירת הקשר.',
+          'To answer a message sent from the contact form.',
+        ),
         l10n(
           'כדי להפעיל את כלי ההפקה שמתוארים בהמשך, כשהם נדרשים ליצירת השיר או הקליפ.',
           'To use the production tools described below, when they are needed to create the song or video.',
@@ -128,8 +131,8 @@ export const PRIVACY_CONTENT = {
           'A project request needs a name, phone number, and email address, and the three confirmations on the form. On the clips page, the name of the person or people, the type of occasion, the date, and the story are also required. On the weddings page, the couple’s names, who is preparing the surprise, a few words about each person, how you met, life together, the mood, and the date are required. If you choose nicknames, a pet, a proposal story, or a funny moment, those details are required too.',
         ),
         l10n(
-          'בחבילה עם שיר חדש צריך לבחור סגנון וזמר או זמרת. בחבילת קליפ לשיר קיים צריך את שם השיר, קישור אליו, ואישור שיש רשות להשתמש בו. בחבילת קליפ צריך להעלות לפחות את מספר התמונות שהטופס מבקש לפי אורך הקליפ. שדות אחרים, כמו גיל, העדפות והודעה נוספת, אפשר להשאיר ריקים. בחבילת שיר בלבד לא מתבקשים קבצים.',
-          'A package with a new song needs a style and a singer. A video for an existing song needs the song name, a link to it, and confirmation that you may use it. A video package needs at least the number of photographs the form asks for, based on the video length. Other fields, such as age, preferences, and an extra message, can be left empty. A song-only package does not ask for files.',
+          'באזור האישי, בכל החבילות, מציינים מי מכין את המתנה, למי היא מיועדת, מי האדם ומה התכונות שלו או של כל אחד מבני הזוג, ומאשרים שיש רשות להשתמש בחומרים. כשנכתב שיר מקורי מציינים גם את אופי השיר. ביום הולדת, בבר או בת מצווה, בסתם ככה ובאירוע אחר חובה גם לספר מה האדם אוהב לעשות. בסתם ככה ובאירוע אחר חובה גם להסביר למה השיר או הקליפ עכשיו או מה מציינים. הסיפור חובה כשבני הזוג או האדם עצמו ממלאים את הטופס, וגם בקליפ ובשאר האירועים. כשחברים, משפחה או אדם אחר מכינים שיר לחתונה, הסיפור הוא רשות. ביום הולדת, בבר מצווה ובבת מצווה מציינים גם גיל. ביום הולדת, בסתם ככה ובאירוע אחר מציינים גם איך לפנות לאדם. בחתונה וביום נישואין מספרים גם איך הכירו ועל החיים המשותפים. עבודה ויום רגיל, משפט אופייני, מה מיוחד השנה, מה השתנה לאורך השנים, בגרות בתקופה הזו, אנשים קרובים, חלום, עוד רגע, רגע מהסיפור, איך בני הזוג משלימים זה את זה, מה חשוב שייאמר בשיר, מה אוהבים זה אצל זה ומה כל אחד אוהב לעשות באירוע זוגי הם רשות. בקליפ יש לאשר את יחס המסך והכתוביות ולהעלות את כמות התמונות הנדרשת לפרויקט. בשיתוף תמונות דרך קישור יש לציין שם שיוצג לבעלי הפרויקט. לקליפ עם שיר קיים מוסיפים שם שיר ומבצע או קישור. בחבילת שיר בלבד לא מתבקשים קבצים.',
+          'In your project, for every package, tell us who is preparing the gift, who it is for, and who the person is and the traits of that person or each partner, and confirm permission to use the materials. When an original song is written, the song mood is also needed. A birthday, bar or bat mitzvah, just-because gift, or other occasion also needs what the person loves doing. A just-because gift or other occasion also needs why the song or video is for now, or what is being marked. The story is required when the couple or the person fill in the form, and also for a video and other occasions. When friends, family or someone else prepare a wedding song, the story is optional. A birthday, bar mitzvah, or bat mitzvah also needs the age. A birthday, just-because gift, or other occasion also needs how to refer to them. A wedding or anniversary also needs how they met and life together. Work and a typical day, a characteristic phrase, what is special this year, what changed over the years, growing up in this period, close people, a dream, another moment, a story moment, how the couple complement each other, what the song should say, what they love about each other, and what each partner loves doing are optional. For a video, confirm the aspect ratio and subtitles and upload the required number of photos. Contributors using a shared link provide a name visible to the project owner. For an existing song, add the title and artist or a link. Song-only projects require no files.',
         ),
         l10n(
           'בטופס יצירת הקשר חובה למסור שם, טלפון, אימייל והודעה.',
@@ -196,7 +199,10 @@ export const PRIVACY_CONTENT = {
       ],
     },
     {
-      title: l10n('12. איפה המידע נשמר ולכמה זמן', '12. Where information is kept, and for how long'),
+      title: l10n(
+        '12. איפה המידע נשמר ולכמה זמן',
+        '12. Where information is kept, and for how long',
+      ),
       paragraphs: [
         l10n(
           'אין כיום תקופת שמירה קבועה, ואין מחיקה אוטומטית לפי לוח זמנים. זה לא אומר שיש זכות לשמור מידע אישי בלי הגבלה. אפשר לבקש מחיקה, כמפורט בסעיף הבקשות.',
@@ -209,8 +215,8 @@ export const PRIVACY_CONTENT = {
           'Project requests and contact-form messages are emailed to the business inbox, and kept there together with the correspondence.',
         ),
         l10n(
-          'קבצים שהועלו נשמרים ב-Cloudflare R2. מייל הבקשה יכול לכלול קישור לקובץ מרוכז של החומרים בכתובת uploads.yerushalmi.ai. פתיחת קישור ההורדה דורשת התחברות דרך Cloudflare Access, ורק המפעיל המורשה יכול לגשת לקישורי ההורדה. העלאת קבצים על ידי הלקוח ממשיכה להתבצע בקישורי העלאה חתומים לזמן מוגבל.',
-          'Uploaded files are stored in Cloudflare R2. The request email may include a link to a combined file of the materials at uploads.yerushalmi.ai. Opening that download link requires authentication through Cloudflare Access, and only the authorized operator can access those download links. Customer uploads continue to use time-limited presigned upload links.',
+          'פרטי הפנייה והפרויקט נשמרים ב־Supabase. כניסה בקוד למייל מאפשרת שמירה אוטומטית וגישה ממכשירים שונים. התמונות פרטיות ב־Cloudflare R2. קישור איסוף מאפשר העלאת תמונות בלבד למשך 14 יום או עד ביטולו. בעלי הפרויקט רואים את התמונות, ההערות ושם התורם אם נמסר. יש לקבל רשות לשתף. הורדות פנימיות קיימות ממשיכות להיות מוגנות ב־Cloudflare Access.',
+          'Supabase stores inquiries and projects. Email codes allow cross-device access and autosave. Photos are private in Cloudflare R2. Anyone with a collection link can upload photos only for 14 days or until revoked. The project owner sees photos, notes and any supplied contributor name. Obtain permission before sharing. Existing internal downloads remain protected by Cloudflare Access.',
         ),
         l10n(
           'שירים וקליפים שהושלמו נשמרים לצורך המסירה, וככל שהם מתפרסמים — גם לצורך ההצגה לפי התקנון.',
@@ -221,8 +227,8 @@ export const PRIVACY_CONTENT = {
           'Correspondence and records connected with an inquiry or a project are kept for as long as they are needed to handle it, coordinate it, or meet a duty that applies to the business.',
         ),
         l10n(
-          'טיוטה שלא נשלחה נשמרת בדפדפן במכשיר שלכם, כולל הטקסט והקבצים, כדי שאפשר יהיה להמשיך אותה. היא נשארת שם עד שהטיוטה נמחקת או שמתחילים פרויקט חדש.',
-          'An unsent draft is kept in the browser on your device, including the text and the files, so you can continue it. It stays there until the draft is cleared or you start a new project.',
+          'עוגיית כניסה זמנית משמשת לזיהוי. מזהה בקשה וטביעת הנתונים נשמרים בלשונית כדי למנוע כפילויות.',
+          'A temporary session cookie identifies you. A request key and data fingerprint in the tab help prevent duplicates.',
         ),
       ],
     },
@@ -271,17 +277,20 @@ export const PRIVACY_CONTENT = {
           'Every request or message that is sent includes the page it was sent from and the site language. If you arrived from a campaign link, the campaign details are read from the link during the visit. They are kept for the rest of the visit only after measurement or advertising is allowed, depending on the detail. Campaign details and the first page are attached to the inquiry only if you allowed measurement. An ad click identifier is attached only if you allowed advertising measurement. Without the matching permission, campaign details are not attached to the inquiry.',
         ),
         l10n(
-          'בנפרד מהמדידה, הדפדפן שומר דברים שנחוצים לאתר עצמו: את הבחירה לגבי עוגיות, את השפה, את המטבע, את טיוטת הפרויקט ואת מיקום הגלילה בביקור. השמירה הזו אינה תלויה באישור מדידה או פרסום.',
-          'Separately from measurement, the browser keeps what the site itself needs: the cookie choice, the language, the currency, the project draft, and the scroll position for the visit. That storage does not depend on allowing measurement or advertising.',
+          'בנפרד מהמדידה, הדפדפן שומר דברים שנחוצים לאתר עצמו: את הבחירה לגבי עוגיות, את השפה, את המטבע, את מזהה הפנייה ואת מיקום הגלילה בביקור. טיוטת הפנייה, כולל פרטי הקשר, נשמרת בדפדפן במכשיר הזה עד שהפנייה נשלחת בהצלחה או שנתוני האתר נמחקים. במכשיר משותף אחרים שמשתמשים באותו פרופיל דפדפן יכולים לראות אותה. השמירה הזו אינה תלויה באישור מדידה או פרסום.',
+          'Separately from measurement, the browser keeps what the site itself needs: the cookie choice, the language, the currency, the inquiry key, and the scroll position for the visit. Your inquiry draft, including your contact details, is stored in this browser until submission succeeds or site data is cleared. Anyone using the same browser profile on a shared device can see it. That storage does not depend on allowing measurement or advertising.',
         ),
       ],
     },
     {
-      title: l10n('15. שינוי או ביטול של בחירת העוגיות', '15. Changing or withdrawing the cookie choice'),
+      title: l10n(
+        '15. שינוי או ביטול של בחירת העוגיות',
+        '15. Changing or withdrawing the cookie choice',
+      ),
       paragraphs: [
         l10n(
-          'אפשר לשנות את הבחירה בכל עת דרך «הגדרות עוגיות» בתחתית האתר. הקישור פותח את חלון העוגיות, ומשם אפשר לאשר הכל או לפתוח את ניהול ההעדפות. כדי לבטל הסכמה, מבטלים את הסימון ושומרים. אחרי הביטול האתר מפסיק לשלוח אירועים חדשים לכלי שבוטל, ומוחק עוגיות מדידה או פרסום של אותו כלי שנשמרו באתר עצמו. העדפות האתר, כמו הבחירה לגבי עוגיות וטיוטת הפרויקט, נשארות. עוגיות שספק שמר בדומיין שלו אפשר למחוק בהגדרות הדפדפן.',
-          'You can change the choice at any time from “Cookie settings” at the bottom of the site. The link opens the cookie notice, and from there you can accept all or open preference management. To withdraw consent, clear the box and save. After withdrawal, the site stops sending new events to the tool that was turned off, and deletes that tool’s measurement or advertising cookies stored on this website. Site preferences, such as the cookie choice and the project draft, stay in place. Cookies that a provider stored on its own domain can be deleted in the browser settings.',
+          'אפשר לשנות את הבחירה בכל עת דרך «הגדרות עוגיות» בתחתית האתר. הקישור פותח את חלון העוגיות, ומשם אפשר לאשר הכל או לפתוח את ניהול ההעדפות. כדי לבטל הסכמה, מבטלים את הסימון ושומרים. אחרי הביטול האתר מפסיק לשלוח אירועים חדשים לכלי שבוטל, ומוחק עוגיות מדידה או פרסום של אותו כלי שנשמרו באתר עצמו. העדפות האתר, כמו הבחירה לגבי עוגיות ומזהה הפנייה, נשארות. עוגיות שספק שמר בדומיין שלו אפשר למחוק בהגדרות הדפדפן.',
+          'You can change the choice at any time from “Cookie settings” at the bottom of the site. The link opens the cookie notice, and from there you can accept all or open preference management. To withdraw consent, clear the box and save. After withdrawal, the site stops sending new events to the tool that was turned off, and deletes that tool’s measurement or advertising cookies stored on this website. Site preferences, such as the cookie choice and the inquiry key, stay in place. Cookies that a provider stored on its own domain can be deleted in the browser settings.',
         ),
       ],
     },

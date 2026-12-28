@@ -1,0 +1,27 @@
+import { Pool, PoolClient } from 'pg';
+import { env } from '../config/env';
+const url = process.env.JOURNEY_DATABASE_URL;
+if (url && !env.isProduction && !['localhost', '127.0.0.1', '[::1]'].includes(new URL(url).hostname))
+  throw Error('Use local PostgreSQL in development');
+export const db = new Pool({
+  connectionString: process.env.JOURNEY_DATABASE_URL,
+  max: 6,
+  connectionTimeoutMillis: 6000,
+  ssl: env.isProduction ? { rejectUnauthorized: true } : undefined,
+});
+db.on('error', () => console.error('Project database connection lost'));
+export async function transaction<T>(fn: (c: PoolClient) => Promise<T>) {
+  if (!process.env.JOURNEY_DATABASE_URL) throw Error();
+  const c = await db.connect();
+  try {
+    await c.query('begin');
+    const result = await fn(c);
+    await c.query('commit');
+    return result;
+  } catch (e) {
+    await c.query('rollback');
+    throw e;
+  } finally {
+    c.release();
+  }
+}

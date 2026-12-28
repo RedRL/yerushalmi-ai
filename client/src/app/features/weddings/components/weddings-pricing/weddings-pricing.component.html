@@ -15,4 +15,13 @@
       </div>
     }
   </div>
+  <button class="cinema" (click)="startWithPackage('premium')">
+    <strong>✦ Premium · <del>{{ currency.format(premium.original) }}</del> {{ currency.format(premium.sale) }}</strong>
+    <span>{{
+      i18n.isEnglish()
+        ? 'Everything in the Full Experience, including an original song. We use your photos mainly for the choruses. For the verses, we create new scenes starring you that tell the story of the lyrics.'
+        : 'כל מה שיש בחוויה המלאה, כולל שיר מקורי. את התמונות שלכם נשלב בעיקר בפזמונים. בבתי השיר ניצור עלילה בכיכובכם, עם סצנות חדשות בהשראת המילים.'
+    }}</span>
+    <b>{{ i18n.isEnglish() ? 'Choose Premium' : 'בחירת פרימיום' }} ›</b>
+  </button>
 </section>

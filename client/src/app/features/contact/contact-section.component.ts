@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { AbstractControl, NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { AnalyticsService } from '../../core/analytics/analytics.service';
@@ -10,6 +10,12 @@ import { CONTACT_EMAIL_CONFIG, WHATSAPP_CONFIG } from '../../core/config/site.co
 import { EmailComposeDirective } from '../../shared/directives/email-compose.directive';
 import { WhatsappClickDirective } from '../../shared/directives/whatsapp-click.directive';
 import { RevealOnScrollDirective } from '../../shared/directives/reveal-on-scroll.directive';
+import { validEmail } from '../../shared/utils/email.util';
+
+function emailAddress(control: AbstractControl) {
+  const value = String(control.value ?? '').trim();
+  return !value || validEmail(value) ? null : { email: true };
+}
 
 @Component({
   selector: 'app-contact-section',
@@ -39,7 +45,6 @@ export class ContactSectionComponent {
   readonly isSubmitting = signal(false);
   readonly submitError = signal<string | null>(null);
   readonly submitSuccess = signal(false);
-
   readonly form = this.fb.group({
     name: this.fb.control('', [Validators.required, Validators.maxLength(FIELD_LIMITS.contactName)]),
     phone: this.fb.control('', [
@@ -49,7 +54,7 @@ export class ContactSectionComponent {
     ]),
     email: this.fb.control('', [
       Validators.required,
-      Validators.email,
+      emailAddress,
       Validators.maxLength(FIELD_LIMITS.contactEmail),
     ]),
     message: this.fb.control('', [
@@ -60,10 +65,40 @@ export class ContactSectionComponent {
   });
 
   readonly limits = FIELD_LIMITS;
+  get missingFields() {
+    const fields: string[] = [];
+    const label = (
+      key: 'simpleContact.name' | 'simpleContact.phone' | 'simpleContact.email' | 'simpleContact.message',
+    ) => this.i18n.t(key).replace(/\s*\*$/, '');
+    if (this.form.controls.name.invalid) fields.push(label('simpleContact.name'));
+    if (this.form.controls.phone.invalid) fields.push(label('simpleContact.phone'));
+    if (this.form.controls.email.invalid) fields.push(label('simpleContact.email'));
+    if (this.form.controls.message.invalid) fields.push(label('simpleContact.message'));
+    return fields.join(', ');
+  }
+  get submitTip() {
+    const email = this.form.controls.email.value.trim();
+    const phone = this.form.controls.phone.value.trim();
+    if (email && this.form.controls.email.invalid) return this.i18n.t('validation.emailInvalid');
+    if (phone && this.form.controls.phone.invalid) return this.i18n.t('validation.phoneInvalid');
+    if (this.missingFields)
+      return this.i18n.tf('validation.completeFields', { fields: this.missingFields });
+    return this.submitError() ?? '';
+  }
+
+  constructor() {
+    const reference = /^#contact-(\d+)$/.exec(location.hash)?.[1];
+    if (reference) {
+      this.form.controls.message.setValue(
+        this.i18n.isEnglish()
+          ? `Hi, I’d like to change the package or duration for inquiry #${reference}.`
+          : `שלום, אשמח לשנות את החבילה או את האורך בפנייה מספר ${reference}.`,
+      );
+    }
+  }
 
   async submit(): Promise<void> {
-    this.form.markAllAsTouched();
-    if (this.form.invalid || this.isSubmitting() || this.submitSuccess()) return;
+    if (this.missingFields || this.isSubmitting() || this.submitSuccess()) return;
 
     const page = this.analytics.capturePage('contact');
     this.isSubmitting.set(true);

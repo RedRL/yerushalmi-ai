@@ -1,6 +1,8 @@
 export const environment = {
   production: false,
-  apiBaseUrl: 'http://localhost:3000/api',
+  apiBaseUrl: typeof location !== 'undefined' && location.origin === 'http://localhost:4220'
+    ? 'http://localhost:44221/api'
+    : 'http://localhost:3000/api',
   analytics: {
     /** Local development must not send hits to the production properties. */
     enabled: false,

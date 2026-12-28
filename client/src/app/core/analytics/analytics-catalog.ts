@@ -5,6 +5,13 @@
  */
 
 export type AnalyticsEventName =
+  | 'inquiry_started'
+  | 'duration_selected'
+  | 'area_accessed'
+  | 'photo_collection_started'
+  | 'photo_collection_completed'
+  | 'link_generated'
+  | 'materials_submitted'
   | 'page_view'
   | 'generate_lead'
   | 'contact_request'
@@ -49,6 +56,13 @@ export interface AnalyticsEventSpec {
 }
 
 export const ANALYTICS_CATALOG: Record<AnalyticsEventName, AnalyticsEventSpec> = {
+  inquiry_started: { ga4:true, meta:null, conversion:'no' },
+  duration_selected: { ga4:true, meta:null, conversion:'no' },
+  area_accessed: { ga4:true, meta:null, conversion:'no' },
+  photo_collection_started: { ga4:true, meta:null, conversion:'no' },
+  photo_collection_completed: { ga4:true, meta:null, conversion:'no' },
+  link_generated: { ga4:true, meta:null, conversion:'no' },
+  materials_submitted: { ga4:true, meta:null, conversion:'no' },
   page_view: {
     ga4: true,
     meta: { name: 'PageView', kind: 'standard' },

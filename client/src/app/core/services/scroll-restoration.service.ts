@@ -13,7 +13,12 @@ import {
 } from '../../shared/utils/scroll-restoration.util';
 
 const LANDING_PATHS = new Set(['/clips', '/weddings']);
-const DOCUMENT_PATHS = new Set(['/clips/terms', '/weddings/terms', '/clips/privacy', '/weddings/privacy']);
+const DOCUMENT_PATHS = new Set([
+  '/clips/terms',
+  '/weddings/terms',
+  '/clips/privacy',
+  '/weddings/privacy',
+]);
 
 @Injectable({ providedIn: 'root' })
 export class ScrollRestorationService {
@@ -26,9 +31,12 @@ export class ScrollRestorationService {
   init(): void {
     enableManualScrollRestoration();
 
-    afterNextRender(() => {
-      this.restoreDocumentLoad(window.location.pathname);
-    }, { injector: this.injector });
+    afterNextRender(
+      () => {
+        this.restoreDocumentLoad(window.location.pathname);
+      },
+      { injector: this.injector },
+    );
 
     this.router.events
       .pipe(
@@ -43,6 +51,13 @@ export class ScrollRestorationService {
           return;
         }
 
+        const info = this.router.currentNavigation()?.extras.info as
+          { keepInquiryPosition?: boolean } | undefined;
+        if (info?.keepInquiryPosition) {
+          this.fragmentScrollToken++;
+          finishScrollRestoration();
+          return;
+        }
         this.restoreInAppNavigation(pathname);
       });
 
@@ -64,6 +79,14 @@ export class ScrollRestorationService {
       return;
     }
 
+    if (LANDING_PATHS.has(pathname) && /^#contact-\d+$/.test(window.location.hash)) {
+      this.jumpToSectionWhenReady('contact');
+      return;
+    }
+    if (LANDING_PATHS.has(pathname) && window.location.hash === '#configurator') {
+      this.jumpToSectionWhenReady('configurator');
+      return;
+    }
     restorePageScrollPosition(pathname);
   }
 

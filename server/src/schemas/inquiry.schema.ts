@@ -1,8 +1,8 @@
 import { z } from 'zod';
+import { validEmail } from '../utils/email.util';
 import {
   getMinimumImageCountForVideoLength,
   getMaximumImageCountForVideoLength,
-  getMaximumVideoCountForVideoLength,
   MAX_UPLOADED_FILES_PER_INQUIRY,
   resolveVideoLengthForUploadValidation,
 } from '../upload/upload-requirements';
@@ -63,14 +63,20 @@ export const addonSchema = z.enum([
   'ai_image_fill',
 ]);
 
-export const uploadedFileTypeSchema = z.enum(['image', 'video', 'audio']);
+export const uploadedFileTypeSchema = z.literal('image');
 
 const phoneRegex = /^[0-9+\-\s()]{7,20}$/;
 
 export const contactSchema = z.object({
   name: z.string().trim().min(2, 'נא להזין שם מלא').max(120),
   phone: z.string().trim().regex(phoneRegex, 'מספר טלפון לא תקין'),
-  email: z.string().trim().email('כתובת אימייל לא תקינה').optional().or(z.literal('')),
+  email: z
+    .string()
+    .trim()
+    .email('כתובת אימייל לא תקינה')
+    .refine(validEmail, 'כתובת אימייל לא תקינה')
+    .optional()
+    .or(z.literal('')),
   preferredContactMethod: z.enum(['phone', 'whatsapp', 'email']).optional(),
   message: z.string().trim().max(2000).optional(),
 });
@@ -295,7 +301,6 @@ export const inquirySchema = z
 
     if (includesVideo) {
       const imageCount = data.uploadedFiles?.filter((file) => file.type === 'image').length ?? 0;
-      const videoCount = data.uploadedFiles?.filter((file) => file.type === 'video').length ?? 0;
       const videoLength = resolveVideoLengthForUploadValidation({
         mainProduct: data.mainProduct,
         songLength: data.song?.length,
@@ -303,7 +308,6 @@ export const inquirySchema = z
       });
       const minimumRequired = getMinimumImageCountForVideoLength(videoLength);
       const maximumAllowed = getMaximumImageCountForVideoLength(videoLength);
-      const maximumVideos = getMaximumVideoCountForVideoLength(videoLength);
 
       if (imageCount > maximumAllowed) {
         ctx.addIssue({
@@ -322,13 +326,7 @@ export const inquirySchema = z
         });
       }
 
-      if (videoCount > maximumVideos) {
-        ctx.addIssue({
-          code: z.ZodIssueCode.custom,
-          path: ['uploadedFiles'],
-          message: `ניתן להעלות עד ${maximumVideos} סרטונים קצרים לאורך הסרטון שבחרתם (הועלו ${videoCount})`,
-        });
-      }
+
     }
 
     const uploadedFiles = data.uploadedFiles ?? [];

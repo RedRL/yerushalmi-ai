@@ -1,3 +1,5 @@
+
+
 import { L10nText, l10n } from '../../core/i18n/locale.types';
 
 /**
@@ -40,8 +42,8 @@ export const HOME_MESSAGES = {
     headlineLine2: l10n('לשיר ולקליפ', 'into a song and a video'),
     headlineAccent: l10n('שלא שוכחים', 'you will never forget'),
     subtitle: l10n(
-      'שיר אישי וקליפ מוזיקלי שנבנים מהתמונות ומהסיפור שלכם. מתנה ליום הולדת, לחתונה, לבר ובת מצווה ולמשפחה, וגם סתם לאדם שאוהבים, בלי שום סיבה מיוחדת 😊. מספיקות תמונות ותיאור קצר, ואנחנו כותבים את השיר ובונים את הקליפ מהתמונות עצמן.',
-      'A personal song and music video built from your photos and your story. A gift for a birthday, a wedding, a Bar/Bat Mitzvah or the whole family — or just for someone you love, for no special reason at all 😊. A few photos and a short description are all you need: we write the song and build the video from the photos themselves.',
+      'שיר אישי וקליפ מוזיקלי שנבנים מהתמונות ומהסיפור שלכם. מתנה ליום הולדת, לחתונה, לבר ובת מצווה ולמשפחה, וגם סתם לאדם שאוהבים, בלי שום סיבה מיוחדת 😊. התחילו בפנייה קצרה. את התמונות תבחרו בהמשך.',
+      'A personal song and music video built from your photos and your story. A gift for a birthday, a wedding, a Bar/Bat Mitzvah or the whole family — or just for someone you love, for no special reason at all 😊. Start with a quick inquiry. Choose photos later.',
     ),
     ctaPrimary: l10n('בנו את הפרויקט שלכם', 'Build your project'),
     ctaSecondary: l10n('צפו בדוגמאות', 'See examples'),
@@ -74,8 +76,8 @@ export const HOME_MESSAGES = {
         id: 'video-existing-song',
         title: l10n('קליפ עם שיר קיים', 'Music video for an existing song'),
         description: l10n(
-          'אתם מספקים שיר קיים, ואנחנו יוצרים עבורו קליפ המבוסס על תמונות או סצנות שנוצרות באמצעות AI.',
-          'You provide an existing song, and we create a music video for it based on photos or AI-generated scenes.',
+          'אתם מספקים שיר קיים, ואנחנו יוצרים עבורו קליפ המבוסס על התמונות שלכם.',
+          'You provide an existing song, and we create a music video for it based on your photos.',
         ),
       },
       {
@@ -96,7 +98,7 @@ export const HOME_MESSAGES = {
       },
       {
         id: 'video-ai',
-        title: l10n('קליפ AI מלא', 'Full AI music video'),
+        title: l10n('קליפ עלילתי בפרימיום', 'Premium storytelling video'),
         description: l10n(
           'הוויזואליה נוצרת מאפס בהתאם לסיפור, לקונספט ולאווירה הרצויה.',
           'The visuals are created from scratch to fit the story, the concept and the mood you want.',
@@ -117,32 +119,32 @@ export const HOME_MESSAGES = {
         step: 1,
         title: l10n('בוחרים את סוג הפרויקט', 'Choose your project type'),
         description: l10n(
-          'שיר, קליפ מוזיקלי לשיר קיים, או החוויה המלאה — קליפ מוזיקלי לרקע שיר מקורי.',
-          'A song, a music video for an existing song, or the full experience — a music video set to an original song.',
+          'שיר, קליפ מוזיקלי לשיר קיים, החוויה המלאה עם שיר מקורי וקליפ, או פרימיום עם סצנות שנוצרות במיוחד בשבילכם.',
+          'A song, a music video for an existing song, the full experience with an original song and video, or Premium with custom scenes.',
         ),
       },
       {
         step: 2,
-        title: l10n('מתאימים את האפשרויות', 'Customize your options'),
+        title: l10n('שולחים פנייה קצרה', 'Send a free inquiry'),
         description: l10n(
-          'בוחרים סגנון מוזיקלי, סוג וידאו, כתוביות, אורך ותוספות.',
-          'Pick a musical style, video type, subtitles, length and add-ons.',
+          'השאירו פרטים ללא התחייבות. אורך הקליפ כ־2–3 דקות. לשינויים ולבקשות מיוחדות אפשר לפנות אלינו בכתב או בשיחת הטלפון.',
+          'Leave your details with no obligation. Videos run about 2–3 minutes. You can send us special requests or changes in writing or mention them during our call.',
         ),
       },
       {
         step: 3,
-        title: l10n('שולחים פרטים וחומרים', 'Send details and materials'),
+        title: l10n('משלימים בזמן שלכם', 'Finish at your own pace'),
         description: l10n(
-          'מספיקות תמונות ותיאור קצר — אנחנו בונים את הקליפ מהתמונות, ולעיתים משלימים סצנות שהומצאו ב-AI על בסיסן, יחד עם כל הפרטים החשובים.',
-          'A few photos and a short description are enough — we build the video from your photos, sometimes adding AI-invented scenes based on them, along with all the important details.',
+          'באזור האישי מספרים את הסיפור שלכם ומעלים תמונות לקליפ. אפשר גם לשלוח למשפחה ולחברים קישור שדרכו יוכלו להוסיף תמונות ישירות לפרויקט.',
+          'In your personal area, share your story and upload photos for the video. You can also send family and friends a link so they can add photos directly to your project.',
         ),
       },
       {
         step: 4,
         title: l10n('אנחנו עוברים על הבקשה', 'We review your request'),
         description: l10n(
-          'לאחר מעבר על החומרים והפרטים, אנחנו חוזרים אליכם לאישור סופי. שיר אישי בלבד נמסר עד שלושה ימי עסקים; קליפ — עד שבעה ימי עסקים ממועד האישור שלנו שהעבודה החלה.',
-          'After reviewing the materials and details, we get back to you for final approval. A personal song only is delivered within three business days; a video — within seven business days from the date we confirm that work has begun.',
+          'זמן ההפקה נספר לאחר קבלת כל החומרים, אישור שלנו ותשלום מלא. הפקת שיר אורכת עד 3 ימי עסקים והפקת קליפ רגיל עד 7 ימי עסקים. בפרימיום זמן ההפקה תלוי במורכבות העלילה.',
+          'After we receive all materials, approve the project and receive full payment, allow up to 3 business days for a song or 7 for a standard video. Premium delivery times depend on the complexity of the storyline.',
         ),
       },
     ] satisfies HomeProcessStepMessage[],
@@ -195,8 +197,8 @@ export const HOME_MESSAGES = {
         step: 4,
         title: l10n('הנפשה', 'Animation'),
         description: l10n(
-          'התמונות מונפשות באמצעות כלי AI שונים, והופכות לסצנות וידאו. גם כאן יש תהליך ידני: אנחנו בוחרים אילו תמונות מתאימות להיות מונפשות יחד — לכדי סרטון אחד שמשלב שתי תמונות. חלק מהסרטונים נוצרים לפעמים רק על סמך התמונות, כדי לקדם טוב יותר את העלילה בקליפ — הדמויות שם לא תמיד זהות ב־100% לתמונות, ואפשר לבקש בהערות שלא לשלב קטעים כאלה.',
-          'The photos are animated using various AI tools and turned into video scenes. Here too there is a manual process: we choose which photos work well animated together — into a single clip that combines two images. Some clips are sometimes created from the photos alone to better advance the story in the video — characters there are not always 100% identical to the photos, and you can ask in the notes not to include such segments.',
+          'התמונות מונפשות באמצעות כלי AI שונים, והופכות לסצנות וידאו. גם כאן יש תהליך ידני: אנחנו בוחרים אילו תמונות מתאימות להיות מונפשות יחד — לכדי סרטון אחד שמשלב שתי תמונות. בפרימיום התמונות משמשות בעיקר לפזמונים, ובבתי השיר אנחנו יוצרים סצנות לפי המילים.',
+          'The photos are animated using various AI tools and turned into video scenes. Here too there is a manual process: we choose which photos work well animated together — into a single clip that combines two images. In Premium, we use your photos mainly for the choruses and create scenes inspired by the lyrics for the verses.',
         ),
         method: 'hybrid',
         methodLabel: l10n('AI + ידני', 'AI + manual'),

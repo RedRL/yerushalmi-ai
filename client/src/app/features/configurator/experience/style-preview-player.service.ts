@@ -28,6 +28,24 @@ export class StylePreviewPlayer {
   private audio: HTMLAudioElement | null = null;
   private preview: { type: 'style' | 'voice'; id: string } | null = null;
 
+  private pausedId: string | null = null;
+
+  toggleStyle(style: string): void {
+    const id = 'style:' + style;
+    if (this.audio && this.playingId() === id) {
+      this.audio.pause();
+      this.playingId.set(null);
+      this.pausedId = id;
+    } else if (this.audio && this.pausedId === id) {
+      const audio = this.audio;
+      this.pausedId = null;
+      this.playingId.set(id);
+      void audio.play().catch(() => { if (this.audio === audio) this.stop(); });
+    } else {
+      this.playStyle(style);
+    }
+  }
+
   playStyle(style: string): void {
     const file = STYLE_FILES[style];
     if (!file) {
@@ -49,6 +67,7 @@ export class StylePreviewPlayer {
   }
 
   stop(): void {
+    this.pausedId = null;
     if (!this.audio) {
       this.playingId.set(null);
       return;

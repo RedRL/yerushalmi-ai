@@ -1,6 +1,10 @@
 import { Routes } from '@angular/router';
 
 export const routes: Routes = [
+  ...['clips/projects', 'weddings/projects', 'collect'].map((path) => ({
+    path,
+    loadComponent: () => import('./features/journey/area').then((m) => m.Area),
+  })),
   {
     path: '',
     pathMatch: 'full',

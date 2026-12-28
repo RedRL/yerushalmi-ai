@@ -21,6 +21,7 @@ export class LengthChoiceComponent {
   readonly options = input.required<readonly LengthOption[]>();
   readonly value = input('');
   readonly weddings = input(false);
+  readonly premium = input(false);
   readonly songOnly = input(false);
   readonly selected = output<string>();
 
@@ -29,7 +30,10 @@ export class LengthChoiceComponent {
   }
 
   duration(option: LengthOption): string {
-    return localizedLengthDuration(option, this.i18n.locale());
+    return localizedLengthDuration(option, this.i18n.locale()).replace(
+      /\d+(?:\.\d+)?–\d+(?:\.\d+)?/g,
+      '\u2066$&\u2069',
+    );
   }
 
   useCase(option: LengthOption): string {

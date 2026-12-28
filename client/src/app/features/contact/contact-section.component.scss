@@ -83,6 +83,11 @@
   justify-content: center;
   gap: var(--space-3);
   margin-top: var(--space-4);
+  padding-top: 2.75rem;
+
+  .configurator__submit-wrap {
+    margin-inline-start: 0;
+  }
 
   @include bp.respond-up('lg') {
     margin-top: var(--space-2);
@@ -111,6 +116,13 @@
   background: var(--gradient-brand);
   color: var(--color-text-on-accent);
   @include button-hover-elevate(var(--shadow-button-hover-filled));
+
+  &[aria-disabled='true'] {
+    background: color-mix(in srgb, var(--color-text-secondary) 15%, var(--color-bg-elevated));
+    color: var(--color-text-secondary);
+    cursor: not-allowed;
+    box-shadow: none;
+  }
 }
 
 .contact__cta--secondary {
@@ -131,13 +143,6 @@
     color: var(--color-accent-purple-light);
     text-decoration: underline;
   }
-}
-
-.contact__error {
-  margin-top: var(--space-3);
-  color: var(--color-error);
-  font-size: var(--font-size-small);
-  text-align: center;
 }
 
 .contact__success {

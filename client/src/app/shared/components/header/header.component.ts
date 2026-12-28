@@ -32,6 +32,7 @@ const TOOLS_EXPAND_SLACK_PX = 24;
   styleUrl: './header.component.scss',
 })
 export class HeaderComponent implements AfterViewInit {
+  get area(){return this.router.url.startsWith('/weddings')?'/weddings/projects':'/clips/projects'}
   private readonly hostRef = inject(ElementRef<HTMLElement>);
   private readonly destroyRef = inject(DestroyRef);
   private readonly router = inject(Router);

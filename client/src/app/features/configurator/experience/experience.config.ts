@@ -39,7 +39,7 @@ export const STYLE_TONES: Record<string, ToneVisual> = {
   'בלדה': { color: '#8b5cf6', ink: '#f7f3ff' },
   'היפ הופ': { color: '#14532d', ink: '#ecfdf3' },
   'גוספל': { color: '#f6d365', ink: '#2a2108' },
-  'קאנטרי': { color: '#d97706', ink: '#fff8ef' },
+  'קאנטרי': { color: '#37657b', ink: '#f2fbff' },
   'בלוז': { color: '#3b82f6', ink: '#f4f8ff' },
   'אינדי': { color: '#2dd4bf', ink: '#042f2e' },
   'אחר': { color: '#c084fc', ink: '#1e1033' },

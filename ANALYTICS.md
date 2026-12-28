@@ -1,5 +1,7 @@
 # Analytics and conversion tracking
 
+במסלול החדש רק פנייה שנשמרה לראשונה מפעילה `generate_lead` ו־Meta Lead. סיום החומרים שולח `materials_submitted` ללא המרה נוספת. האירועים החדשים כוללים `inquiry_started`, `duration_selected`, `area_accessed`, `photo_collection_started`, `photo_collection_completed` ו־`link_generated`. האיסוף הציבורי אינו מפעיל מדידה. אין להעביר מזהי פרויקט, קישורים פרטיים או פרטי טפסים לספקים. תיאור האשף הישן להלן הוא היסטורי.
+
 YERUSHALMI.AI records usage with Google Analytics 4 and the Meta Pixel. The site has no checkout. A submitted project request is a lead, and the price sent with it is a quote in ILS, not money collected.
 
 Production properties:

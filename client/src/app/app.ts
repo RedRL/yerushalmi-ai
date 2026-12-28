@@ -24,6 +24,7 @@ export class App implements OnInit {
 
   ngOnInit(): void {
     this.scrollRestoration.init();
+    document.addEventListener('invalid', (event) => event.preventDefault(), true);
     void this.locale;
     void this.analytics;
     void this.scrollTracking;

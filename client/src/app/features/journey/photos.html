@@ -1,0 +1,278 @@
+@if (project; as p) {
+  <h2>{{ t('תמונות', 'Photos') }} · {{ visiblePhotos.length }}</h2>
+  @if (p.limits; as q) {
+    <p>{{ quantities(q) }}</p>
+    <p>{{ photoAdvice }}</p>
+    @if (p.status === 'inquiry') {
+      <p>
+        {{
+          t(
+            'שמירת התמונות שומרת את מצב התמונות הנוכחי. תמיד אפשר להוסיף או להסיר תמונות בהמשך.',
+            'Saving photos keeps the current photo selection. You can always add or remove photos later.'
+          )
+        }}
+      </p>
+    }
+    <progress
+      [attr.aria-label]="t('תמונות שהועלו', 'Photos uploaded')"
+      [value]="visiblePhotos.length"
+      [max]="q.min"
+    ></progress>
+  }
+  @if (visiblePhotos.length) {
+    <div class="contributors" aria-live="polite">
+      @for (source of contributors; track source.name) {
+        <span>{{ source.name }} · {{ source.count }}</span>
+      }
+    </div>
+  }
+  @if (p.status === 'inquiry') {
+    <details class="share-panel">
+      <summary>{{ t('אוספים תמונות יחד', 'Collect photos together') }}</summary>
+      <p>
+        {{
+          t(
+            'משפחה וחברים יוכלו להעלות תמונות דרך הקישור, והתמונות יופיעו כאן לצד השם של מי שהעלה אותן. הקישור מאפשר העלאה בלבד ותקף לשבועיים או עד שליחת הטופס.',
+            'Family and friends can upload photos that appear here with their names. The upload-only link lasts two weeks or until submission.'
+          )
+        }}
+      </p>
+      @if (link) {
+        <div class="link-box">
+          <input
+            readonly
+            dir="ltr"
+            [value]="link"
+            [attr.aria-label]="t('קישור להעלאה', 'Upload link')"
+            (focus)="$any($event.target).select()"
+          />
+          <button [disabled]="busy" (click)="copy()">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <rect x="8" y="8" width="13" height="13" rx="3" />
+              <path d="M15 5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2" />
+            </svg>
+            {{ t('העתקה', 'Copy') }}
+          </button>
+        </div>
+        <button class="share-main" (click)="whatsapp()">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M21 11.5a9 9 0 0 1-13.4 8L3 21l1.4-4.7A9 9 0 1 1 21 11.5Z" />
+            <path d="M8 8c.4 4 4 7.5 8 8l1-2-3-1-1 1M8 8l2-1 1 3-1 1" />
+          </svg>
+          {{ t('שיתוף ב־WhatsApp', 'Share on WhatsApp') }}
+        </button>
+      }
+      @if (p.expires) {
+        <small>{{
+          t('החלפת הקישור תבטל את הקישור הקודם.', 'Replacing this link disables the previous one.')
+        }}</small>
+      }
+      <div class="link-actions">
+        <button [class.share-main]="!p.expires" [disabled]="busy" (click)="share()">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M10 14l4-4M8 11l-3 3a4 4 0 0 0 6 6l3-3M16 13l3-3a4 4 0 0 0-6-6l-3 3" />
+          </svg>
+          {{ p.expires ? t('החלפת קישור', 'Replace link') : t('יצירת קישור', 'Create link') }}
+        </button>
+        @if (p.expires) {
+          <button class="revoke" [disabled]="busy" (click)="share(true)">
+            {{ t('ביטול קישור', 'Revoke link') }}
+          </button>
+        }
+      </div>
+    </details>
+  }
+} @else if (valid) {
+  <label
+    >{{ t('השם שיוצג לצד התמונות (חובה)', 'Name displayed with your photos (required)')
+    }}<input class="field__control" [disabled]="busy" maxlength="80" [(ngModel)]="contributor"
+  /></label>
+  <label class="check consent-checkbox"
+    ><input type="checkbox" [disabled]="busy" [(ngModel)]="rights" />{{
+      t(
+        'יש לי רשות לשתף את התמונות עם בעלי הפרויקט וצוות ההפקה לשימוש בפרויקט.',
+        'I have permission to share these photos with the owner and team for this project.'
+      )
+    }}</label
+  >
+  <a href="/clips/privacy" target="_blank" rel="noreferrer">{{ t('פרטיות', 'Privacy') }}</a>
+}
+@if (valid) {
+  <app-file-upload
+    accept=".jpg,.jpeg,.png,.webp,.heic,.heif,image/jpeg,image/png,image/webp,image/heic,image/heif"
+    acceptDescriptionHe="JPEG, PNG, WebP, HEIC, HEIF"
+    [maxFiles]="project?.limits?.max ?? guestSlots"
+    [readOnly]="!!project && project.status !== 'inquiry'"
+    [maxSizeMb]="50"
+    [files]="gallery"
+    [disabled]="busy || pending"
+    (filesSelected)="choose($event)"
+    (removeFile)="removeById($event)"
+  />
+  @if (!project || project.status === 'inquiry') {
+    @if (project) {
+      <label class="check consent-checkbox"
+        ><input
+          type="checkbox"
+          [disabled]="busy"
+          [ngModel]="rights"
+          (ngModelChange)="rightsChange.emit($event)"
+        />{{
+          t(
+            'יש לי רשות לשתף את החומרים ולהשתמש בהם בהפקה.',
+            'I have permission to share and use these materials for production.'
+          )
+        }}</label
+      >
+    }
+    @if (waiting.length) {
+      <p role="status">
+        {{ t('תמונות שנבחרו לשמירה', 'Photos selected to save') }} ·
+        {{ waiting.length }}
+      </p>
+    }
+    @if (pendingRemovals.length) {
+      <p role="status">
+        {{ t('תמונות שסומנו להסרה', 'Photos marked for removal') }} ·
+        {{ pendingRemovals.length }}
+      </p>
+    }
+    @if (project || waiting.length) {
+      @let tip = uploadTip;
+      <div class="configurator__submit-wrap" [class.configurator__submit-wrap--blocked]="!!tip">
+        @if (tip) {
+          <span id="upload-tip" class="configurator__nav-tooltip" role="tooltip">{{ tip }}</span>
+        }
+        <button
+          class="primary upload-action"
+          [attr.aria-disabled]="!!tip"
+          [attr.aria-describedby]="tip ? 'upload-tip' : null"
+          (click)="submitFiles()"
+        >
+          {{ t('שמירת תמונות', 'Save photos') }}
+        </button>
+      </div>
+    }
+  }
+}
+@if (receivedCount) {
+  <p role="status">✓ {{ t('תמונות שהתקבלו', 'Photos received') }} · {{ receivedCount }}</p>
+}
+@for (u of queue; track u) {
+  <p [hidden]="u.done">
+    {{ u.file.name }} ·
+    @if (u.failed) {
+      {{
+        u.failed === 413
+          ? t('קובץ גדול מדי', 'File too large')
+          : u.failed === 415
+            ? t('תמונה לא תקינה', 'Invalid image')
+            : u.failed === 422
+              ? t('האוסף מלא', 'Collection full')
+              : t('העלאה נכשלה', 'Upload failed')
+      }}
+      <button
+        [disabled]="busy || pending || !rights || (!project && !contributor.trim())"
+        (click)="send([u])"
+      >
+        {{ t('נסו שוב', 'Retry') }}
+      </button>
+    } @else {
+      {{ u.progress }}%
+    }
+  </p>
+}
+<p role="status">{{ message }}</p>
+@if (visiblePhotos.length && project) {
+  <details class="photo-order">
+    <summary>{{ t('סידור תמונות (רשות)', 'Photo order (optional)') }}</summary>
+    <p>
+      {{
+        t(
+          'הסדר שתבחרו יקבע את סדר הסרטונים שמבוססים על התמונות בקליפ. הסידור לא חובה. לחצו לפי הסדר הרצוי גם אם בחרתם לסדר רק חלק מהתמונות. אנחנו נסדר את השאר. לחיצה חוזרת מבטלת את המספור. הסדר נשמר אוטומטית.',
+          'Tap photos in the order their scenes should appear in the video. Changes save automatically. Pick a few or let us arrange them all. Tap again to deselect.'
+        )
+      }}
+    </p>
+    @if (sequence.length) {
+      <small>{{
+        t('שנו את הסדר בגרירה או בעזרת החצים', 'Drag or use the arrows to reorder')
+      }}</small>
+      <div class="strip">
+        @for (ph of sequence; track ph.id; let n = $index) {
+          <div
+            draggable="true"
+            (dragstart)="dragged = ph.id"
+            (dragend)="dragged = ''"
+            (dragover)="$event.preventDefault()"
+            (drop)="$event.preventDefault(); move(dragged, n)"
+          >
+            <img [src]="ph.url || null" [alt]="ph.filename" draggable="false" />
+            <div>
+              <button
+                [disabled]="!n"
+                (click)="move(ph.id, n - 1)"
+                [attr.aria-label]="t('הקדמה', 'Earlier')"
+              >
+                ‹</button
+              >{{ n + 1
+              }}<button
+                [disabled]="n === order.length - 1"
+                (click)="move(ph.id, n + 1)"
+                [attr.aria-label]="t('דחייה', 'Later')"
+              >
+                ›
+              </button>
+            </div>
+          </div>
+        }
+      </div>
+    }
+    <div class="thumbs">
+      @for (ph of visiblePhotos; track ph.id) {
+        <button (click)="pick(ph.id)" [attr.aria-pressed]="order.includes(ph.id)" [disabled]="busy">
+          <img [src]="ph.url || null" [alt]="ph.filename" />
+          @if (order.includes(ph.id)) {
+            <b>{{ order.indexOf(ph.id) + 1 }}</b>
+          }
+        </button>
+      }
+    </div>
+  </details>
+}
+
+<dialog
+  #removeDialog
+  class="project-dialog"
+  aria-labelledby="remove-heading"
+  aria-describedby="remove-note"
+  (close)="removing = undefined"
+>
+  <h2 id="remove-heading">
+    {{ t('להסיר את התמונה מהפרויקט?', 'Remove this photo from the project?') }}
+  </h2>
+  @if (removing; as photo) {
+    @if (photo.url) {
+      <img [src]="photo.url" [alt]="photo.filename" />
+    }
+    <p>
+      <bdi>{{ photo.filename }}</bdi>
+      @if (photo.shared) {
+        · {{ photo.contributor }}
+      }
+    </p>
+  }
+  <p id="remove-note">
+    {{
+      t('התמונה תוסר גם מסדר התמונות שבחרתם.', 'This also removes the photo from your sequence.')
+    }}
+  </p>
+  <div class="actions">
+    <button type="button" autofocus (click)="removeDialog.close()">
+      {{ t('ביטול', 'Cancel') }}
+    </button>
+    <button type="button" class="destructive" [disabled]="busy" (click)="confirmRemoval()">
+      {{ t('הסרת תמונה', 'Remove photo') }}
+    </button>
+  </div>
+</dialog>

@@ -1,0 +1,113 @@
+<label for="eventDate">{{ label }}</label>
+@if (mobile()) {
+  <input
+    id="eventDate"
+    aria-describedby="delivery-note"
+    class="field__control wizard-input"
+    type="date"
+    [min]="minEventDate()"
+    [required]="required"
+    [disabled]="disabled"
+    [value]="nativeDateValue()"
+    (change)="valueChange.emit($any($event.target).value)"
+  />
+} @else {
+  <div class="project-details-step__date-controls">
+    <input
+      id="eventDate"
+      aria-describedby="delivery-note"
+      class="field__control wizard-input project-details-step__date-text"
+      type="text"
+      inputmode="numeric"
+      autocomplete="off"
+      placeholder="dd/mm/yyyy"
+      maxlength="10"
+      [required]="required"
+      [disabled]="disabled"
+      [attr.aria-label]="label"
+      [value]="eventDateText()"
+      (input)="onEventDateInput($event)"
+    />
+    <button
+      type="button"
+      class="project-details-step__date-icon"
+      [attr.aria-label]="i18n.t('details.calendar.open')"
+      [disabled]="disabled"
+      (click)="toggleCalendar()"
+    >
+      <svg viewBox="0 0 24 24" width="18" height="18">
+        <rect
+          x="3"
+          y="5"
+          width="18"
+          height="16"
+          rx="2"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.8"
+        />
+        <path
+          d="M8 3v4M16 3v4M3 10h18"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.8"
+          stroke-linecap="round"
+        />
+      </svg>
+    </button>
+
+    @if (!disabled && calendarOpen()) {
+      <div
+        class="project-details-step__calendar"
+        role="dialog"
+        [attr.aria-label]="i18n.t('details.calendar.pick')"
+      >
+        <div class="project-details-step__calendar-head">
+          <button
+            type="button"
+            (click)="shiftCalendarMonth(-1)"
+            [disabled]="!canGoPrevMonth()"
+            [attr.aria-label]="i18n.t('details.calendar.prevMonth')"
+          >
+            ‹
+          </button>
+          <span>{{ calendarTitle() }}</span>
+          <button
+            type="button"
+            (click)="shiftCalendarMonth(1)"
+            [attr.aria-label]="i18n.t('details.calendar.nextMonth')"
+          >
+            ›
+          </button>
+        </div>
+        <button type="button" class="project-details-step__calendar-today" (click)="revealToday()">
+          {{ i18n.t('common.today') }}
+        </button>
+        <div class="project-details-step__calendar-weekdays">
+          @for (day of weekdayLabels(); track $index) {
+            <span>{{ day }}</span>
+          }
+        </div>
+        <div class="project-details-step__calendar-grid">
+          @for (cell of calendarCells(); track $index) {
+            @if (cell) {
+              <button
+                type="button"
+                class="project-details-step__calendar-day"
+                [class.project-details-step__calendar-day--today]="cell === todayCalendarDay()"
+                [class.project-details-step__calendar-day--selected]="cell === selectedCalendarDay()"
+                [class.project-details-step__calendar-day--disabled]="isPastCalendarDay(cell)"
+                [disabled]="isPastCalendarDay(cell)"
+                (click)="selectCalendarDay(cell)"
+              >
+                {{ cell }}
+              </button>
+            } @else {
+              <span></span>
+            }
+          }
+        </div>
+      </div>
+    }
+  </div>
+}

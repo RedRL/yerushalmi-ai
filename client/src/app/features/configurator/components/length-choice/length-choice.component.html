@@ -19,7 +19,9 @@
       }
       <span class="length-choice__use">{{ useCase(option) }}</span>
       <span class="length-choice__price">
-        @if (option.price > 0) {
+        @if (premium()) {
+          {{ i18n.isEnglish() ? 'Price by consultation' : 'מחיר בתיאום טלפוני' }}
+        } @else if (option.price > 0) {
           {{ i18n.tf('priceSummary.addonSurcharge', { price: money.format(option.price) }) }}
           @if ((option.originalPrice ?? 0) > option.price) {
             <s>{{ money.format(option.originalPrice ?? 0) }}</s>

@@ -6,6 +6,8 @@ export interface UploadedFileReference {
   id: string;
   type: UploadedFileKind;
   name: string;
+  uploader?: string;
+  readOnly?: boolean;
   sizeBytes: number;
   storageKey: string;
   url?: string;

@@ -190,8 +190,8 @@ export const TERMS_CONTENT = {
           'Delivery time for a personal song only is up to three business days from the start of work.',
         ),
         l10n(
-          'זמן האספקה לקליפ (כולל חבילה הכוללת שיר וקליפ) הוא עד שבעה ימי עסקים מתחילת העבודה.',
-          'Delivery time for a music video (including a package that includes a song and a video) is up to seven business days from the start of work.',
+          'העבודה מתחילה רק לאחר קבלת כל החומרים, אישור שלנו ותשלום מלא. מחיר פרימיום במבצע 1,380 ₪ במקום 2,300 ₪. זמן האספקה לקליפ רגיל (כולל חבילה הכוללת שיר וקליפ) הוא עד שבעה ימי עסקים מתחילת העבודה.',
+          'Production starts after we receive all materials, approve the project and receive full payment. Premium costs ILS 1,380 on sale, down from ILS 2,300. Delivery time for a standard music video (including a package that includes a song and a video) is up to seven business days from the start of work.',
         ),
         l10n(
           'בקשה או אישור שמתקבלים לאחר השעה 17:00 ייחשבו כאילו התקבלו ביום העסקים הבא.',
@@ -235,8 +235,8 @@ export const TERMS_CONTENT = {
           'The contact details and materials you provide will be used to create the project, for coordination, billing and delivery of the service. The materials and details may also be passed to the providers of the tools used for creation, including ChatGPT, Suno, Kling and CapCut, in order to perform the service.',
         ),
         l10n(
-          'קבצים שהועלו נשמרים ב-Cloudflare R2. העלאה על ידי הלקוח מתבצעת בקישור חתום לזמן מוגבל. הורדה דרך uploads.yerushalmi.ai דורשת התחברות דרך Cloudflare Access, ורק המפעיל המורשה יכול לגשת לקישורי ההורדה. קישורי ZIP קיימים נשארים שמישים אחרי ההתחברות.',
-          'Uploaded files are stored in Cloudflare R2. Customer uploads use a time-limited presigned link. Downloads through uploads.yerushalmi.ai require authentication through Cloudflare Access, and only the authorized operator can access those download links. Existing ZIP download links remain usable after authentication.',
+          'פרטי הפנייה והפרויקט נשמרים ב־Supabase. כניסה בקוד למייל מאפשרת שמירה אוטומטית וגישה ממכשירים שונים. התמונות פרטיות ב־Cloudflare R2. קישור איסוף מאפשר העלאת תמונות בלבד למשך 14 יום או עד ביטולו. בעלי הפרויקט רואים את התמונות, ההערות ושם התורם אם נמסר. יש לקבל רשות לשתף. הורדות פנימיות קיימות ממשיכות להיות מוגנות ב־Cloudflare Access.',
+          'Supabase stores inquiries and projects. Email codes allow cross-device access and autosave. Photos are private in Cloudflare R2. Anyone with a collection link can upload photos only for 14 days or until revoked. The project owner sees photos, notes and any supplied contributor name. Obtain permission before sharing. Existing internal downloads remain protected by Cloudflare Access.',
         ),
         l10n(
           'פרסום התוצר המוגמר, כמפורט בסעיף זכויות היוצרים בתוצרים, נעשה רק אם לא סוכם אחרת לפני תחילת העבודה. חומרים גולמיים שלא נכללו בתוצר שפורסם לא יפורסמו בנפרד. לא נמכור את המידע לצדדים שלישיים. אין כיום תקופת שמירה קבועה ואין מחיקה אוטומטית לפי לוח זמנים. אפשר לפנות אלינו בבקשה למחוק מידע וחומרים. ייתכן שיהיה צורך להשאיר מידע מסוים כדי לסיים עבודה שביקשתם, או כשיש חובה לשמור אותו. אין הבטחה שאפשר למחוק עותקים שנמצאים אצל ספק חיצוני, אלא אם הספק מאפשר זאת בפועל.',

@@ -103,8 +103,8 @@ export const UI_MESSAGES = {
   'package.pricePrefix': l10n('החל מ', 'From'),
   'pricing.introBadge': l10n('40% הנחה · עד סוף השנה', '40% off · until the end of the year'),
   'promo.yearEndSale': l10n(
-    'מבצע עד סוף השנה: 40% הנחה על מחירי החבילות',
-    'Sale until the end of the year: 40% off package prices',
+    'מבצע עד סוף השנה: 40% הנחה על כל החבילות',
+    'Sale until the end of the year: 40% off all packages',
   ),
   'pricing.estimatedTotal': l10n('סה"כ משוער', 'Estimated total'),
 
@@ -211,12 +211,12 @@ export const UI_MESSAGES = {
     'At least 10 characters, so we have something to start from',
   ),
   'details.eventDate.heading': l10n(
-    'מתי האירוע — או מתי צריך את הפרויקט מוכן?',
-    'When is the event — or when do you need the project ready?',
+    'לאיזה תאריך תרצו שהפרויקט יהיה מוכן?',
+    'When do you need the project to be ready?',
   ),
   'details.eventDate.description': l10n(
-    'נשמח לדעת את תאריך האירוע, או את התאריך שבו צריך שהפרויקט יהיה מוכן — כדי שנוכל להיערך בהתאם.',
-    'Please share the event date, or the date you need the project ready — so we can prepare accordingly.',
+    'חשוב לנו לדעת מתי אתם מצפים לקבל את הפרויקט כדי שנוכל להיערך בהתאם. התאריך שתבחרו לא ישנה את זמן ההפקה שהבטחנו.',
+    'Knowing when you expect to receive your project helps us plan. The date you choose won’t change our promised production time.',
   ),
   'details.calendar.open': l10n('פתיחת לוח שנה', 'Open calendar'),
   'details.calendar.pick': l10n('בחירת תאריך', 'Choose a date'),
@@ -504,7 +504,7 @@ export const UI_MESSAGES = {
   'summary.story': l10n('הסיפור', 'Story'),
   'summary.for': l10n('עבור', 'For'),
   'summary.occasion': l10n('אירוע', 'Occasion'),
-  'summary.eventDate': l10n('תאריך האירוע', 'Event date'),
+  'summary.eventDate': l10n('מועד מסירה מבוקש', 'Requested delivery date'),
   'summary.storyText': l10n('הסיפור', 'Story'),
   'summary.song': l10n('השיר', 'Song'),
   'summary.existingSong': l10n('שיר קיים', 'Existing song'),
@@ -600,6 +600,8 @@ export const UI_MESSAGES = {
   'validation.contactDetailsRequired': l10n('נא להשלים את פרטי הקשר כדי להמשיך', 'Please complete your contact details to continue'),
   'validation.photosRequired': l10n('נא להעלות תמונות כדי להמשיך', 'Please upload photos to continue'),
   'validation.completeFields': l10n('נא להשלים: {fields}', 'Please complete: {fields}'),
+  'validation.emailInvalid': l10n('נא להזין כתובת מייל תקינה', 'Please enter a valid email address'),
+  'validation.phoneInvalid': l10n('נא להזין מספר טלפון תקין', 'Please enter a valid phone number'),
 
   // Validation: song step
   'validation.songNameRequired': l10n('נא להזין את שם השיר כדי להמשיך', 'Please enter the song title to continue'),
@@ -626,11 +628,11 @@ export const UI_MESSAGES = {
     'מה חשוב שנדע על הפרויקט? (לפחות 10 תווים)',
     'What should we know about the project? (at least 10 characters)',
   ),
-  'validation.eventDatePast': l10n('תאריך האירוע לא יכול להיות לפני היום', "The event date can't be before today"),
+  'validation.eventDatePast': l10n('מועד המסירה המבוקש לא יכול להיות לפני היום', "The requested delivery date can't be before today"),
   'validation.eventDateInvalid': l10n('נא להזין תאריך תקין', 'Please enter a valid date'),
   'validation.eventDateRequired': l10n(
-    'נא למלא את תאריך האירוע או את התאריך שבו צריך את הפרויקט מוכן — כדי שנוכל להיערך בהתאם',
-    'Please enter the event date or the date you need the project ready — so we can prepare accordingly',
+    'נא לציין מתי תרצו שהפרויקט יהיה מוכן',
+    'Please enter the date you need the project ready',
   ),
   'validation.textTooLong': l10n('הטקסט ארוך מדי — קצרו אותו כדי להמשיך', 'The text is too long — please shorten it to continue'),
 
@@ -638,8 +640,8 @@ export const UI_MESSAGES = {
   'validation.missing.personName': l10n('שם האדם/האנשים', "The person's / people's name"),
   'validation.missing.occasion': l10n('סוג האירוע', 'Occasion type'),
   'validation.missing.eventDate': l10n(
-    'תאריך האירוע / מועד מוכן',
-    'Event date / ready-by date',
+    'מועד מסירה מבוקש',
+    'Requested delivery date',
   ),
   'validation.missing.story': l10n(
     'מה חשוב שנדע על הפרויקט? (לפחות 10 תווים)',
@@ -1089,8 +1091,8 @@ export const UI_MESSAGES = {
   'simpleContact.sending': l10n('שולח...', 'Sending...'),
   'simpleContact.submit': l10n('שלחו הודעה', 'Send message'),
   'simpleContact.privacyNotice': l10n(
-    'המידע שתמסרו מרצונכם נדרש לטיפול בבקשתכם. לפרטים נוספים ראו את',
-    'The information you voluntarily provide is needed to process your request. For more details, see our',
+    'מסירת הפרטים היא לבחירתכם ונדרשת כדי שנוכל לחזור אליכם.',
+    'Providing your details is voluntary. We need them to get back to you.',
   ),
   'simpleContact.failed': l10n('שליחת ההודעה נכשלה. נסו שוב.', 'Sending failed. Please try again.'),
 
@@ -1100,8 +1102,8 @@ export const UI_MESSAGES = {
   'portfolio.eyebrow': l10n('פורטפוליו', 'Portfolio'),
   'portfolio.heading': l10n('מה אפשר לקבל?', 'What can you get?'),
   'portfolio.subtitle': l10n(
-    'גללו בין דוגמאות אמיתיות — מספיקות תמונות ותיאור קצר, ואנחנו הופכים אותן לקליפ מוזיקלי מלא.',
-    'Browse real examples — a few photos and a short description are enough for a full music video.',
+    'גלו איך תמונות הופכות לקליפ, ואיך בפרימיום אפשר ליצור גם סצנות חדשות.',
+    'See photos come to life and explore original scenes in Premium.',
   ),
   'portfolio.prev': l10n('גלילה לדוגמה הקודמת', 'Previous example'),
   'portfolio.next': l10n('גלילה לדוגמה הבאה', 'Next example'),

@@ -1,0 +1,343 @@
+<section id="configurator" class="configurator-section">
+  <app-section-heading [eyebrow]="i.t('config.eyebrow')" [fullWidth]="true" />
+  <div class="sheet">
+    @if (result(); as r) {
+      <h2 role="status" id="received" tabindex="-1">
+        {{ t('קיבלנו את הבקשה שלכם! 🎉', 'We received your inquiry! 🎉') }}
+      </h2>
+      <p>
+        #{{ r.reference }} · {{ label(r.product) }} · {{ t('מחיר ', 'Price ')
+        }}{{ currency.format(r.total) }}
+      </p>
+      <p>
+        {{
+          t(
+            'הפנייה נשמרה. אפשר להיכנס לאזור האישי עכשיו או בהמשך באמצעות קוד חד־פעמי שנשלח למייל לפי בקשתכם.',
+            'Your inquiry is saved. Sign in to your personal area now or later with a one-time code sent to your email.'
+          )
+        }}
+      </p>
+      @if (r.limits) {
+        <p>
+          {{ quantities(r.limits) }} ·
+          {{
+            t(
+              'אפשר להעלות בהדרגה ולשתף משפחה או חברים',
+              'Upload over time and invite family or friends'
+            )
+          }}
+        </p>
+      }
+      <a class="primary" [href]="'/' + experience + '/projects'">{{
+        t('המשך להתאמה אישית', 'Personalize my project')
+      }}</a>
+      <a [href]="'/' + experience">{{ t('אשלים את הפרטים בהמשך', 'I’ll finish later') }}</a>
+    } @else {
+      <h2>{{ t('מה נחגוג יחד?', 'What are we celebrating?') }}</h2>
+      <p>
+        {{ t('פנייה קצרה בחינם וללא התחייבות.', 'A quick, free inquiry with no commitment.') }}
+      </p>
+      <small>{{
+        storageFailed
+          ? t('שמירת הטיוטה בדפדפן אינה זמינה', 'Draft storage unavailable')
+          : t(
+              'פרטי הטופס נשמרים בדפדפן הזה עד לשליחת הפנייה.',
+              'Your draft stays in this browser until you send your inquiry.'
+            )
+      }}</small>
+      <form novalidate (ngSubmit)="submit()" (focusin)="start()">
+        <fieldset [disabled]="busy()">
+          <div class="pick-grid">
+            @for (p of products; track p) {
+              <button
+                type="button"
+                class="pick-card"
+                [class.pick-card--selected]="product === p"
+                [attr.aria-pressed]="product === p"
+                (click)="select(p)"
+              >
+                <img [src]="visuals[p].image" alt="" loading="lazy" />
+                <span class="pick-card__shade"></span>
+                <span class="pick-card__label">
+                  <strong>{{ product === p ? '✓ ' : '' }}{{ label(p) }}</strong>
+                  <small>{{
+                    p === 'premium'
+                      ? t(
+                          'החוויה המלאה עם סצנות שניצור מאפס',
+                          'Full Experience with scenes created from scratch'
+                        )
+                      : i.tx(visuals[p].blurb)
+                  }}</small>
+                  <em>{{ price(p) }}</em></span
+                >
+              </button>
+            }
+          </div>
+          @if (product) {
+            @if (product !== 'song_only') {
+              <p aria-live="polite">
+                {{ t('מומלץ להעלות', 'We recommend uploading') }}
+                <bdi dir="ltr">{{ photoLimits.range }}</bdi>
+                {{ t('תמונות', 'photos') }}
+                ({{ t('מינימום', 'minimum') }} {{ photoLimits.min }} · {{ t('מקסימום', 'maximum') }}
+                {{ photoLimits.max }}).
+                {{
+                  t(
+                    'אפשר להעלות אותן בהמשך, גם בעזרת משפחה וחברים.',
+                    'You can upload them later with help from family and friends.'
+                  )
+                }}
+                {{ photoAdvice }}
+              </p>
+            }
+            @if (product === 'premium') {
+              <p>
+                {{
+                  t(
+                    'כמו בחוויה המלאה, נכתוב לכם שיר מקורי. בפרימיום נשלב את התמונות שלכם בעיקר בפזמונים, ובבתי השיר ניצור עלילה בכיכובכם לפי מילות השיר. לכן נצטרך פחות תמונות.',
+                    'As in the Full Experience, we’ll write an original song for you. Premium uses fewer photos because they appear mainly in the choruses. For the verses, we create a storyline starring you, inspired by the lyrics.'
+                  )
+                }}
+              </p>
+            }
+            <div class="grid">
+              <div class="wide">
+                @if (experience === 'weddings') {
+                  <details class="occasion-menu">
+                    <summary>
+                      <span
+                        >{{ t('סוג האירוע', 'Occasion') }} ·
+                        <strong>{{ t('חתונה', 'Wedding') }}</strong></span
+                      >
+                    </summary>
+                    <ng-container *ngTemplateOutlet="options"></ng-container>
+                  </details>
+                } @else {
+                  <h3>{{ t('מה האירוע?', 'Occasion') }}</h3>
+                  <ng-container *ngTemplateOutlet="options"></ng-container>
+                }
+                <ng-template #options>
+                  <div class="choice-row occasions">
+                    @for (o of occasions; track o.id) {
+                      <button
+                        type="button"
+                        class="choice-chip"
+                        [class.choice-chip--on]="selectedOccasion === o.id"
+                        [attr.aria-pressed]="selectedOccasion === o.id"
+                        #chip
+                        (click)="chooseOccasion(o, chip)"
+                      >
+                        {{ i.tx(o.label) }}
+                      </button>
+                    }
+                    @if (selectedOccasion === 'other') {
+                      <input
+                        class="field__control"
+                        name="occasion"
+                        [(ngModel)]="occasion"
+                        required
+                        maxlength="80"
+                        [attr.aria-label]="t('סוג האירוע', 'Occasion')"
+                        [placeholder]="t('כתבו כאן את סוג האירוע', 'Enter your occasion')"
+                      />
+                    }
+                  </div>
+                </ng-template>
+              </div>
+              @if (product !== 'song_only') {
+                <p class="wide">
+                  {{
+                    t(
+                      'אורך הקליפ כ־2–3 דקות. לשינוי האורך או לכל בקשה מיוחדת אפשר לכתוב לנו כאן או לספר לנו בשיחת הטלפון.',
+                      'Videos run about 2–3 minutes. For a different length or other special requests, leave us a note here or tell us during our call.'
+                    )
+                  }}
+                </p>
+              }
+              <app-event-date
+                [label]="i.t('details.eventDate.heading')"
+                [required]="!flexible"
+                [disabled]="flexible"
+                [(value)]="date"
+              />
+              <label class="check consent-checkbox flexible-date"
+                ><input type="checkbox" name="flex" [(ngModel)]="flexible" />{{
+                  t('התאריך גמיש', 'My date is flexible')
+                }}</label
+              >
+              <p class="wide date-note" id="delivery-note">
+                {{ i.t('details.eventDate.description') }}
+              </p>
+            </div>
+            <h3>{{ t('איך נחזור אליכם?', 'How can we reach you?') }}</h3>
+            <div class="grid">
+              <label
+                >{{ t('שם', 'Name')
+                }}<input
+                  class="field__control"
+                  name="name"
+                  autocomplete="name"
+                  required
+                  maxlength="100"
+                  [(ngModel)]="name"
+              /></label>
+              <label
+                >{{ t('טלפון', 'Phone')
+                }}<input
+                  class="field__control"
+                  type="tel"
+                  name="phone"
+                  dir="ltr"
+                  autocomplete="tel"
+                  required
+                  maxlength="20"
+                  [(ngModel)]="phone"
+              /></label>
+              <label
+                >{{ t('מייל', 'Email')
+                }}<input
+                  class="field__control"
+                  type="email"
+                  name="email"
+                  dir="ltr"
+                  autocomplete="email"
+                  required
+                  maxlength="254"
+                  [(ngModel)]="email"
+              /></label>
+            </div>
+            <details [open]="notesOpen">
+              <summary>
+                {{
+                  t(
+                    'בקשות מיוחדות או פרטים נוספים (רשות)',
+                    'Special requests or additional details (optional)'
+                  )
+                }}
+              </summary>
+              <textarea
+                class="field__control"
+                name="description"
+                [(ngModel)]="description"
+                maxlength="1000"
+                [attr.aria-label]="t('תיאור', 'Description')"
+              ></textarea>
+            </details>
+            <div class="coupon">
+              <div class="coupon-heading">
+                <label for="couponCode"
+                  >{{ i.t('contact.coupon.label') }} {{ t('(רשות)', '(optional)') }}</label
+                >
+                @if (couponError) {
+                  <span id="coupon-error" role="alert">{{ i.t('contact.coupon.invalid') }}</span>
+                }
+              </div>
+              <div class="coupon-row">
+                <input
+                  id="couponCode"
+                  class="field__control"
+                  name="coupon"
+                  dir="ltr"
+                  autocomplete="off"
+                  spellcheck="false"
+                  maxlength="40"
+                  [value]="coupon"
+                  (input)="editCoupon($any($event.target).value)"
+                  [readOnly]="!!appliedCode"
+                  [class.coupon-invalid]="couponError"
+                  [attr.aria-describedby]="couponError ? 'coupon-error' : null"
+                  (keydown.enter)="$event.preventDefault(); applyCoupon()"
+                />
+                @if (appliedCode) {
+                  <button
+                    type="button"
+                    [attr.aria-label]="i.t('config.removeCoupon')"
+                    (click)="removeCoupon()"
+                  >
+                    × {{ t('הסרה', 'Remove') }}
+                  </button>
+                } @else {
+                  <button type="button" [disabled]="!coupon.trim()" (click)="applyCoupon()">
+                    {{ i.t('contact.coupon.apply') }}
+                  </button>
+                }
+              </div>
+            </div>
+            @let quote = estimate;
+            <h3 class="estimate" aria-live="polite">
+              {{ t('מחיר', 'Price') }}
+              @if (quote.couponCode) {
+                <del
+                  ><bdi>{{ currency.format(quote.subtotal) }}</bdi></del
+                >
+              }
+              <bdi>{{ currency.format(quote.total) }}</bdi>
+            </h3>
+            <label class="check consent-checkbox"
+              ><input type="checkbox" name="consent" required [(ngModel)]="consent" /><span
+                >{{
+                  t(
+                    'אני מסכים/ה ליצירת קשר בנוגע לפנייה ול',
+                    'I agree to contact about this inquiry and the '
+                  )
+                }}<a target="_blank" [href]="'/' + experience + '/terms'">{{
+                  t('תקנון', 'Terms')
+                }}</a></span
+              ></label
+            >
+            <p>
+              {{ i.t('simpleContact.privacyNotice') }}
+              <a target="_blank" rel="noopener noreferrer" [href]="'/' + experience + '/privacy'">{{
+                i.t('contact.privacyPolicyLink')
+              }}</a>
+            </p>
+            <p>
+              {{
+                t(
+                  'אין תשלום עכשיו. ההפקה תתחיל רק אחרי קבלת כל החומרים, אישור שלנו ותשלום מלא.',
+                  'Nothing to pay now. Production starts only after we receive all materials, approve the project and receive full payment.'
+                )
+              }}
+            </p>
+            <p class="next-step">
+              {{
+                product === 'song_only'
+                  ? t(
+                      'אחרי שליחת הפנייה תוכלו לספר את הסיפור שלכם באזור האישי, בזמן שנוח לכם.',
+                      'After submitting your inquiry, you can share your story in your personal area at your own pace.'
+                    )
+                  : t(
+                      'אחרי שליחת הפנייה תוכלו לספר את הסיפור שלכם ולהעלות תמונות לקליפ באזור האישי, בזמן שנוח לכם.',
+                      'After submitting your inquiry, you can share your story and upload photos for the video in your personal area at your own pace.'
+                    )
+              }}
+            </p>
+            @let tip = inquiryTip;
+            <div
+              class="configurator__submit-wrap"
+              [class.configurator__submit-wrap--blocked]="!!tip"
+            >
+              @if (tip) {
+                <span id="inquiry-hint" class="configurator__nav-tooltip" role="tooltip">{{
+                  tip
+                }}</span>
+              }
+              <button
+                class="primary"
+                type="submit"
+                [attr.aria-disabled]="inquiryBlocked || busy()"
+                [attr.aria-describedby]="tip ? 'inquiry-hint' : null"
+              >
+                {{
+                  busy()
+                    ? t('שולחים…', 'Sending…')
+                    : t('שלחו פנייה ללא התחייבות', 'Send free inquiry')
+                }}
+              </button>
+            </div>
+          }
+        </fieldset>
+      </form>
+    }
+  </div>
+</section>

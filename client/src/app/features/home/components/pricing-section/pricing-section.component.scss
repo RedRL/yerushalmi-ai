@@ -69,7 +69,10 @@
   border: 1px solid var(--color-border-strong);
   color: var(--color-text-primary);
   font-weight: var(--font-weight-medium);
-  transition: border-color var(--transition-fast), transform var(--transition-fast), box-shadow var(--transition-fast);
+  transition:
+    border-color var(--transition-fast),
+    transform var(--transition-fast),
+    box-shadow var(--transition-fast);
 
   &:hover {
     border-color: var(--color-border-accent);
@@ -80,5 +83,28 @@
   &:active {
     transform: translateY(0);
     box-shadow: none;
+  }
+}
+
+.cinema {
+  display: grid;
+  gap: 10px;
+  width: min(100%, 920px);
+  margin: 28px auto;
+  padding: 24px;
+  color: #fff;
+  text-align: start;
+  background: radial-gradient(ellipse at top right, #56334e, #11162f 70%);
+  border: 1px solid #bf9366;
+  border-radius: 24px;
+  font: inherit;
+  cursor: pointer;
+  line-height: 1.6;
+  strong,
+  b {
+    color: #ffdaab;
+  }
+  strong {
+    font-size: 1.4rem;
   }
 }

@@ -1,5 +1,7 @@
 # YERUSHALMI.AI
 
+> להקמת מסלול הפנייה החדש, מסד הנתונים והאזור האישי ראו [מדריך ההפעלה](LEAD-FLOW.md). התיעוד בהמשך מתאר את הגרסה הקודמת.
+
 Official production website for **YERUSHALMI.AI** — personalized songs, personalized music videos and AI-generated music videos, built from customer photos, stories and existing footage.
 
 This repository is being built **gradually in milestones**. This document reflects **Milestone 1**: the foundation of the platform (design system, landing page, portfolio, services, process, an initial project configurator, and a backend API with validation, trusted pricing and mock email/storage).

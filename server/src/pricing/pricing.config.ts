@@ -98,7 +98,7 @@ const LENGTH_PRICE_DEFS: readonly {
 }[] = [
   { id: 'short', labelHe: 'קצר (כדקה עד דקה וחצי)' },
   { id: 'medium', labelHe: 'בינוני (כשתי דקות עד שתיים וחצי)' },
-  { id: 'long', labelHe: 'ארוך (3 דקות ומעלה)' },
+  { id: 'long', labelHe: 'ארוך (3–3.5 דקות)' },
 ];
 
 function buildLengthPrices(includeSurcharge: boolean): Record<

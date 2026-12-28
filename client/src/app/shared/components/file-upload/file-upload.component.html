@@ -1,225 +1,231 @@
 <div class="file-upload" [class.file-upload--preview-only]="previewOnly()">
-  @if (!previewOnly()) {
-  <div
-    class="file-upload__dropzone"
-    [class.file-upload__dropzone--dragging]="isDragging()"
-    role="button"
-    tabindex="0"
-    [attr.aria-label]="uploadAriaLabel()"
-    (click)="openFileDialog()"
-    (keydown)="onKeydown($event)"
-    (dragover)="onDragOver($event)"
-    (dragleave)="onDragLeave()"
-    (drop)="onDrop($event)"
-  >
-    <input
-      #fileInput
-      type="file"
-      multiple
-      class="visually-hidden"
-      [attr.accept]="accept()"
-      (change)="onFileInputChange($event)"
-      tabindex="-1"
-    />
+  @if (!previewOnly() && !readOnly()) {
+    <div
+      class="file-upload__dropzone"
+      [class.file-upload__dropzone--dragging]="isDragging()"
+      role="button"
+      [attr.aria-disabled]="disabled() || isImporting()"
+      tabindex="0"
+      [attr.aria-label]="uploadAriaLabel()"
+      (click)="openFileDialog()"
+      (keydown)="onKeydown($event)"
+      (dragover)="onDragOver($event)"
+      (dragleave)="onDragLeave()"
+      (drop)="onDrop($event)"
+    >
+      <input
+        #fileInput
+        (click)="$event.stopPropagation()"
+        [disabled]="disabled()"
+        type="file"
+        multiple
+        class="visually-hidden"
+        [attr.accept]="accept()"
+        (change)="onFileInputChange($event)"
+        tabindex="-1"
+      />
 
-    <div class="file-upload__dropzone-content" [class.file-upload__dropzone-content--importing]="isImporting()">
-      @if (isImporting()) {
-        <span class="file-upload__importing">
-          <span class="file-upload__tile-spinner" aria-hidden="true"></span>
-          <span>{{ i18n.t('fileUpload.importing') }}</span>
-        </span>
-      } @else {
-        <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
-          <path
-            d="M12 16V4m0 0-4 4m4-4 4 4M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"
-            stroke="currentColor"
-            stroke-width="1.6"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            fill="none"
-          />
-        </svg>
-        <p class="file-upload__prompt">
-          <span class="file-upload__prompt-drag">{{ i18n.tf('fileUpload.dragOr', { noun: promptNoun() }) }}</span>
-          <span class="file-upload__prompt-click">{{ i18n.tf('fileUpload.clickToChoose', { noun: promptNoun() }) }}</span>
-        </p>
-      }
+      <div
+        class="file-upload__dropzone-content"
+        [class.file-upload__dropzone-content--importing]="isImporting()"
+      >
+        @if (isImporting()) {
+          <span class="file-upload__importing">
+            <span class="file-upload__tile-spinner" aria-hidden="true"></span>
+            <span>{{ i18n.t('fileUpload.importing') }}</span>
+          </span>
+        } @else {
+          <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+            <path
+              d="M12 16V4m0 0-4 4m4-4 4 4M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"
+              stroke="currentColor"
+              stroke-width="1.6"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              fill="none"
+            />
+          </svg>
+          <p class="file-upload__prompt">
+            <span class="file-upload__prompt-drag">{{
+              i18n.tf('fileUpload.dragOr', { noun: promptNoun() })
+            }}</span>
+            <span class="file-upload__prompt-click">{{
+              i18n.tf('fileUpload.clickToChoose', { noun: promptNoun() })
+            }}</span>
+          </p>
+        }
+      </div>
     </div>
-  </div>
   }
 
   @if (!previewOnly() && (files().length > 0 || allErrors().length > 0)) {
     <div class="file-upload__files">
-      <div #gallery class="file-upload__gallery" (dragstart)="onGalleryDragStart($event)">
-        @if (allErrors().length > 0) {
-          <div class="file-upload__errors">
-            @for (error of allErrors(); track error) {
-              <p class="file-upload__error" role="alert">{{ error }}</p>
-            }
-          </div>
-        }
+      <div class="gallery-window">
+        <div #gallery class="file-upload__gallery" (dragstart)="onGalleryDragStart($event)">
+          @if (allErrors().length > 0) {
+            <div class="file-upload__errors">
+              @for (error of allErrors(); track error) {
+                <p class="file-upload__error" role="alert">{{ error }}</p>
+              }
+            </div>
+          }
 
-        @if (files().length > 0) {
-        <ul class="file-upload__grid">
-          @for (file of files(); track file.id) {
-            <li class="file-upload__tile" [class.file-upload__tile--error]="file.status === 'error'">
-              <div class="file-upload__preview" [attr.data-preview-id]="file.id">
-                @if (tileUrl(file); as thumbUrl) {
-                  @if (canPreview(file)) {
+          @if (files().length > 0) {
+            <ul class="file-upload__grid">
+              @for (file of files(); track file.id) {
+                <li class="file-upload__tile" [class.file-upload__tile--error]="file.status === 'error'">
+                  <div class="file-upload__preview" [attr.data-preview-id]="file.id">
+                    @if (tileUrl(file); as thumbUrl) {
+                      @if (canPreview(file)) {
+                        <button
+                          type="button"
+                          class="file-upload__thumb-button"
+                          (click)="openPreview(file, $event)"
+                          [attr.aria-label]="
+                            (i18n.isEnglish() ? 'View photo ' : 'הצגת תמונה ') + file.name
+                          "
+                        >
+                          <img
+                            [src]="thumbUrl"
+                            [alt]="file.name"
+                            class="file-upload__thumb"
+                            draggable="false"
+                          />
+                        </button>
+                      } @else {
+                        <img
+                          [src]="thumbUrl"
+                          [alt]="file.name"
+                          class="file-upload__thumb"
+                          draggable="false"
+                        />
+                      }
+                    } @else if (canPreview(file)) {
+                      <button
+                        type="button"
+                        class="file-upload__thumb-button"
+                        (click)="openPreview(file, $event)"
+                        [attr.aria-label]="
+                          (i18n.isEnglish() ? 'View photo ' : 'הצגת תמונה ') + file.name
+                        "
+                      >
+                        <span class="file-upload__tile-loading" aria-hidden="true">
+                          <span class="file-upload__tile-spinner"></span>
+                        </span>
+                      </button>
+                    } @else {
+                      <span
+                        class="file-upload__tile-loading"
+                        role="status"
+                        aria-label="טוען תצוגה מקדימה"
+                      >
+                        <span class="file-upload__tile-spinner"></span>
+                      </span>
+                    }
+
+                    @switch (file.status) {
+                      @case ('uploading') {
+                        <span class="file-upload__badge file-upload__badge--uploading">{{ i18n.isEnglish() ? 'Uploading' : 'מעלה' }}</span>
+                      }
+                      @case ('error') {
+                        <span class="file-upload__badge file-upload__badge--error">{{ i18n.isEnglish() ? 'Error' : 'שגיאה' }}</span>
+                      }
+                    }
+
                     <button
                       type="button"
-                      class="file-upload__thumb-button"
-                      [class.file-upload__thumb-button--video]="file.type === 'video'"
-                      (click)="openPreview(file, $event)"
-                      [attr.aria-label]="(file.type === 'video' ? 'ניגון סרטון ' : 'הצגת תמונה ') + file.name"
+                      [hidden]="readOnly() || file.readOnly"
+                      class="file-upload__remove"
+                      [disabled]="disabled()"
+                      (click)="removeFile.emit(file.id)"
+                      [attr.aria-label]="(i18n.isEnglish() ? 'Remove ' : 'הסרת הקובץ ') + file.name"
                     >
-                      <img
-                        [src]="thumbUrl"
-                        [alt]="file.name"
-                        class="file-upload__thumb"
-                        draggable="false"
-                      />
-                      @if (file.type === 'video') {
-                        <span class="file-upload__play" aria-hidden="true"></span>
-                      }
+                      <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
+                        <path
+                          d="M4 7h16M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M10 11v6M14 11v6"
+                          fill="none"
+                          stroke="currentColor"
+                          stroke-width="1.8"
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                        />
+                      </svg>
                     </button>
-                  } @else {
-                    <img
-                      [src]="thumbUrl"
-                      [alt]="file.name"
-                      class="file-upload__thumb"
-                      draggable="false"
-                    />
-                  }
-                } @else if (canPreview(file)) {
-                  <button
-                    type="button"
-                    class="file-upload__thumb-button"
-                    [class.file-upload__thumb-button--video]="file.type === 'video'"
-                    (click)="openPreview(file, $event)"
-                    [attr.aria-label]="(file.type === 'video' ? 'ניגון סרטון ' : 'הצגת תמונה ') + file.name"
-                  >
-                    <span class="file-upload__tile-loading" aria-hidden="true">
-                      <span class="file-upload__tile-spinner"></span>
-                    </span>
-                    @if (file.type === 'video') {
-                      <span class="file-upload__play" aria-hidden="true"></span>
-                    }
-                  </button>
-                } @else {
-                  <span class="file-upload__tile-loading" role="status" aria-label="טוען תצוגה מקדימה">
-                    <span class="file-upload__tile-spinner"></span>
-                  </span>
-                }
+                  </div>
 
-                @switch (file.status) {
-                  @case ('uploading') {
-                    <span class="file-upload__badge file-upload__badge--uploading">מעלה</span>
-                  }
-                  @case ('error') {
-                    <span class="file-upload__badge file-upload__badge--error">שגיאה</span>
-                  }
-                }
+                  <strong class="uploader">{{ file.uploader }}</strong>
+                  <span class="file-upload__name" [title]="file.name">{{ file.name }}</span>
+                </li>
+              }
+            </ul>
+          }
+        </div>
 
+        @if (previewedFile(); as file) {
+          @if (lightboxUrl(file) || tileUrl(file); as fullUrl) {
+            <div
+              #lightboxRoot
+              class="file-upload-lightbox"
+              [class.file-upload-lightbox--opening]="isOpeningPreview()"
+              [class.file-upload-lightbox--closing]="isClosingPreview()"
+              (click)="onLightboxBackdropClick($event)"
+            >
+              @if (flightActive()) {
+                <div
+                  #flightShell
+                  class="file-upload-lightbox__flight-shell"
+                  [class.file-upload-lightbox__flight-shell--animating]="flightAnimating()"
+                  [style.top.px]="flightRect().top"
+                  [style.left.px]="flightRect().left"
+                  [style.width.px]="flightRect().width"
+                  [style.height.px]="flightRect().height"
+                >
+                  <img
+                    [src]="flightImageUrl()"
+                    alt=""
+                    class="file-upload-lightbox__flight-image"
+                    draggable="false"
+                  />
+                </div>
+              }
+
+              <div
+                #lightboxDialog
+                class="file-upload-lightbox__dialog"
+                role="dialog"
+                aria-modal="true"
+                [attr.aria-label]="file.name"
+                tabindex="-1"
+                (click)="$event.stopPropagation()"
+              >
                 <button
                   type="button"
-                  class="file-upload__remove"
-                  (click)="removeFile.emit(file.id)"
-                  [attr.aria-label]="'הסרת הקובץ ' + file.name"
+                  class="file-upload-lightbox__close"
+                  (click)="closePreview()"
+                  [attr.aria-label]="i18n.isEnglish() ? 'Close preview' : 'סגירת התצוגה המוגדלת'"
                 >
-                  <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
-                    <path
-                      d="M4 7h16M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M10 11v6M14 11v6"
-                      fill="none"
-                      stroke="currentColor"
-                      stroke-width="1.8"
-                      stroke-linecap="round"
-                      stroke-linejoin="round"
-                    />
-                  </svg>
+                  ✕
                 </button>
+
+                <div class="file-upload-lightbox__image-wrap">
+                  <img
+                    #lightboxImage
+                    [src]="fullUrl"
+                    [alt]="file.name"
+                    class="file-upload-lightbox__image"
+                    decoding="async"
+                    draggable="false"
+                  />
+                </div>
+                <p class="file-upload-lightbox__name">{{ file.uploader }} · {{ file.name }}</p>
               </div>
-
-              <span class="file-upload__name" [title]="file.name">{{ file.name }}</span>
-            </li>
+            </div>
           }
-        </ul>
         }
-
       </div>
-
       @if (files().length > 0) {
-        <p class="file-upload__summary">{{ files().length }} {{ promptNoun() }}</p>
+        <p class="file-upload__summary">{{ promptNoun() }} · {{ files().length }}</p>
       }
     </div>
-  }
-
-  @if (previewedFile(); as file) {
-    @if (lightboxUrl(file) || tileUrl(file); as fullUrl) {
-      <div
-        #lightboxRoot
-        class="file-upload-lightbox"
-        [class.file-upload-lightbox--opening]="isOpeningPreview()"
-        [class.file-upload-lightbox--closing]="isClosingPreview()"
-        (click)="onLightboxBackdropClick($event)"
-      >
-        @if (flightActive()) {
-          <div
-            #flightShell
-            class="file-upload-lightbox__flight-shell"
-            [class.file-upload-lightbox__flight-shell--animating]="flightAnimating()"
-            [style.top.px]="flightRect().top"
-            [style.left.px]="flightRect().left"
-            [style.width.px]="flightRect().width"
-            [style.height.px]="flightRect().height"
-          >
-            <img [src]="flightImageUrl()" alt="" class="file-upload-lightbox__flight-image" draggable="false" />
-          </div>
-        }
-
-        <div
-          #lightboxDialog
-          class="file-upload-lightbox__dialog"
-          role="dialog"
-          aria-modal="true"
-          [attr.aria-label]="file.name"
-          tabindex="-1"
-          (click)="$event.stopPropagation()"
-        >
-          <button
-            type="button"
-            class="file-upload-lightbox__close"
-            (click)="closePreview()"
-            aria-label="סגירת התצוגה המוגדלת"
-          >
-            ✕
-          </button>
-
-          <div class="file-upload-lightbox__image-wrap">
-            @if (file.type === 'video' && lightboxUrl(file); as videoUrl) {
-              <video
-                #lightboxVideo
-                class="file-upload-lightbox__video"
-                [src]="videoUrl"
-                controls
-                playsinline
-                autoplay
-              ></video>
-            } @else {
-              <img
-                #lightboxImage
-                [src]="fullUrl"
-                [alt]="file.name"
-                class="file-upload-lightbox__image"
-                decoding="async"
-                draggable="false"
-              />
-            }
-          </div>
-
-          <p class="file-upload-lightbox__name">{{ file.name }}</p>
-        </div>
-      </div>
-    }
   }
 </div>

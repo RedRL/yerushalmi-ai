@@ -553,18 +553,22 @@ select.field__control {
   @include scrollbars.scroll-area-rtl-props;
 }
 
-.configurator__nav-next-wrap--blocked:hover .configurator__nav-tooltip,
-.configurator__nav-next-wrap--blocked:focus-within .configurator__nav-tooltip,
-.configurator__submit-wrap--blocked:hover .configurator__nav-tooltip,
-.configurator__submit-wrap--blocked:focus-within .configurator__nav-tooltip {
-  opacity: 1;
-  visibility: visible;
-  transform: translate(-50%, 0);
+@media (hover: hover) {
+  .configurator__nav-next-wrap--blocked:hover .configurator__nav-tooltip,
+  .configurator__submit-wrap--blocked:hover .configurator__nav-tooltip {
+    opacity: 1;
+    visibility: visible;
+    transform: translate(-50%, 0);
+  }
 }
 
-.configurator__nav-tooltip--visible {
-  opacity: 1;
-  visibility: visible;
+@media (hover: none) {
+  .configurator__nav-next-wrap--blocked:focus-within .configurator__nav-tooltip,
+  .configurator__submit-wrap--blocked:focus-within .configurator__nav-tooltip {
+    opacity: 1;
+    visibility: visible;
+    transform: translate(-50%, 0);
+  }
 }
 
 .configurator__nav-tooltip {
@@ -599,6 +603,10 @@ select.field__control {
   position: relative;
   display: inline-flex;
   margin-inline-start: auto;
+}
+
+.configurator__submit-wrap .contact__cta {
+  width: 100%;
 }
 
 .configurator__submit-wrap--blocked .configurator__nav-submit {
@@ -645,5 +653,20 @@ html[dir='ltr'] {
   .header__mobile-nav {
     padding-left: 0;
     padding-right: var(--scrollbar-gutter, 0.75rem);
+  }
+}
+
+body:has(.project-area) { min-height: 100dvh; }
+
+.occasion-wave {
+  position: fixed;
+  inset: 0;
+  z-index: 2147483647;
+  transform-origin: var(--origin);
+  background: radial-gradient(circle farthest-corner at var(--origin),
+    #fff7dc, #ebc786 17%, #fff7ed 36%, #ffebc6 63%, #c99d61);
+  &--clips {
+    background: radial-gradient(circle farthest-corner at var(--origin),
+      #f8dcff, #b785ef 17%, #553690 36%, #292454 63%, #070b21);
   }
 }

@@ -1,0 +1,215 @@
+:host {
+  display: flow-root;
+}
+label small {
+  color: var(--color-text-secondary);
+  font-weight: 400;
+}
+.sheet {
+  width: min(96%, 980px);
+  margin: clamp(12px, 3vh, 32px) auto;
+}
+.sheet nav {
+  justify-content: flex-start;
+  gap: 6px;
+}
+.sheet nav :is(button, a),
+.new {
+  display: inline-flex;
+  align-items: center;
+  min-height: 42px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: 99px;
+  background: var(--gradient-brand-soft);
+  color: inherit;
+  text-decoration: none;
+  padding: 6px 16px;
+  font-size: 1rem;
+  font-weight: 600;
+}
+.sheet nav :is(button, a):hover,
+.new:hover {
+  box-shadow: 0 3px 14px #88765430;
+  transform: translateY(-1px);
+}
+article {
+  padding-block: 12px;
+  border-block-start: 1px solid var(--color-border-strong);
+}
+.sheet article .delete {
+  border: none;
+  background: none;
+  font-size: 0.9rem;
+  text-decoration: underline;
+  color: var(--color-text-secondary);
+}
+.art {
+  position: absolute;
+  inset: 0 0 32%;
+  display: grid;
+  place-items: center;
+  font-size: clamp(26px, 27cqi, 40px);
+  isolation: isolate;
+  pointer-events: none;
+}
+.art:before,
+.art:after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+}
+.art:before {
+  width: 135%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background:
+    repeating-radial-gradient(circle, transparent 0 5px, #fff2 6px 7px),
+    conic-gradient(transparent, #fff5, transparent 28%, #0001, #fff4, transparent);
+  mask-image: radial-gradient(black 20%, transparent 68%);
+}
+.art:after {
+  width: 95%;
+  height: 60%;
+  background: linear-gradient(transparent, currentColor, transparent);
+  opacity: 0.24;
+  mask-image: repeating-linear-gradient(90deg, black 0 3px, transparent 3px 6px);
+  clip-path: polygon(
+    0 48%,
+    12% 25%,
+    22% 44%,
+    32% 0,
+    48% 38%,
+    62% 15%,
+    75% 44%,
+    87% 18%,
+    100% 49%,
+    87% 82%,
+    75% 56%,
+    62% 85%,
+    48% 62%,
+    32% 100%,
+    22% 56%,
+    12% 75%,
+    0 52%
+  );
+}
+.vocals:before {
+  background: conic-gradient(
+    from 155deg at 50% 0,
+    #fff0,
+    #fff9 25deg,
+    #fff0 52deg,
+    transparent 55deg
+  );
+}
+.tone-tile__name {
+  position: relative;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .art:before {
+    animation: turn 10s linear infinite;
+  }
+  .art:after {
+    animation: pulse 1.2s ease-in-out infinite alternate;
+  }
+  .vocals:before {
+    animation: sweep 3s ease-in-out infinite alternate;
+  }
+  .music-tile:nth-child(even) .art:after {
+    animation-delay: -0.8s;
+  }
+  .tone-grid--styles .music-tile:nth-child(odd) .art:before {
+    animation-direction: reverse;
+  }
+  .tone-tile:is(:hover, .tone-tile--on) .art {
+    animation: bounce 0.8s ease-in-out infinite alternate;
+  }
+}
+@keyframes turn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes pulse {
+  from {
+    transform: scaleY(0.4);
+  }
+  to {
+    transform: scaleY(1.35);
+  }
+}
+@keyframes sweep {
+  from {
+    transform: rotate(-23deg);
+  }
+  to {
+    transform: rotate(23deg);
+  }
+}
+@keyframes bounce {
+  from {
+    transform: translateY(3px) rotate(-6deg);
+  }
+  to {
+    transform: translateY(-2px) rotate(6deg);
+  }
+}
+
+.music-tile .listen {
+  display: grid;
+  place-items: center;
+}
+
+.answer-tip {
+  background: var(--gradient-brand-soft);
+  border-radius: 1rem;
+  padding: 0.8rem 1rem;
+}
+.extras {
+  margin-block-start: 1rem;
+}
+
+.music-tile .tone-tile--on {
+  transform: translateY(-2px);
+  outline-width: 2px;
+  outline-offset: 2px;
+  box-shadow:
+    0 0 0 4px var(--tone),
+    0 8px 16px #0003;
+}
+.music-tile .tone-tile__name {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.music-tile .listen {
+  width: 44px;
+  height: 44px;
+  inset-inline-end: 4px;
+}
+.music-tile .art {
+  padding-inline-end: 18px;
+}
+.language-choice {
+  flex-direction: row;
+}
+.language-choice[aria-pressed='true'] {
+  font-weight: 700;
+  border-color: currentColor;
+}
+.language-choice[aria-pressed='true']::before {
+  content: '✓';
+
+}
+@media (max-width: 380px) {
+  .music-tile .tone-tile {
+    padding-inline: 7px;
+    font-size: 1rem;
+  }
+  .music-tile .tone-tile__name {
+    font-size: 0.91rem;
+  }
+  .music-tile .art {
+    inset-block-start: 12px;
+    font-size: 23px;
+  }
+}

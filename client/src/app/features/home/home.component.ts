@@ -6,13 +6,13 @@ import { PortfolioComponent } from '../portfolio/portfolio.component';
 import { ProcessSectionComponent } from './components/process-section/process-section.component';
 import { CreationProcessSectionComponent } from './components/creation-process-section/creation-process-section.component';
 import { PricingSectionComponent } from './components/pricing-section/pricing-section.component';
-import { ConfiguratorComponent } from '../configurator/configurator.component';
-import { ConfiguratorStoreService } from '../configurator/state/configurator-store.service';
+import { ConfiguratorComponent } from '../journey/inquiry';
+import { PackageChoice } from '../journey/common';
 import { ContactSectionComponent } from '../contact/contact-section.component';
 
 @Component({
   selector: 'app-home',
-  providers: [ConfiguratorStoreService],
+  providers: [PackageChoice],
   imports: [
     HeaderComponent,
     HeroComponent,

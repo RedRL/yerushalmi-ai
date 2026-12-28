@@ -1,3 +1,5 @@
+
+
 import { l10n } from '../../core/i18n/locale.types';
 import type { HomeProcessStepMessage } from '../home/home.messages';
 
@@ -35,8 +37,8 @@ export const WEDDINGS_MESSAGES = {
     eyebrow: l10n('דוגמה', 'Example'),
     heading: l10n('סרטון לדוגמה', 'Example video'),
     subtitle: l10n(
-      'הנה דוגמה לקליפ חתונה בסגנון שלנו — כדי שתרגישו את האווירה לפני שמתחילים.',
-      'Here is an example of a wedding clip in our style — so you can feel the vibe before you begin.',
+      'בייבילישס הוא קליפ פרימיום עם סצנות עלילתיות חדשות. בקליפ רגיל אנחנו מנפישים ועורכים את התמונות שלכם.',
+      'Babylicious is a Premium story with new scenes. Standard videos animate and edit your own photos.',
     ),
     label: l10n('סרטון דוגמה', 'Example video'),
     videoTitleHe: l10n('בייבילישס — דוגמת קליפ חתונה', 'Babylicious — wedding clip example'),
@@ -45,10 +47,10 @@ export const WEDDINGS_MESSAGES = {
       'כדי לצפות בגרסה האנגלית של הסרטון, החליפו את שפת הדף לאנגלית.',
       'To watch the Hebrew version of the video, switch the page language to Hebrew.',
     ),
-    packageBadge: l10n('החוויה המלאה', 'The full experience'),
+    packageBadge: l10n('פרימיום', 'Premium'),
     packageBadgeAria: l10n(
-      'החוויה המלאה — קליפ מוזיקלי',
-      'The full experience — music video',
+      'פרימיום — קליפ עלילתי',
+      'Premium storytelling video',
     ),
     summaryLink: l10n(
       'לצפייה בסיכום הבקשה שהוגשה לקליפ הזה',
@@ -57,8 +59,8 @@ export const WEDDINGS_MESSAGES = {
     summaryDialog: {
       title: l10n('סיכום בקשת הפרויקט — בייבילישס', 'Project submission summary — Babylicious'),
       intro: l10n(
-        'כך נראית בקשה מלאה לטופס הפנייה עבור הקליפ הזה.',
-        'This is what a filled project request for this clip looks like.',
+        'דוגמה לפרטי הפקה שהושלמו אחרי הפנייה.',
+        'Example of production details added after inquiry.',
       ),
       close: l10n('סגירת החלון', 'Close dialog'),
       sections: [
@@ -68,7 +70,7 @@ export const WEDDINGS_MESSAGES = {
           rows: [
             {
               label: l10n('חבילה', 'Package'),
-              value: l10n('החוויה המלאה — קליפ מוזיקלי לחתונה', 'Full experience — wedding music video'),
+              value: l10n('פרימיום — קליפ עלילתי לחתונה', 'Premium wedding film'),
             },
           ],
         },
@@ -205,32 +207,32 @@ export const WEDDINGS_MESSAGES = {
         step: 1,
         title: l10n('בוחרים את סוג הפרויקט', 'Choose your project type'),
         description: l10n(
-          'שיר לחופה, קליפ מוזיקלי לשיר קיים, או החוויה המלאה — קליפ מוזיקלי לרקע שיר מקורי.',
-          'A song for the chuppah, a music video for an existing song, or the full experience — a music video set to an original song.',
+          'שיר לחופה, קליפ מוזיקלי לשיר קיים, החוויה המלאה עם שיר מקורי וקליפ, או פרימיום עם סצנות שנוצרות במיוחד בשבילכם.',
+          'A song for the chuppah, a music video for an existing song, the full experience with an original song and video, or Premium with custom scenes.',
         ),
       },
       {
         step: 2,
-        title: l10n('מתאימים את האפשרויות', 'Customize your options'),
+        title: l10n('שולחים פנייה קצרה', 'Send a free inquiry'),
         description: l10n(
-          'בוחרים סגנון מוזיקלי, סוג וידאו, כתוביות, אורך ותוספות.',
-          'Pick a musical style, video type, subtitles, length and add-ons.',
+          'השאירו פרטים ללא התחייבות. אורך הקליפ כ־2–3 דקות. לשינויים ולבקשות מיוחדות אפשר לפנות אלינו בכתב או בשיחת הטלפון.',
+          'Leave your details with no obligation. Videos run about 2–3 minutes. You can send us special requests or changes in writing or mention them during our call.',
         ),
       },
       {
         step: 3,
-        title: l10n('שולחים פרטים וחומרים', 'Send details and materials'),
+        title: l10n('משלימים בזמן שלכם', 'Finish at your own pace'),
         description: l10n(
-          'מספיקות תמונות ותיאור קצר של הסיפור שלכם — אנחנו בונים את הקליפ מהתמונות, ולעיתים משלימים סצנות שהומצאו ב-AI על בסיסן כדי לספר את הסיפור טוב יותר.',
-          'A few photos and a short description of your story are enough — we build the video from your photos, sometimes adding AI-invented scenes based on them to tell the story better.',
+          'באזור האישי מספרים את הסיפור שלכם ומעלים תמונות לקליפ. אפשר גם לשלוח למשפחה ולחברים קישור שדרכו יוכלו להוסיף תמונות ישירות לפרויקט.',
+          'In your personal area, share your story and upload photos for the video. You can also send family and friends a link so they can add photos directly to your project.',
         ),
       },
       {
         step: 4,
         title: l10n('אנחנו עוברים על הבקשה', 'We review your request'),
         description: l10n(
-          'לאחר מעבר על החומרים והפרטים, אנחנו חוזרים אליכם לאישור סופי. שיר אישי בלבד נמסר עד שלושה ימי עסקים; קליפ — עד שבעה ימי עסקים ממועד האישור שלנו שהעבודה החלה.',
-          'After reviewing the materials and details, we get back to you for final approval. A personal song only is delivered within three business days; a video — within seven business days from the date we confirm that work has begun.',
+          'זמן ההפקה נספר לאחר קבלת כל החומרים, אישור שלנו ותשלום מלא. הפקת שיר אורכת עד 3 ימי עסקים והפקת קליפ רגיל עד 7 ימי עסקים. בפרימיום זמן ההפקה תלוי במורכבות העלילה.',
+          'After we receive all materials, approve the project and receive full payment, allow up to 3 business days for a song or 7 for a standard video. Premium delivery times depend on the complexity of the storyline.',
         ),
       },
     ] satisfies HomeProcessStepMessage[],
@@ -243,8 +245,8 @@ export const WEDDINGS_MESSAGES = {
       'Choose how to turn your story into a wedding creation',
     ),
     subtitle: l10n(
-      'שיר לחופה, קליפ מרגש, או החוויה המלאה — בחרו את החבילה שמתאימה לכם. עד סוף השנה: 40% הנחה על כל המחירים.',
-      'A song for the chuppah, a moving clip, or the full experience — choose the package that fits you. Until the end of the year: 40% off all prices.',
+      'שיר לחופה, קליפ מרגש, או החוויה המלאה — בחרו את החבילה שמתאימה לכם. עד סוף השנה: 40% הנחה על כל החבילות.',
+      'A song for the chuppah, a moving clip, or the full experience — choose the package that fits you. Until the end of the year: 40% off all packages.',
     ),
   },
 } as const;

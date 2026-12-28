@@ -1,0 +1,158 @@
+:host {
+  --action-fill: linear-gradient(120deg, #444ec1, #7837b7);
+  --action-ink: var(--color-accent-purple-light);
+}
+:host-context(.weddings-theme) {
+  --action-fill: linear-gradient(120deg, #876329, #67451f);
+  --action-ink: #765323;
+}
+.share-panel {
+  margin: 16px 0;
+  padding: 0 clamp(12px, 3vw, 20px);
+  border: 1px solid var(--color-border-strong);
+  background: var(--color-bg-glass);
+  border-radius: var(--radius-lg);
+  summary {
+    min-height: 54px;
+  }
+  p {
+    margin: 0 0 16px;
+    font-size: 0.95rem;
+  }
+  small {
+    display: block;
+    margin-block: 14px 4px;
+    color: var(--color-text-secondary);
+  }
+  svg {
+    width: 18px;
+    height: 18px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    flex: none;
+  }
+  button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    padding: 8px 14px;
+    min-height: 44px;
+    margin: 0;
+    border: 0;
+    border-radius: var(--radius-full);
+    background: transparent;
+    color: var(--action-ink);
+    font-size: 0.92rem;
+    font-weight: 600;
+    transition: filter 0.18s;
+    &:hover {
+      background: var(--gradient-brand-soft);
+    }
+  }
+  .revoke {
+    color: var(--color-text-secondary);
+    font-weight: 500;
+  }
+  .link-box {
+    display: flex;
+    align-items: center;
+    padding: 4px;
+    gap: 6px;
+    border: 1px solid var(--color-border-strong);
+    background: var(--color-bg-elevated);
+    border-radius: 14px;
+    margin-bottom: 12px;
+    input {
+      font: inherit;
+      font-size: 0.88rem;
+      background: transparent;
+      color: var(--color-text-secondary);
+      border: 0;
+      padding: 8px;
+      text-overflow: ellipsis;
+    }
+    button {
+      flex: none;
+      background: var(--gradient-brand-soft);
+      border-radius: 10px;
+    }
+  }
+  .link-actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 4px;
+    margin-bottom: 12px;
+    button:not(.share-main) {
+      padding-inline: 5px;
+    }
+  }
+}
+.share-panel button.share-main,
+button.primary.upload-action {
+  width: 100%;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: var(--action-fill);
+  color: white;
+  min-height: 46px;
+  &:hover {
+    background: var(--action-fill);
+    filter: brightness(1.1);
+  }
+}
+
+.strip,
+.thumbs {
+  display: grid;
+  gap: 8px;
+  grid-template-columns: repeat(auto-fill, minmax(74px, 1fr));
+  margin: 12px 0;
+}
+.strip {
+  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+  background: var(--gradient-brand-soft);
+  padding: 10px;
+  border-radius: 16px;
+}
+.strip > div {
+  cursor: grab;
+}
+.strip > div > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.strip img,
+.thumbs img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
+  border-radius: 10px;
+}
+.strip button,
+.thumbs button {
+  position: relative;
+  min-width: 36px;
+  min-height: 40px;
+  padding: 2px;
+  border: 0;
+  background: transparent;
+}
+.thumbs button[aria-pressed='true'] {
+  outline: 2px solid var(--color-accent-purple);
+}
+.thumbs b {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  border-radius: 99px;
+  background: #231e35;
+  color: white;
+  min-width: 25px;
+}

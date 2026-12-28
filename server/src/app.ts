@@ -13,12 +13,10 @@ export function createApp(): Express {
   app.use(
     cors({
       origin: env.clientOrigins,
-      credentials: false,
+      credentials: true,
     }),
   );
 
-  // Small JSON body limit - uploaded files never go through this API directly,
-  // only metadata/references, so requests should stay small.
   app.use(express.json({ limit: '1mb' }));
 
   app.use((req, _res, next) => {
