@@ -103,6 +103,8 @@ async function processBatch() {
   )
     return;
   const pilot = env.isProduction && process.env.JOURNEY_RELEASE === "pilot";
+  const pilotEmail = process.env.JOURNEY_PILOT_EMAIL?.trim().toLowerCase();
+  if (pilot && !pilotEmail) return;
   try {
     const mail =
       env.isProduction &&
@@ -114,9 +116,7 @@ async function processBatch() {
       [
         mail,
         process.env.PROJECT_STORAGE === "r2" && !pilot,
-        pilot
-          ? (process.env.JOURNEY_PILOT_EMAIL ?? "").trim().toLowerCase()
-          : null,
+        pilot ? pilotEmail : null,
       ],
     );
     for (const job of rows) {
@@ -128,6 +128,7 @@ async function processBatch() {
               job.project,
             ])
           ).rows[0];
+          if (pilot && p.email !== pilotEmail) throw Error();
           const staff = staffConfig();
           const submitted = job.kind === "submitted",
             customer = job.kind === "customer" || submitted,
@@ -248,7 +249,7 @@ async function processBatch() {
             },
             body: JSON.stringify({
               from: env.emailFrom,
-              to: [customer ? p.email : env.contactEmail],
+              to: [pilot ? pilotEmail : customer ? p.email : env.contactEmail],
               subject,
               text,
             }),

@@ -19,6 +19,21 @@ afterEach(() => {
   vi.unstubAllEnvs();
   vi.restoreAllMocks();
 });
+it('routes even the business notification to the pilot address during the pilot', async () => {
+  vi.stubEnv('JOURNEY_DATABASE_URL', 'mock');
+  vi.stubEnv('JOURNEY_MAIL', 'enabled');
+  vi.stubEnv('JOURNEY_RELEASE', 'pilot');
+  vi.stubEnv('JOURNEY_PILOT_EMAIL', 'pilot@example.test');
+  const send = vi.fn().mockResolvedValue(Response.json({}));
+  vi.stubGlobal('fetch', send);
+  query.mockReset()
+    .mockResolvedValueOnce({ rows: [{ id: 'test', kind: 'business', project: 'demo' }] })
+    .mockResolvedValueOnce({ rows: [{ email: 'pilot@example.test', product: 'song_only' }] })
+    .mockResolvedValueOnce({ rows: [] });
+  await drain();
+  expect(JSON.parse(send.mock.calls[0][1].body).to).toEqual(['pilot@example.test']);
+  query.mockReset();
+});
 it('keeps failed mail queued and retries with the same key and a login URL without secrets', async () => {
   vi.stubEnv('JOURNEY_DATABASE_URL', 'mock');
   vi.stubEnv('JOURNEY_MAIL', 'enabled');

@@ -1,6 +1,39 @@
-## עדכון מקומי אחרי Cursor
+# מצב נוכחי אחרי Cursor — 29 בדצמבר 2026
 
-קרא קודם את פרק השחרור המעודכן ב־LEAD-FLOW.md ואת git status. הם גוברים על ההנחיות ההיסטוריות למטה. הקוד כולל תיקון מחיקת טיוטות ב־003 ואישור סיום ללקוח ב־004, שטרם הוחלו בענן, אימות הרשאות, נתיב ready, יצוא ZIP מאחורי Access, בקרת תור, פיילוט, בנייה מקבילה, חזרה לטופס אחרי תפוגת כניסה וניסיונות העלאה חוזרים. ברירת המחדל בייצור היא off. אין שירות מקביל או דומיין חדש שהוקם במסגרת העבודה הזאת. אין להחליף את שרת האשף הקיים לפני הוכחת תאימות. בדיקות מקומיות אינן מוכיחות מסירה או פרטיות בענן. לא בוצעו commit, push או deploy חדשים.
+האישור העדכני גובר על ההיסטוריה למטה. מותר לבצע קומיט ודחיפה לענף feature/lead-first-flow בלבד ופיילוט מבוקר ממנו. אין למזג או לדחוף ל־main לפני השלמת הבדיקות, מתן זמן לבדיקה מקומית וקבלת אישור מבעל האתר. אין לפתוח לציבור לפני הצלחת הבדיקות החיות.
+
+בדקו git status -sb ו־git log לפני המשך. אחרי 9033435 ו־2ca0fd8 נוספו הפרדת מפתחות R2, הגבלת נמעני פיילוט, עדכון פרטיות והארכת זמן המתנה לשרת. ב־Node 22 עברו 67 בדיקות שרת ו־60 לקוח ובניות השרת והלקוח. נותרו אזהרות גודל ו־heic2any. דמו מקומי ב־http://localhost:4220/clips עם שרת דמה בפורט 44221.
+
+## מה הושלם בענן בלי פריסה
+
+- נוצרה רשומת CNAME ל־`staff.yerushalmi.ai` אל `yerushalmi-ai-api.onrender.com`. אחרי אימות התעודה הרשומה הועברה ל־Proxied. `api.yerushalmi.ai` נשאר DNS only. הגנת `uploads.yerushalmi.ai` לא שונתה.
+- יישום Access הקיים `Yerushalmi Staff Downloads` נשאר יחיד. Issuer שאומת: `https://silent-shadow-304a.cloudflareaccess.com`. Audience Tag אומת מול לוח Access ומול הפניית הכניסה החיה. המדיניות Owner Only מאפשרת רק את `STAFF_EMAIL` שכבר נשמר.
+- ב־Render אומתו הדומיינים `api.yerushalmi.ai` ו־`staff.yerushalmi.ai` כ־Verified עם Certificate Issued. נשמרו ב־Save only: `STAFF_ORIGIN=https://staff.yerushalmi.ai`, `STAFF_ACCESS_ISSUER` ו־`STAFF_ACCESS_AUD`. `STAFF_EMAIL` כבר היה שמור.
+- גישה אנונימית ל־`https://staff.yerushalmi.ai` ולנתיב ZIP מופנית ל־Cloudflare Access. הקוד החי עדיין הישן, ולכן ZIP ב־api ובכתובת onrender מחזיר 404. אחרי פריסת הקוד החדש הנתיב הישיר אמור להחזיר 403 בלי JWT תקין, וגם אם שם המארח אינו `staff.yerushalmi.ai`.
+- בזמן שמירת משתני STAFF נלחץ בטעות Save, rebuild, and deploy. הפריסה בוטלה מיד. השירות החי נשאר על `64932a7`. אין לחזור על הפעולה הזאת.
+- Supabase: סכמת journey, שש טבלאות, RLS, שש מדיניות server_access, הרשאות 003/004, אפס פרויקטים ואפס משימות. Site URL עודכן ל־`https://yerushalmi.ai`, ונוספו Redirect URLs ל־`https://yerushalmi.ai/**` ול־`https://www.yerushalmi.ai/**`. SMTP ותבניות OTP אומתו. לא נשלח OTP אמיתי.
+- דלי `yerushalmi-ai-projects-private` פרטי, ריק, בלי גישה ציבורית. הדלי הישן לא שונה.
+- תוכנית Supabase החינמית אינה כוללת גיבויי פרויקט. אין לשדרג בלי אישור.
+
+## מה עדיין חסר לפני ייצור
+
+- אין Deploy. הקוד החדש לא רץ ב־Render ולא ב־Pages.
+- לא אומת חיבור TLS אמיתי מהיישום ל־Session pooler. `/api/ready` החי עדיין 404.
+- לא בוצעה העלאת תמונת בדיקה לדלי הפרטי, ולא נבדקו צפייה מורשית, מחיקה וחסימה אנונימית על אובייקט אמיתי.
+- אושרו OTP, פנייה וסיום עם תמונות סינתטיות רק עבור ai.yerushalmi@gmail.com. בדקו תחילה שאין משימות ישנות. אין לשלוח ללקוחות.
+- ב־Render עדיין לא הוגדרו `JOURNEY_RELEASE`, `JOURNEY_PILOT_EMAIL`, `PROJECT_STORAGE` ו־`JOURNEY_MAIL`. אין להפעיל אחסון או דואר באופן עיוור.
+- התור נבדק כעת גם באתחול השרת. server/dev/schedule-pending-jobs.sql נבדק מקומית בעסקה שבוטלה. טרם הותקן בענן. לאחר השקה בדקו התעוררות חוזרת כשיש משימה שממתינה.
+- מדיניות Owner Only משותפת להורדות הצוות ולהגנת uploads, ו־MFA כבוי. אין לשנות אותה בלי אישור נפרד.
+- תיאור הורדת ארכיונים עודכן בקוד המקומי בעברית ובאנגלית עבור staff.yerushalmi.ai. יש לאמת לאחר פרסום.
+- אחרי פריסה יש לאמת ש־`req.hostname` בנתיב ZIP הוא `staff.yerushalmi.ai` מאחורי Cloudflare Proxied, עם `trust proxy=1`.
+
+פירוט תפעולי ורשימת השקה נמצאים ב־`LEAD-FLOW.md`.
+
+---
+
+## הנחיות להמשך
+
+המטרה היא השקה ישירה בשרת הקיים בחלון תחזוקה קצר. אין להקים שירות journey נפרד. עיין ב־LEAD-FLOW.md, שמור על ההגדרות שכבר אומתו ובדוק מה השתנה מאז. עדכן את המצב כאן לאחר כל שלב.
 
 # המשך פרויקט Yerushalmi.ai עד מוכנות לייצור
 
@@ -19,13 +52,7 @@
 
     C:\Users\Public\RL\Documents\CODE\Yerushalmi AI Site\yerushalmi-ai
 
-נכון למסירה הענף המקומי מקדים את הענף המרוחק בקומיט אחד. הקומיט 9033435 נקרא Replace the order wizard with a lead-first flow and customer portal. הוא כולל את שינוי המסלול הגדול ועדיין לא נדחף. יש גם שינויים אחרי הקומיט שצריך לשמור ולסקור, כולל תיקון שליחת OTP חוזרת ובדיקותיו.
-
-- client/src/app/features/journey/area.ts
-- client/src/app/features/journey/journey.spec.ts
-- server/.env.example
-- server/dev/verify-journey.sql ו־supabase/otp.html היו קבצים חדשים שאינם במעקב
-- גם קובץ המסירה הזה עשוי להופיע כחדש. אל תכלול אותו בקומיט אוטומטית.
+שני הקומיטים הראשונים מתוארים בראש הקובץ. בדוק git status -sb ו־git log ועדכן את נקודת ההתחלה לפני שינוי. שמור על קבצים חדשים שטרם הוכנסו ל־Git.
 
 קרא קודם את LEAD-FLOW.md ואת LEAD-REVIEW.md. הם מתארים שלבים קודמים ועלולים להיות חלקיים. README.md מתאר בעיקר את הגרסה הישנה. בדוק גם ANALYTICS.md והוראות המאגר. במקרה של פער השווה את הקוד העדכני, דרישות המוצר כאן והמצב החי. אל תחזיר התנהגות ישנה על סמך התיעוד בלבד.
 
@@ -40,10 +67,10 @@
 התייחס לזה כמצב מתועד שצריך לאמת בקריאה בלבד. אל תיצור פרויקטים, טבלאות, מפתחות או משתמשים כפולים.
 
 1. פרויקט Supabase בשם yerushalmi-ai בארגון Yerushalmi.ai. מזהה eforabzqbrzbozdmtfgi. קישור https://supabase.com/dashboard/project/eforabzqbrzbozdmtfgi . בפרויקט הוקמה סכמה פרטית journey עם profiles, projects, details, photos, links, jobs. RLS פועל בשש הטבלאות. בבדיקה הקודמת לא הייתה ל־anon ול־authenticated גישה ישירה אליהן. הסכמה הוקמה דרך SQL Editor, לכן אל תניח שמערכת migrations סימנה את 001 כמיושמת. אל תריץ את 001 שוב בענן.
-2. הוקם תפקיד מסד נתונים journey_server עם LOGIN, NOINHERIT, מגבלת 12 חיבורים, ללא superuser וללא BYPASSRLS. ניתן USAGE לסכמה. בטבלאות projects, photos, jobs, links, details ניתנו SELECT, INSERT, UPDATE. DELETE ניתן רק ב־projects, photos, jobs. ב־profiles ניתנו INSERT על id,email,language, UPDATE על email,updated_at ו־SELECT על id,email. בכל טבלה הוגדרה מדיניות server_access לתפקיד הזה עם USING (true) ו־WITH CHECK (true). לכן השרת אחראי לאכיפת בעלות על כל פרויקט ותמונה. ההפרדה בין לקוחות אינה מובטחת על ידי המדיניות הזאת לבדה.
+2. הוקם תפקיד מסד נתונים journey_server עם LOGIN, NOINHERIT, מגבלת 12 חיבורים, ללא superuser וללא BYPASSRLS. ניתן USAGE לסכמה. בטבלאות projects, photos, jobs, links, details ניתנו SELECT, INSERT, UPDATE. DELETE ניתן בכל חמש הטבלאות הללו אחרי 003. ב־profiles ניתנו INSERT על id,email,language, UPDATE על email,updated_at ו־SELECT על id,email. בכל טבלה הוגדרה מדיניות server_access לתפקיד הזה עם USING (true) ו־WITH CHECK (true). לכן השרת אחראי לאכיפת בעלות על כל פרויקט ותמונה. ההפרדה בין לקוחות אינה מובטחת על ידי המדיניות הזאת לבדה.
 3. סיסמת התפקיד נוצרה באקראי בתוך Supabase ונשמרה ב־Vault בשם journey_server_password. אין צורך בסיסמת postgres המקורית ואין לאפס אותה. נבדקו הרשאות ונעשה EXPLAIN לשאילתת הפרופיל. טרם נבדק חיבור רשת אמיתי מהיישום עם הסיסמה. אין לתת ליישום גישה ל־Vault או ל־auth.users.
 4. בחשבון Resend הנכון הדומיין yerushalmi.ai מאומת לשליחה. קיים מפתח ייעודי מוגבל לשליחה לדומיין בשם yerushalmi-supabase-auth, שהוזן ל־SMTP של Supabase. הוגדרו תבניות דו־לשוניות ל־Confirm signup ול־Magic Link עם קוד. אפשרות משתמשים חדשים ואישור מייל הופעלו. הקבלה מנוהלת דרך Cloudflare. אל תשנה MX כדי לטפל בחיווי על קבלה ב־Resend. טרם בוצעה בדיקת מסירה אמיתית. המפתח לדואר העסקי ב־Render נפרד ממפתח SMTP.
-5. api.yerushalmi.ai מצביע ל־yerushalmi-ai-api.onrender.com. השירות yerushalmi-ai-api ב־Render מחובר ל־RedRL/yerushalmi-ai בענף main עם פריסה אוטומטית. הגדרות https://dashboard.render.com/web/srv-da44gdrm8hqs73dojs50/env . הוזנו ארבעה משתנים באמצעות Save only. שמותיהם אומתו. לא הייתה פריסה או הפעלה מחדש. פריסה עתידית עשויה לטעון אותם גם אם יוזמה מסיבה אחרת.
+5. שירות Render בשם yerushalmi-ai-api מחובר ל־main עם תיקיית server. Cloudflare Pages מחובר ל־main עם תיקיית client ובונה אל dist/client/browser. לפני מיזוג יש לשלוט בפריסות האוטומטיות. הגדרות השרת שנשמרו כוללות גם את המשתנים הבאים.
 
     JOURNEY_DATABASE_URL        Session pooler, port 5432, user journey_server.<project-ref>
     JOURNEY_SUPABASE_URL        https://eforabzqbrzbozdmtfgi.supabase.co
@@ -51,7 +78,7 @@
     JOURNEY_LINK_SECRET         Render-generated stable secret
 
 6. ב־Render כבר היו CLIENT_ORIGIN, CONTACT_EMAIL, EMAIL_FROM, NODE_ENV, PORT, RESEND_API_KEY, STORAGE_PROVIDER ומשתני R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, R2_BUCKET_NAME, R2_PUBLIC_BASE_URL. ראינו שמות בלבד. אל תניח שהערכים נכונים או שההרשאות מתאימות. אל תשנה את הסוד של קישורי השיתוף בלי לבדוק השפעה על קישורים קיימים. ודא עוצמה מספקת של הסוד בלי לחשוף אותו.
-7. שני משתנים נוספים טרם הוגדרו ב־Render והם קריטיים. לפי storage.ts אחסון תמונות פרויקטים בייצור דורש גם STORAGE_PROVIDER=r2 וגם PROJECT_STORAGE=r2. לפי jobs.ts מיילים עסקיים דורשים JOURNEY_MAIL=enabled בנוסף להגדרות הייצור והדואר. OTP דרך Supabase SMTP הוא מסלול נפרד. אל תפעיל את המשתנים האלה לפני בדיקת פרטיות האחסון, רשימת הנמענים, מצב התור וקבלת אישור. אל תדווח שהמערכת מחוברת על סמך שמירת משתנים בלבד.
+7. שם הדלי החדש ב־JOURNEY_PRIVATE_BUCKET ומפתחות JOURNEY_R2_ACCESS_KEY_ID ו־JOURNEY_R2_SECRET_ACCESS_KEY נשמרו בנפרד. אל תשתמש במפתח הישן. לפני הפעלת public יש לעבור דרך pilot ולוודא את רשימת הנמענים, התור, האחסון וגישת הצוות.
 
 ## סדר ביצוע
 
@@ -66,7 +93,7 @@
     npm.cmd run build --prefix client
     git diff --check
 
-בעבר דווח על 59 בדיקות שרת ו־58 לקוח. השתמש בפלט עדכני. אל תשתיק אזהרות build באמצעות העלאת תקציבים בלבד. בדוק תהליכים ופורטים קיימים לפני הפעלה. אם צריך הרץ בשני חלונות
+בעבר דווח על 66 בדיקות שרת ו־60 לקוח. השתמש בפלט עדכני. אל תשתיק אזהרות build באמצעות העלאת תקציבים בלבד. בדוק תהליכים ופורטים קיימים לפני הפעלה. אם צריך הרץ בשני חלונות
 
     npm.cmd run demo --prefix server
     npm.cmd start --prefix client -- --host localhost --port 4220

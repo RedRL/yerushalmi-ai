@@ -37,8 +37,13 @@ export function assertJourneyReady() {
     missing.push('STAFF_ORIGIN / Access / mail');
   if (process.env.PROJECT_STORAGE === 'r2' && env.storageProvider !== 'r2')
     missing.push('STORAGE_PROVIDER');
-  if (process.env.PROJECT_STORAGE === 'r2' && !process.env.JOURNEY_PRIVATE_BUCKET?.trim())
-    missing.push('JOURNEY_PRIVATE_BUCKET');
+  if (process.env.PROJECT_STORAGE === 'r2') {
+    const bucket = process.env.JOURNEY_PRIVATE_BUCKET?.trim();
+    const key = process.env.JOURNEY_R2_ACCESS_KEY_ID?.trim();
+    if (!bucket || bucket === env.r2.bucketName) missing.push('JOURNEY_PRIVATE_BUCKET');
+    if (!key || key === env.r2.accessKeyId) missing.push('JOURNEY_R2_ACCESS_KEY_ID');
+    if (!process.env.JOURNEY_R2_SECRET_ACCESS_KEY?.trim()) missing.push('JOURNEY_R2_SECRET_ACCESS_KEY');
+  }
   if (process.env.JOURNEY_RELEASE === 'pilot' && !process.env.JOURNEY_PILOT_EMAIL?.includes('@'))
     missing.push('JOURNEY_PILOT_EMAIL');
   if (

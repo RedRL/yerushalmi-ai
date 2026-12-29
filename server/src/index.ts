@@ -14,6 +14,8 @@ async function start() {
   setInterval(drain, 60000).unref();
 
   app.listen(env.port, () => {
+    // Process overdue work immediately after a cold start.
+    void drain();
     logger.info('YERUSHALMI.AI API server started', {
       port: env.port,
       nodeEnv: env.nodeEnv,

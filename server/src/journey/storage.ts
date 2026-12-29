@@ -1,6 +1,11 @@
 import sharp from 'sharp';
 import convert from 'heic-convert';
-import { DeleteObjectCommand, GetObjectCommand, PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
+import {
+  DeleteObjectCommand,
+  GetObjectCommand,
+  PutObjectCommand,
+  S3Client,
+} from '@aws-sdk/client-s3';
 import { env } from '../config/env';
 import { createHash } from 'node:crypto';
 
@@ -31,13 +36,21 @@ function bucket(key: string) {
     env.nodeEnv === 'test'
   )
     throw Error();
-  const r = env.r2;
+  const accessKeyId = process.env.JOURNEY_R2_ACCESS_KEY_ID?.trim();
+  const secretAccessKey = process.env.JOURNEY_R2_SECRET_ACCESS_KEY?.trim();
+  if (
+    !accessKeyId ||
+    !secretAccessKey ||
+    accessKeyId === env.r2.accessKeyId ||
+    process.env.JOURNEY_PRIVATE_BUCKET === env.r2.bucketName
+  )
+    throw Error('Private storage required');
   client ??= new S3Client({
     region: 'auto',
-    endpoint: 'https://' + r.accountId + '.r2.cloudflarestorage.com',
-    credentials: { accessKeyId: r.accessKeyId, secretAccessKey: r.secretAccessKey },
+    endpoint: 'https://' + env.r2.accountId + '.r2.cloudflarestorage.com',
+    credentials: { accessKeyId, secretAccessKey },
   });
-  if(!/^journey\/[a-f0-9-]{36}\/[a-f0-9-]{36}$/.test(key))throw Error();
+  if (!/^journey\/[a-f0-9-]{36}\/[a-f0-9-]{36}$/.test(key)) throw Error();
   return { Key: key, Bucket: process.env.JOURNEY_PRIVATE_BUCKET };
 }
 const local = () => !env.isProduction;

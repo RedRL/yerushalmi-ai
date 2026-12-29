@@ -34,6 +34,13 @@ it('refuses production startup without journey secrets or https origins', () => 
     vi.stubEnv('JOURNEY_RELEASE', 'pilot');
     vi.stubEnv('JOURNEY_PILOT_EMAIL', '');
     expect(() => assertJourneyReady()).toThrow(/JOURNEY_PILOT_EMAIL/);
+    vi.stubEnv('PROJECT_STORAGE', 'r2');
+    vi.stubEnv('JOURNEY_PRIVATE_BUCKET', env.r2.bucketName);
+    vi.stubEnv('JOURNEY_R2_ACCESS_KEY_ID', env.r2.accessKeyId);
+    vi.stubEnv('JOURNEY_R2_SECRET_ACCESS_KEY', '');
+    expect(() => assertJourneyReady()).toThrow(
+      /JOURNEY_PRIVATE_BUCKET.*JOURNEY_R2_ACCESS_KEY_ID.*JOURNEY_R2_SECRET_ACCESS_KEY/,
+    );
   } finally {
     env.nodeEnv = previous.nodeEnv;
     env.isProduction = previous.isProduction;

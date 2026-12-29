@@ -26,7 +26,8 @@ export async function api<T = void>(path: string, body: object) {
     credentials: 'include',
     headers: { 'Content-Type': 'application/json', 'X-Journey': '1' },
     body: JSON.stringify(body),
-    signal: AbortSignal.timeout(20000),
+    // The first request can include a cold start of the production API.
+    signal: AbortSignal.timeout(90000),
   });
   if (!response.ok) throw response.status;
   return (path === 'preview' ? await response.blob() : await response.json()) as T;

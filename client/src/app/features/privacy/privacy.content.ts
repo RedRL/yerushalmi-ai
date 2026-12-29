@@ -240,8 +240,8 @@ export const PRIVACY_CONTENT = {
           'Resend is used to send the emails for requests, confirmations, and contact messages. [Resend privacy policy](https://resend.com/legal/privacy-policy)',
         ),
         l10n(
-          'Cloudflare R2 משמש לשמירת הקבצים שהועלו. הורדות דרך uploads.yerushalmi.ai מוגנות ב-Cloudflare Access. [מדיניות הפרטיות של Cloudflare](https://www.cloudflare.com/privacypolicy/)',
-          'Cloudflare R2 is used to store uploaded files. Downloads through uploads.yerushalmi.ai are protected by Cloudflare Access. [Cloudflare privacy policy](https://www.cloudflare.com/privacypolicy/)',
+          'Cloudflare R2 משמש לשמירת הקבצים שהועלו. הגישה לארכיוני הפרויקטים דרך staff.yerushalmi.ai ולהורדות קודמות דרך uploads.yerushalmi.ai מוגנת באמצעות Cloudflare Access. [מדיניות הפרטיות של Cloudflare](https://www.cloudflare.com/privacypolicy/)',
+          'Cloudflare R2 is used to store uploaded files. Cloudflare Access protects project archives at staff.yerushalmi.ai and earlier downloads at uploads.yerushalmi.ai. [Cloudflare privacy policy](https://www.cloudflare.com/privacypolicy/)',
         ),
         l10n(
           'וואטסאפ נפתח רק אם לוחצים על קישור וואטסאפ. השיחה עצמה מתנהלת בוואטסאפ. [מדיניות הפרטיות של WhatsApp](https://www.whatsapp.com/legal/privacy-policy)',
@@ -298,8 +298,8 @@ export const PRIVACY_CONTENT = {
       title: l10n('16. אבטחה', '16. Security'),
       paragraphs: [
         l10n(
-          'האתר פועל בכתובת המאובטחת https://yerushalmi.ai. שליחת טפסים והעלאת קבצים מוגבלות בקצב, כדי לצמצם שליחה חוזרת. קישור להעלאת קובץ תקף לזמן מוגבל. קישורי הורדה בכתובת uploads.yerushalmi.ai, כולל קישורי ZIP קיימים, דורשים התחברות דרך Cloudflare Access, ורק המפעיל המורשה יכול לגשת אליהם. אחרי ההתחברות, קישורי ה-ZIP הקיימים נשארים שמישים, ואינם מוגבלים בזמן כל עוד הקובץ נשמר. אלה אמצעים מעשיים, לא התחייבות שהמידע מוגן באופן מוחלט, ולא אישור לתקן אבטחה מסוים.',
-          'The website runs at the secure address https://yerushalmi.ai. Form submissions and file uploads are rate-limited, to reduce repeated sending. A link for uploading a file is valid for a limited time. Download links at uploads.yerushalmi.ai, including existing ZIP links, require authentication through Cloudflare Access, and only the authorized operator can access them. After authentication, existing ZIP download links remain usable, and they are not time-limited for as long as the file is kept. These are practical measures, not a promise that information is completely secure, and not a claim of a particular security certification.',
+          'האתר פועל בחיבור HTTPS. אנחנו מגבילים את קצב שליחת הפניות והעלאת התמונות. קישור לאיסוף תמונות פוקע אחרי 14 יום או קודם לכן אם בוטל או אם הפרויקט הוגש סופית. לאחר ההגשה, רק מפעיל מורשה שהזדהה דרך Cloudflare Access יכול להוריד מ־staff.yerushalmi.ai ארכיון ZIP הכולל את פרטי הפרויקט, התשובות, התמונות, שמות התורמים והערותיהם. קישורי הורדה קודמים ב־uploads.yerushalmi.ai כפופים להזדהות ויכולים להישאר פעילים כל עוד הקבצים נשמרים. אמצעים אלה אינם מבטיחים אבטחה מוחלטת.',
+          'The website uses HTTPS. We limit the rate of inquiry submissions and photo uploads. Collection links expire after 14 days or earlier if revoked or the project is submitted. After submission, only an authorized operator authenticated through Cloudflare Access can download a ZIP archive from staff.yerushalmi.ai containing project details, answers, photos, contributor names and notes. Earlier download links at uploads.yerushalmi.ai require authentication and may remain usable while the files are retained. These measures cannot guarantee absolute security.',
         ),
       ],
     },
