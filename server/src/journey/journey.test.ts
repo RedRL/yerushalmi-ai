@@ -370,6 +370,9 @@ it("persists once, enforces ownership, version, link scope, real image bytes and
   const photos = await post("photos", { id }, "owner");
   expect(photos).toHaveLength(1);
   expect(photos[0].shared).toBe(true);
+  expect(await post("collection", { token })).toEqual({
+    valid: true, saved: 1, max: 90, remaining: 89,
+  });
   const beforeRetry = await sql.query("select id from journey.jobs");
   expect(await post("photo", meta, "", png)).toEqual({});
   expect((await sql.query("select id from journey.jobs")).rows.length).toBe(
@@ -474,6 +477,9 @@ it("persists once, enforces ownership, version, link scope, real image bytes and
       [draft.id, start, end],
     );
   await addPhotos(1, 29);
+  expect(await post("collection", premiumShare)).toEqual({
+    valid: true, saved: 29, max: 50, remaining: 21,
+  });
   expect(
     await post(
       "finish",
@@ -483,6 +489,9 @@ it("persists once, enforces ownership, version, link scope, real image bytes and
   ).toBe(409);
   expect(missing(draft, data, 30)).toEqual([]);
   await addPhotos(30, 50);
+  expect(await post("collection", premiumShare)).toEqual({
+    valid: true, saved: 50, max: 50, remaining: 0,
+  });
   expect(
     await post("photo", { ...meta, token: premiumShare.token }, "", png),
   ).toBe(422);

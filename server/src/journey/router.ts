@@ -305,10 +305,11 @@ export function createJourney({ db, transaction, user, login, logout, drain } = 
     '/collection',
     uploadsRateLimiter,
     route((req) =>
-      uploadAccess(req, async (c, p) => ({
-        valid: true,
-        remaining: limits(p)!.max - (await photoCount(c, p.id)),
-      })),
+      uploadAccess(req, async (c, p) => {
+        const saved = await photoCount(c, p.id);
+        const max = limits(p)!.max;
+        return { valid: true, saved, max, remaining: Math.max(0, max - saved) };
+      }, false),
     ),
   );
   let processing = 0;
