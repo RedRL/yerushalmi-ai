@@ -17,7 +17,16 @@ export async function probe(pool: Pool) {
   exists(select from pg_constraint where conrelid='journey.jobs'::regclass and conname='jobs_kind_check' and pg_get_constraintdef(oid) like '%submitted%') as receipt_ok`,
     query_timeout: 5000,
   };
-  const { rows } = await pool.query(query);
-  if (!rows.length || Object.values(rows[0]).some((ok) => ok !== true))
+  const { rows } = await pool.query(query).catch((err: unknown) => {
+    // Log only the driver status. Messages may contain private connection details.
+    const code = (err as { code?: unknown } | null)?.code;
+    console.error('Journey DB connection or query failed',
+      typeof code === 'string' && /^[A-Z0-9_]{4,48}$/.test(code) ? code : 'UNKNOWN');
     throw Error('Database readiness failed');
+  });
+  const failed = Object.keys(rows[0] ?? {}).filter(key => rows[0][key] !== true);
+  if (!rows.length || failed.length) {
+    console.error('Journey DB checks failed', failed.join(','));
+    throw Error('Database readiness failed');
+  }
 }
