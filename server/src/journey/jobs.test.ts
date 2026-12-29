@@ -28,10 +28,11 @@ it('routes even the business notification to the pilot address during the pilot'
   vi.stubGlobal('fetch', send);
   query.mockReset()
     .mockResolvedValueOnce({ rows: [{ id: 'test', kind: 'business', project: 'demo' }] })
-    .mockResolvedValueOnce({ rows: [{ email: 'pilot@example.test', product: 'song_only' }] })
+    .mockResolvedValueOnce({ rows: [{ email: 'pilot@example.test', product: 'song_only', reference: '10001' }] })
     .mockResolvedValueOnce({ rows: [] });
   await drain();
   expect(JSON.parse(send.mock.calls[0][1].body).to).toEqual(['pilot@example.test']);
+  expect(JSON.parse(send.mock.calls[0][1].body).subject).toBe('פנייה חדשה #10001');
   query.mockReset();
 });
 it('keeps failed mail queued and retries with the same key and a login URL without secrets', async () => {

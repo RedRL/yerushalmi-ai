@@ -140,7 +140,9 @@ async function processBatch() {
               ? t("קיבלנו את החומרים", "Materials received")
               : job.kind === "ready"
                 ? "הטופס הוגש"
-                : t("קיבלנו את הבקשה", "Inquiry received")) +
+                : job.kind === "business"
+                  ? "פנייה חדשה"
+                  : t("קיבלנו את הבקשה", "Inquiry received")) +
             " #" +
             p.reference;
           const details =
