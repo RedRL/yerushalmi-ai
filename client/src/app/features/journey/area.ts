@@ -108,6 +108,18 @@ export interface Project {
 export class Area extends View {
   collection = location.pathname === '/collect';
   token = collectionToken;
+  recipients: string[] = [];
+  get collectionTitle() {
+    const title = this.t('אוספים תמונות יחד', 'Collect photos together');
+    const names = this.recipients.map((name) => name.trim()).filter(Boolean);
+    if (!names.length) return title;
+    const last = names[names.length - 1];
+    const head = names.slice(0, -1).join(', ');
+    const joined = !head
+      ? last
+      : head + this.t(/^[\u0590-\u05FF]/.test(last) ? ' ו' : ' ו־', ' and ') + last;
+    return title + this.t(' עבור ', ' for ') + joined;
+  }
   siteHome = location.pathname.startsWith('/weddings') ? '/weddings' : '/clips';
   home = this.siteHome;
   player = inject(StylePreviewPlayer);
@@ -143,7 +155,14 @@ export class Area extends View {
     if (this.email.trim() && !validEmail(this.email)) return this.i.t('validation.emailInvalid');
     if (this.loginMissing)
       return this.i.tf('validation.completeFields', { fields: this.loginMissing });
-    return this.error;
+    return this.unknownEmail ? '' : this.error;
+  }
+  unknownEmail = false;
+  get unknownEmailMessage() {
+    return this.t(
+      'לא מצאנו פנייה עם כתובת המייל הזו. בדקו שהזנתם את המייל שבו השתמשתם בפנייה.',
+      'We couldn’t find an inquiry with this email address. Check that you entered the email you used for your inquiry.',
+    );
   }
   projects?: Project[];
   current?: Project;
@@ -184,10 +203,16 @@ export class Area extends View {
     this.busy = true;
     this.reauthError = '';
     try {
-      const result = await api<{ demoCode?: string }>('login', {
+      const result = await api<{ demoCode?: string; unknown?: boolean }>('login', {
         email: this.email.trim(),
         ...(verify ? { code: this.code.trim() } : {}),
       });
+      if (result.unknown) {
+        this.sent = false;
+        this.code = '';
+        this.reauthError = this.unknownEmailMessage;
+        return;
+      }
       this.code = '';
       if (!verify) {
         this.sent = true;
@@ -222,6 +247,7 @@ export class Area extends View {
     if (this.busy) return;
     this.busy = true;
     this.error = '';
+    this.unknownEmail = false;
     try {
       await fn();
     } catch (e) {
@@ -261,10 +287,18 @@ export class Area extends View {
       return;
     }
     await this.run(async () => {
-      const response = await api<{ demoCode?: string }>('login', {
+      const response = await api<{ demoCode?: string; unknown?: boolean }>('login', {
         email: this.email.trim(),
         ...(verify ? { code: this.code.trim() } : {}),
       });
+      if (response.unknown) {
+        this.unknownEmail = true;
+        this.error = this.unknownEmailMessage;
+        this.sent = false;
+        this.code = '';
+        this.demoCode = '';
+        return;
+      }
       this.demoCode = response.demoCode ?? '';
       this.sent = true;
       this.code = '';

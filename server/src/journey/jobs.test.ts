@@ -35,6 +35,26 @@ it('routes even the business notification to the pilot address during the pilot'
   expect(JSON.parse(send.mock.calls[0][1].body).subject).toBe('פנייה חדשה #10001');
   query.mockReset();
 });
+it('delivers a new local pilot receipt to the entered address with isolated RTL content', async () => {
+  vi.stubEnv('JOURNEY_RELEASE', 'pilot');
+  vi.stubEnv('JOURNEY_DATABASE_URL','mock');
+  vi.stubEnv('JOURNEY_MAIL','enabled');
+  vi.stubEnv('JOURNEY_PILOT_EMAIL','pilot@example.test');
+  vi.stubEnv('JOURNEY_LOCAL_PILOT','a'.repeat(64)+'|2026-01-01T00:00:00Z');
+  const send = vi.fn().mockResolvedValue(Response.json({}));
+  vi.stubGlobal('fetch', send);
+  query.mockReset().mockResolvedValueOnce({ rows: [{kind:'customer', project:'p',id:'j'}] })
+    .mockResolvedValueOnce({rows:[{reference:42,language:'he',name:'<Test>',email:'other@example.test',
+      experience:'clips', created_at:'2026-02-01',product:'premium',estimate:1380}]})
+    .mockResolvedValueOnce({rows:[]});
+  await drain();
+  const mail = JSON.parse(send.mock.calls[0][1].body);
+  expect(mail.to).toEqual(['other@example.test']);
+  expect(mail.html).toContain('dir="rtl"');
+  expect(mail.html).toContain('&lt;Test&gt;');
+  expect(mail.html).toContain('http://localhost:4222/clips/projects');
+  expect(mail.html).not.toMatch(/<Test>|production\/|x-local-pilot/);
+});
 it('keeps failed mail queued and retries with the same key and a login URL without secrets', async () => {
   vi.stubEnv('JOURNEY_DATABASE_URL', 'mock');
   vi.stubEnv('JOURNEY_MAIL', 'enabled');
@@ -63,6 +83,8 @@ it('keeps failed mail queued and retries with the same key and a login URL witho
     expect(request.headers['Idempotency-Key']).toEqual(job.id);
     const mail = JSON.parse(request.body);
     expect(mail.to).toEqual([project.email]);
+    expect(mail.html).toContain('lang="en" dir="ltr"');
+    expect(mail.html).not.toContain('localhost');
     expect(mail.text).toContain('https://example.test/weddings/projects');
     expect(mail.text).toContain('Price ₪1380');
     expect(mail.text).toContain('35–45');
@@ -111,7 +133,10 @@ it('strips control characters from customer and questionnaire text in mail', asy
   expect(mail.text).toContain('https://staff.example.test/api/production/private-project.zip');
   expect(mail.text).toContain('DemoName');
   expect(mail.text).toContain('050123');
-  expect(mail.text).toContain('birthday');
+  expect(mail.text).toContain('יום הולדת');
+  expect(mail.html).toContain('https://staff.example.test/api/production/private-project.zip');
+  expect(mail.html).toContain('Storyline');
+  expect(mail.reply_to).toBe(project.email);
   expect(mail.text).toContain('Helloworld');
   expect(mail.text).toContain('Storyline');
   expect(mail.text).toContain('pic.jpg');
@@ -146,4 +171,5 @@ it('sends a separate locked-project receipt without the staff link or an invitat
   expect(mail.to).toEqual(['demo@example.test']);
   expect(mail.text).toContain('Editing is now locked');
   expect(mail.text).not.toMatch(/Invite friends|production\/|Recommended photo/);
+  expect(mail.html).not.toMatch(/invite friends|production\/|How many photos/);
 });

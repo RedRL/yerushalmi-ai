@@ -1,12 +1,12 @@
 import { it, expect, vi, beforeAll, afterAll } from "vitest";
 import { PGlite } from "@electric-sql/pglite";
 import { readFileSync } from "node:fs";
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { AddressInfo } from "node:net";
 import sharp from "sharp";
 import { createApp } from "../app";
 import { env } from "../config/env";
-import { lead, quote, limits, missing } from "./model";
+import { lead, quote, limits, missing, recipients } from "./model";
 
 const sql = new PGlite();
 function client(c: any) {
@@ -61,7 +61,7 @@ afterAll(async () => {
   server.close();
   await sql.close();
 });
-async function post(path: string, data: object, account = "", bytes?: Buffer) {
+async function post(path: string, data: object, account = "", bytes?: Buffer, pilotKey = "") {
   const r = await fetch(
     "http://127.0.0.1:" +
       (server.address() as AddressInfo).port +
@@ -72,6 +72,7 @@ async function post(path: string, data: object, account = "", bytes?: Buffer) {
       headers: {
         origin: env.clientOrigins[0],
         "x-journey": "1",
+        "x-local-pilot": pilotKey,
         account,
         "content-type": bytes ? "application/octet-stream" : "application/json",
         ...(bytes
@@ -121,6 +122,15 @@ it("prices each experience and duration, applies coupons to Premium sale prices"
         expect(amount).toBeLessThan(quote({ ...x, coupon: "" }).total);
       }
   expect(lead.safeParse({ ...input, estimate: 1 }).success).toBe(false);
+});
+it("picks the relevant recipients for photo contributors", () => {
+  const names = { people: "x", personName: " נועה ", partner1Name: "דנה", partner2Name: "יוסי" };
+  expect(recipients({ occasion: "birthday" }, names)).toEqual(["נועה"]);
+  expect(recipients({ occasion: "wedding" }, names)).toEqual(["דנה", "יוסי"]);
+  expect(recipients({ occasion: "anniversary" }, { partner1Name: "דנה", partner2Name: "" })).toEqual(["דנה"]);
+  expect(recipients({ occasion: "wedding" }, { people: "דנה & יוסי" })).toEqual(["דנה", "יוסי"]);
+  expect(recipients({ occasion: "birthday" }, { people: "נועה · אמא", personName: null })).toEqual(["נועה"]);
+  expect(recipients({ occasion: "birthday" }, undefined)).toEqual([]);
 });
 it("requires minimum only for final submission", () => {
   const d = {
@@ -370,8 +380,14 @@ it("persists once, enforces ownership, version, link scope, real image bytes and
   const photos = await post("photos", { id }, "owner");
   expect(photos).toHaveLength(1);
   expect(photos[0].shared).toBe(true);
+  const previews = await post("previews", { id, photos: [photos[0].id, randomUUID()] }, "owner");
+  expect(Object.keys(previews)).toEqual([photos[0].id]);
+  expect((await sharp(Buffer.from(previews[photos[0].id], "base64")).metadata()).format).toBe("jpeg");
+  expect(await post("previews", { id, photos: [photos[0].id] }, "other")).toBe(404);
   expect(await post("collection", { token })).toEqual({
     valid: true, saved: 1, max: 90, remaining: 89,
+    limits: { min: 50, range: "55–75", max: 90 },
+    recipients: ["a"],
   });
   const beforeRetry = await sql.query("select id from journey.jobs");
   expect(await post("photo", meta, "", png)).toEqual({});
@@ -478,7 +494,7 @@ it("persists once, enforces ownership, version, link scope, real image bytes and
     );
   await addPhotos(1, 29);
   expect(await post("collection", premiumShare)).toEqual({
-    valid: true, saved: 29, max: 50, remaining: 21,
+    valid: true, saved: 29, max: 50, remaining: 21, limits: draft.limits, recipients: ["a"],
   });
   expect(
     await post(
@@ -490,7 +506,7 @@ it("persists once, enforces ownership, version, link scope, real image bytes and
   expect(missing(draft, data, 30)).toEqual([]);
   await addPhotos(30, 50);
   expect(await post("collection", premiumShare)).toEqual({
-    valid: true, saved: 50, max: 50, remaining: 0,
+    valid: true, saved: 50, max: 50, remaining: 0, limits: draft.limits, recipients: ["a"],
   });
   expect(
     await post("photo", { ...meta, token: premiumShare.token }, "", png),
@@ -657,6 +673,12 @@ it("keeps pre-release writes off and limits the pilot to the designated address"
     ).toBe(403);
     expect(await post("projects", {}, "other")).toBe(403);
     expect((await post("inquiries", input)).created).toBe(false);
+    const key = 'b'.repeat(64);
+    vi.stubEnv('JOURNEY_LOCAL_PILOT', createHash('sha256').update(key).digest('hex')+'|2026-01-01T00:00:00Z');
+    const test = {...input, request:randomUUID(),email:'other@example.test'};
+    expect(await post('inquiries', test, '', undefined, 'a'.repeat(64))).toBe(403);
+    expect((await post('inquiries', test, '', undefined, key)).created).toBe(true);
+    expect(await post('projects', {}, '', undefined, key)).toBe(401);
   } finally {
     env.isProduction = previous;
     vi.unstubAllEnvs();
@@ -690,4 +712,11 @@ it("requires the browser origin and custom header and permits credentialed prefl
   expect(r.headers.get("access-control-allow-origin")).toBe(origin);
   expect(r.headers.get("access-control-allow-credentials")).toBe("true");
   expect(r.headers.get("access-control-allow-headers")).toContain("x-photo");
+});
+it("reports an unknown email before sending a sign-in code", async () => {
+  expect(await post("login", { email: "nobody@example.test" })).toEqual({ unknown: true });
+  expect(await post("login", { email: "nobody@example.test", code: "123456" })).toEqual({ unknown: true });
+  await post("inquiries", { ...input, request: randomUUID(), email: "known@example.test" });
+  // Known addresses reach the sign-in provider, which is unavailable in tests.
+  expect(await post("login", { email: "Known@example.test" })).toBe(503);
 });

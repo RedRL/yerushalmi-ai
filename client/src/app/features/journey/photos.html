@@ -46,12 +46,22 @@
             [attr.aria-label]="t('קישור להעלאה', 'Upload link')"
             (focus)="$any($event.target).select()"
           />
-          <button [disabled]="busy" (click)="copy()">
+          <button type="button" [class.copied]="copyState === 'copied'" (click)="copy()">
             <svg viewBox="0 0 24 24" aria-hidden="true">
-              <rect x="8" y="8" width="13" height="13" rx="3" />
-              <path d="M15 5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2" />
+              @if (copyState === 'copied') {
+                <path d="M5 12.5l4.5 4.5L19 7.5" />
+              } @else {
+                <rect x="8" y="8" width="13" height="13" rx="3" />
+                <path d="M15 5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2" />
+              }
             </svg>
-            {{ t('העתקה', 'Copy') }}
+            <span aria-live="polite">{{
+              copyState === 'copied'
+                ? t('הועתק', 'Copied')
+                : copyState === 'failed'
+                  ? t('ההעתקה נכשלה', 'Copy failed')
+                  : t('העתקה', 'Copy')
+            }}</span>
           </button>
         </div>
         <button class="share-main" (click)="whatsapp()">
@@ -83,6 +93,13 @@
     </details>
   }
 } @else if (valid) {
+  <div class="guest-quota" role="status" aria-atomic="true">
+    @if (guestLimits; as q) {
+      <span>{{ quantities(q) }}</span>
+    }
+    <strong>{{ guestStatus }}</strong>
+  </div>
+  @if (!guestFull) {
   <label
     >{{ t('השם שיוצג לצד התמונות (חובה)', 'Name displayed with your photos (required)')
     }}<input class="field__control" [disabled]="busy" maxlength="80" [(ngModel)]="contributor"
@@ -96,20 +113,21 @@
     }}</label
   >
   <a href="/clips/privacy" target="_blank" rel="noreferrer">{{ t('פרטיות', 'Privacy') }}</a>
+  }
 }
 @if (valid) {
   <app-file-upload
     accept=".jpg,.jpeg,.png,.webp,.heic,.heif,image/jpeg,image/png,image/webp,image/heic,image/heif"
     acceptDescriptionHe="JPEG, PNG, WebP, HEIC, HEIF"
-    [maxFiles]="project?.limits?.max ?? guestSlots"
-    [readOnly]="!!project && project.status !== 'inquiry'"
+    [maxFiles]="project?.limits?.max ?? guestPickerLimit"
+    [readOnly]="guestFull || (!!project && project.status !== 'inquiry')"
     [maxSizeMb]="50"
     [files]="gallery"
-    [disabled]="busy || pending"
+    [disabled]="busy || pending || guestFull"
     (filesSelected)="choose($event)"
     (removeFile)="removeById($event)"
   />
-  @if (!project || project.status === 'inquiry') {
+  @if (!guestFull && (!project || project.status === 'inquiry')) {
     @if (project) {
       <label class="check consent-checkbox"
         ><input
@@ -137,7 +155,23 @@
         {{ pendingRemovals.length }}
       </p>
     }
-    @if (project || waiting.length) {
+    @if (saving && saveTotal) {
+      <div class="save-progress">
+        <div class="save-progress__head">
+          <strong id="save-progress-label">{{ t('שומרים את התמונות…', 'Saving photos…') }}</strong>
+          <span dir="ltr">{{ savePercent }}%</span>
+        </div>
+        <progress aria-labelledby="save-progress-label" [value]="savePercent" max="100"></progress>
+        <small role="status">
+          {{
+            t(
+              'נשמרו ' + saveDone + ' מתוך ' + saveTotal + '. השאירו את הדף פתוח.',
+              saveDone + ' of ' + saveTotal + ' photos saved. Keep this page open.'
+            )
+          }}
+        </small>
+      </div>
+    } @else if (project || waiting.length) {
       @let tip = uploadTip;
       <div class="configurator__submit-wrap" [class.configurator__submit-wrap--blocked]="!!tip">
         @if (tip) {
@@ -155,18 +189,18 @@
     }
   }
 }
-@if (receivedCount) {
+@if (project && receivedCount) {
   <p role="status">✓ {{ t('תמונות שהתקבלו', 'Photos received') }} · {{ receivedCount }}</p>
 }
-@if (!busy && retryable.length > 1) {
+@if (!guestFull && !busy && retryable.length > 1) {
   <button type="button" class="primary" [disabled]="saveBlocked || pending || !rights || (!project && !contributor.trim())" (click)="send(retryable)">
     {{ t('המשך העלאת התמונות שנותרו','Resume remaining uploads') }} · {{retryable.length}}
   </button>
 }
 @for (u of queue; track u) {
-  <p [hidden]="u.done">
-    {{ u.file.name }} ·
-    @if (u.failed) {
+  @if (u.failed && !u.done) {
+    <p>
+      {{ u.file.name }} ·
       {{
         u.failed === 413
           ? t('קובץ גדול מדי', 'File too large')
@@ -177,15 +211,13 @@
               : t('העלאה נכשלה', 'Upload failed')
       }}
       <button
-        [disabled]="saveBlocked || busy || pending || !rights || (!project && !contributor.trim())"
+        [disabled]="guestFull || saveBlocked || busy || pending || !rights || (!project && !contributor.trim())"
         (click)="send([u])"
       >
         {{ t('נסו שוב', 'Retry') }}
       </button>
-    } @else {
-      {{ u.progress }}%
-    }
-  </p>
+    </p>
+  }
 }
 <p role="status">{{ message }}</p>
 @if (visiblePhotos.length && project) {
@@ -194,8 +226,16 @@
     <p>
       {{
         t(
-          'הסדר שתבחרו יקבע את סדר הסרטונים שמבוססים על התמונות בקליפ. הסידור לא חובה. לחצו לפי הסדר הרצוי גם אם בחרתם לסדר רק חלק מהתמונות. אנחנו נסדר את השאר. לחיצה חוזרת מבטלת את המספור. הסדר נשמר אוטומטית.',
-          'Tap photos in the order their scenes should appear in the video. Changes save automatically. Pick a few or let us arrange them all. Tap again to deselect.'
+          'הסדר שתבחרו יקבע את סדר הסרטונים שמבוססים על התמונות בקליפ. הסידור לא חובה. לחצו על התמונות לפי הסדר הרצוי. לחיצה חוזרת מבטלת את המספור. הסדר נשמר אוטומטית.',
+          'Tap photos in the order their scenes should appear in the video. Changes save automatically. Tap again to deselect.'
+        )
+      }}
+    </p>
+    <p class="order-note">
+      {{
+        t(
+          'אפשר לסדר גם רק חלק מהתמונות, ואנחנו נסדר את השאר. במקרה כזה התמונות שסידרתם לא בהכרח יופיעו מתחילת הקליפ, אבל כשהן יופיעו בו הן יהיו בסדר שקבעתם.',
+          'You can also arrange only some of the photos, and we will arrange the rest. In that case, the photos you arranged will not necessarily appear from the start of the video, but when they appear they will follow the order you chose.'
         )
       }}
     </p>
@@ -278,6 +318,43 @@
     </button>
     <button type="button" class="destructive" [disabled]="busy" (click)="confirmRemoval()">
       {{ t('הסרת תמונה', 'Remove photo') }}
+    </button>
+  </div>
+</dialog>
+
+<dialog
+  #duplicateDialog
+  class="project-dialog"
+  aria-labelledby="duplicate-heading"
+  aria-describedby="duplicate-note"
+  (close)="skipDuplicates()"
+>
+  <h2 id="duplicate-heading">
+    {{ t('תמונה בשם הזה כבר קיימת', 'A photo with this name already exists') }}
+  </h2>
+  @if (duplicate; as file) {
+    <p id="duplicate-note">
+      <bdi>{{ file.name }}</bdi>
+      <br />
+      {{ t('בטוחים שתרצו להעלות אותה שוב?', 'Are you sure you want to upload it again?') }}
+    </p>
+    @if (moreDuplicates) {
+      <label class="check consent-checkbox">
+        <input type="checkbox" [(ngModel)]="duplicateForAll" />
+        {{
+          moreDuplicates === 1
+            ? t('לעשות את אותו הדבר גם לתמונה הנוספת עם שם זהה', 'Do the same for the other photo with a matching name')
+            : t('לעשות את אותו הדבר לכל התמונות הנוספות עם שם זהה', 'Do the same for all other photos with matching names') + ' (' + moreDuplicates + ')'
+        }}
+      </label>
+    }
+  }
+  <div class="actions">
+    <button type="button" autofocus (click)="resolveDuplicate(false)">
+      {{ t('דילוג', 'Skip') }}
+    </button>
+    <button type="button" class="primary" (click)="resolveDuplicate(true)">
+      {{ t('להעלות שוב', 'Upload again') }}
     </button>
   </div>
 </dialog>

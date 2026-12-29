@@ -1,12 +1,11 @@
 import type { UploadedFileReference } from '../models/upload.model';
 import { isHeicLikeFile } from './file-type.util';
+import { drawImageCanvas, releaseCanvas } from './canvas-image.util';
 
-const TILE_MAX_EDGE_PX = 160;
-const LIGHTBOX_MAX_EDGE_PX = 1280;
-const TILE_QUALITY = 0.62;
-const LIGHTBOX_QUALITY = 0.72;
-const DECODE_TIMEOUT_MS = 8000;
-const HEIC_CONVERT_TIMEOUT_MS = 20000;
+const TILE_MAX_EDGE_PX = 240;
+const TILE_QUALITY = 0.72;
+const DECODE_TIMEOUT_MS = 15000;
+const HEIC_CONVERT_TIMEOUT_MS = 30000;
 const HEIC_JPEG_QUALITY = 0.82;
 
 export interface ImagePreviewSet {
@@ -35,65 +34,37 @@ function drawToCanvas(
   return canvas;
 }
 
-function canvasToJpegBlob(canvas: HTMLCanvasElement, quality: number): Promise<Blob> {
-  return new Promise((resolve, reject) => {
-    canvas.toBlob((blob) => {
-      if (!blob) {
-        reject(new Error('Failed to encode image preview'));
-        return;
-      }
-      resolve(blob);
-    }, 'image/jpeg', quality);
-  });
-}
-
 function withTimeout<T>(promise: Promise<T>, ms: number, label: string): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
   return Promise.race([
     promise,
     new Promise<never>((_, reject) => {
-      setTimeout(() => reject(new Error(label)), ms);
+      timer = setTimeout(() => reject(new Error(label)), ms);
     }),
-  ]);
+  ]).finally(() => clearTimeout(timer));
 }
 
-function loadHtmlImage(file: File): Promise<HTMLImageElement> {
+function loadHtmlImage(url: string): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
-    const url = URL.createObjectURL(file);
     const image = new Image();
-    const finish = (error?: unknown): void => {
-      URL.revokeObjectURL(url);
-      if (error) {
-        reject(error instanceof Error ? error : new Error('Failed to load image for preview'));
-        return;
-      }
-      resolve(image);
-    };
-    image.onload = () => finish();
-    image.onerror = () => finish(new Error('Failed to load image for preview'));
+    image.decoding = 'async';
+    image.onload = () => resolve(image);
+    image.onerror = () => reject(new Error('Failed to load image for preview'));
     image.src = url;
   });
 }
 
-async function decodeBitmap(file: File): Promise<ImageBitmap> {
-  return withTimeout(
-    createImageBitmap(file, { imageOrientation: 'from-image' }),
-    DECODE_TIMEOUT_MS,
-    'preview-timeout',
-  );
-}
-
-function previewsFromSource(
-  source: CanvasImageSource,
-  width: number,
-  height: number,
-): Promise<ImagePreviewSet> {
-  const lightboxCanvas = drawToCanvas(source, width, height, LIGHTBOX_MAX_EDGE_PX);
-  const thumbCanvas = drawToCanvas(source, width, height, TILE_MAX_EDGE_PX);
-  const thumbnailDataUrl = thumbCanvas.toDataURL('image/jpeg', TILE_QUALITY);
-  return canvasToJpegBlob(lightboxCanvas, LIGHTBOX_QUALITY).then((blob) => ({
-    thumbnailDataUrl,
-    lightboxPreviewUrl: URL.createObjectURL(blob),
-  }));
+function renderFromSource(source: CanvasImageSource, width: number, height: number): string {
+  if (!width || !height) throw new Error('Empty image');
+  const scale = Math.min(1, TILE_MAX_EDGE_PX / Math.max(width, height));
+  const tile = drawImageCanvas(source, width * scale, height * scale, true);
+  try {
+    const url = tile.toDataURL('image/jpeg', TILE_QUALITY);
+    if (!url.startsWith('data:image/jpeg')) throw new Error('Failed to encode image preview');
+    return url;
+  } finally {
+    releaseCanvas(tile);
+  }
 }
 
 /** Most browsers cannot decode HEIC; convert to JPEG in-browser for previews only. */
@@ -116,42 +87,51 @@ async function convertHeicToJpegFile(file: File): Promise<File> {
   return new File([blob], name, { type: 'image/jpeg' });
 }
 
-async function createImagePreviewSetFromDecodable(file: File): Promise<ImagePreviewSet> {
+async function renderFile(file: File, url: string): Promise<string> {
   if (typeof createImageBitmap !== 'undefined') {
+    const pending = Promise.resolve().then(() => createImageBitmap(file, { imageOrientation: 'from-image' }));
     try {
-      const bitmap = await decodeBitmap(file);
+      const bitmap = await withTimeout(pending, DECODE_TIMEOUT_MS, 'preview-timeout');
       try {
-        return await previewsFromSource(bitmap, bitmap.width, bitmap.height);
+        return renderFromSource(bitmap, bitmap.width, bitmap.height);
       } finally {
         bitmap.close();
       }
     } catch {
+      void pending.then((bitmap) => bitmap.close(), () => undefined);
       // Some mobile bitmaps fail here; try a regular image decode next.
     }
   }
-
-  const image = await withTimeout(loadHtmlImage(file), DECODE_TIMEOUT_MS, 'preview-timeout');
-  return previewsFromSource(image, image.naturalWidth, image.naturalHeight);
+  const image = await withTimeout(loadHtmlImage(url), DECODE_TIMEOUT_MS, 'preview-timeout');
+  await image.decode?.().catch(() => undefined);
+  return renderFromSource(image, image.naturalWidth, image.naturalHeight);
 }
 
-/** Tile JPEG + medium lightbox blob URL from a single decode. */
+/**
+ * Small JPEG tile plus the original image for the lightbox.
+ * When rendering fails, the original image is used for both.
+ */
 export async function createImagePreviewSet(file: File): Promise<ImagePreviewSet> {
   // Most browsers cannot decode HEIC in <img>/createImageBitmap — convert first.
   const decodable = isHeicLikeFile(file) ? await convertHeicToJpegFile(file) : file;
-  return createImagePreviewSetFromDecodable(decodable);
+  const lightboxPreviewUrl = URL.createObjectURL(decodable);
+  try {
+    return { thumbnailDataUrl: await renderFile(decodable, lightboxPreviewUrl), lightboxPreviewUrl };
+  } catch {
+    try {
+      await withTimeout(loadHtmlImage(lightboxPreviewUrl), DECODE_TIMEOUT_MS, 'preview-timeout');
+      return { thumbnailDataUrl: lightboxPreviewUrl, lightboxPreviewUrl };
+    } catch (error) {
+      URL.revokeObjectURL(lightboxPreviewUrl);
+      throw error;
+    }
+  }
 }
 
 /** Small JPEG data URL for gallery tiles. Not persisted — localStorage quota is too small on mobile. */
-export async function createImageThumbnailDataUrl(
-  file: File,
-  maxEdgePx = TILE_MAX_EDGE_PX,
-  quality = TILE_QUALITY,
-): Promise<string> {
+export async function createImageThumbnailDataUrl(file: File): Promise<string> {
   const previews = await createImagePreviewSet(file);
-  URL.revokeObjectURL(previews.lightboxPreviewUrl);
-  if (maxEdgePx === TILE_MAX_EDGE_PX && quality === TILE_QUALITY) {
-    return previews.thumbnailDataUrl;
-  }
+  if (previews.thumbnailDataUrl !== previews.lightboxPreviewUrl) URL.revokeObjectURL(previews.lightboxPreviewUrl);
   return previews.thumbnailDataUrl;
 }
 

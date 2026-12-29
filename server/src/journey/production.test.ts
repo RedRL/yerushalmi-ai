@@ -81,7 +81,8 @@ it('requires signed staff identity, rejects drafts and streams the chosen order 
     expect(content).toContain('Questionnaire.txt');
     expect(content).toContain('song text');
     expect(content).toContain('Photo-Order.csv');
-    expect(content).toContain('"Photos/001.png","1","../first.png","\'=demo"');
+    expect(content).toContain('"Photos/Order-001-of-001.png","1","../first.png","\'=demo"');
+    expect(content).toContain('"Photos/Unordered-001.png","","../unsorted.png","\'=demo"');
     expect(content.indexOf('first-content')).toBeLessThan(content.indexOf('unsorted-content'));
   } finally {
     server.close();

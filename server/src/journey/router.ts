@@ -2,12 +2,13 @@ import express, { Request, Response } from 'express';
 import rateLimit from 'express-rate-limit';
 import { createHmac, randomBytes, randomUUID } from 'node:crypto';
 import { PoolClient } from 'pg';
+import { localPilot } from './pilot';
 import { z } from 'zod';
 import { env } from '../config/env';
 import { inquiriesRateLimiter, uploadsRateLimiter } from '../middleware/rate-limit';
 import { db, transaction } from './db';
 import { Failure, user, login, logout } from './auth';
-import { details, lead, limits, missing, quote, Project } from './model';
+import { details, email, lead, limits, missing, quote, recipients, Project } from './model';
 import { decode, digest, storage } from './storage';
 import { drain } from './jobs';
 
@@ -19,11 +20,35 @@ function linkToken(id: string, nonce: string) {
     .digest('hex');
 }
 const services = { db, transaction, user, login, logout, drain };
+
+// Stored photos never change, so their previews can be reused.
+const previews = new Map<string, Promise<Buffer>>();
+function previewOf(key: string, source?: Buffer) {
+  let preview = previews.get(key);
+  if (preview) {
+    previews.delete(key);
+  } else {
+    preview = (async () => {
+      const bytes = source ?? (await storage.get(key));
+      const sharp = (await import('sharp')).default;
+      return sharp(bytes, { sequentialRead: true })
+        .resize(480, 480, { fit: 'inside', withoutEnlargement: true, fastShrinkOnLoad: true })
+        .flatten({ background: '#ffffff' })
+        .jpeg({ quality: 72 })
+        .toBuffer();
+    })();
+    preview.catch(() => previews.delete(key));
+  }
+  previews.set(key, preview);
+  while (previews.size > 600) previews.delete(previews.keys().next().value!);
+  return preview;
+}
 export function createJourney({ db, transaction, user, login, logout, drain } = services) {
   const journey = express.Router();
   const pilot = () => env.isProduction && process.env.JOURNEY_RELEASE === 'pilot';
-  const allowed = (email?: string) =>
-    !pilot() || (!!email && email === process.env.JOURNEY_PILOT_EMAIL?.trim().toLowerCase());
+  const allowed = (req: Request, email?: string) =>
+    !pilot() || (!!email && email === process.env.JOURNEY_PILOT_EMAIL?.trim().toLowerCase()) ||
+    localPilot()?.accepts(req.get('x-local-pilot'));
   journey.use((req, res, next) => {
     res.set('Cache-Control', 'private, no-store');
     if (!env.clientOrigins.includes(req.get('origin') || '') || req.get('x-journey') !== '1') {
@@ -37,7 +62,7 @@ export function createJourney({ db, transaction, user, login, logout, drain } = 
     if (
       pilot() &&
       ['/login', '/inquiries'].includes(req.path.toLowerCase().replace(/\/+$/, '')) &&
-      (typeof req.body?.email !== 'string' || !allowed(req.body.email.trim().toLowerCase()))
+      (typeof req.body?.email !== 'string' || !allowed(req, req.body.email.trim().toLowerCase()))
     ) {
       res.sendStatus(403);
       return;
@@ -117,14 +142,23 @@ export function createJourney({ db, transaction, user, login, logout, drain } = 
       limit: 80,
       skip: () => env.nodeEnv !== 'production',
     }),
-    route(login),
+    route(async (req, res) => {
+      const address = email.parse(req.body?.email);
+      const known = await db.query(
+        `select 1 from journey.projects where email=$1
+ union all select 1 from journey.profiles u join journey.projects p on p.owner=u.id where u.email=$1 limit 1`,
+        [address],
+      );
+      if (!known.rows.length) return { unknown: true };
+      return login(req, res);
+    }),
   );
   journey.post('/logout', route(logout));
   journey.post(
     '/projects',
     route(async (req) => {
       const u = await user(req);
-      if (!allowed(u.email)) throw new Failure(403);
+      if (!allowed(req, u.email)) throw new Failure(403);
       return transaction(async (c) => {
         await c.query(
           'insert into journey.profiles(id,email,language) values($1,$2,$3) on conflict(id) do update set email=excluded.email,updated_at=now()',
@@ -158,7 +192,7 @@ export function createJourney({ db, transaction, user, login, logout, drain } = 
   ) {
     const u = await user(req),
       id = z.string().uuid().parse(req.body.id);
-    if (!allowed(u.email)) throw new Failure(403);
+    if (!allowed(req, u.email)) throw new Failure(403);
     return transaction(async (c) => {
       const p = (
         await c.query('select * from journey.projects where id=$1 and owner=$2 for update', [
@@ -270,7 +304,7 @@ export function createJourney({ db, transaction, user, login, logout, drain } = 
   ) {
     const check = async (c: PoolClient, p: Project) => {
       const q = limits(p);
-      if (!allowed(p.email) || !q || p.status !== 'inquiry') throw new Failure(403);
+      if (!allowed(req, p.email) || !q || p.status !== 'inquiry') throw new Failure(403);
       if (checkLimit && (await photoCount(c, p.id)) >= q.max) throw new Failure(422);
       return fn(c, p);
     };
@@ -307,8 +341,24 @@ export function createJourney({ db, transaction, user, login, logout, drain } = 
     route((req) =>
       uploadAccess(req, async (c, p) => {
         const saved = await photoCount(c, p.id);
-        const max = limits(p)!.max;
-        return { valid: true, saved, max, remaining: Math.max(0, max - saved) };
+        const quota = limits(p)!;
+        const max = quota.max;
+        const names = (
+          await c.query(
+            `select data->>'people' as people, data->>'personName' as "personName",
+ data->>'partner1Name' as "partner1Name", data->>'partner2Name' as "partner2Name"
+ from journey.details where project=$1`,
+            [p.id],
+          )
+        ).rows[0];
+        return {
+          valid: true,
+          saved,
+          max,
+          limits: quota,
+          recipients: recipients(p, names),
+          remaining: Math.max(0, max - saved),
+        };
       }, false),
     ),
   );
@@ -412,6 +462,7 @@ export function createJourney({ db, transaction, user, login, logout, drain } = 
           if (!removed.rowCount) throw new Failure(409);
         }
       });
+      void previewOf(key, image.bytes).catch(() => undefined);
       void drain();
     }),
   );
@@ -446,11 +497,38 @@ export function createJourney({ db, transaction, user, login, logout, drain } = 
         },
         false,
       )) as { object_key: string; mime: string };
-      const bytes = await storage.get(image.object_key);
-      const sharp = (await import('sharp')).default;
-      res
-        .type('image/jpeg')
-        .send(await sharp(bytes).resize(480, 480, { fit: 'inside' }).jpeg().toBuffer());
+      res.type('image/jpeg').send(await previewOf(image.object_key));
+    }),
+  );
+  journey.post(
+    '/previews',
+    route(async (req) => {
+      const ids = z.array(z.string().uuid()).min(1).max(12).parse(req.body.photos);
+      const images = (await owned(
+        req,
+        async (c, p) =>
+          (
+            await c.query('select id,object_key from journey.photos where project=$1 and id=any($2::uuid[])', [
+              p.id,
+              ids,
+            ])
+          ).rows,
+        false,
+      )) as { id: string; object_key: string }[];
+      const result: Record<string, string> = {};
+      const queue = [...images];
+      await Promise.all(
+        Array.from({ length: 4 }, async () => {
+          for (let image = queue.shift(); image; image = queue.shift()) {
+            try {
+              result[image.id] = (await previewOf(image.object_key)).toString('base64');
+            } catch {
+              /* The client retries missing previews. */
+            }
+          }
+        }),
+      );
+      return result;
     }),
   );
   journey.post(

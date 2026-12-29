@@ -1,4 +1,4 @@
-import { Router } from 'express';
+import { Router, type Response } from 'express';
 import { ZipArchive } from 'archiver';
 import { once } from 'node:events';
 import { pipeline } from 'node:stream/promises';
@@ -65,6 +65,10 @@ production.get('/production/:id.zip', async (req, res) => {
     res.sendStatus(403);
     return;
   }
+  await sendArchive(db, req.params.id, res);
+});
+
+export async function sendArchive(database: Pick<typeof db, 'query'>, id: string, res: Response) {
   if (active >= 2) {
     res.set('Retry-After', '15').sendStatus(429);
     return;
@@ -74,27 +78,29 @@ production.get('/production/:id.zip', async (req, res) => {
   try {
     const {
       rows: [project],
-    } = await db.query(
+    } = await database.query(
       `select p.reference,p.name,p.phone,p.email,p.language,p.experience,p.product,p.occasion,
  to_char(p.event_date,'YYYY-MM-DD') as needed_by,p.description,p.coupon,p.estimate,p.confirmed,p.currency,p.payment,p.status,d.data
  from journey.projects p join journey.details d on p.id=d.project
  where p.id=$1 and p.status in ('ready','production','delivered')`,
-      [req.params.id],
+      [id],
     );
     if (!project) {
       res.sendStatus(404);
       return;
     }
     const { data, ...info } = project;
-    const { rows } = await db.query(
+    const { rows } = await database.query(
       `select id,filename,mime,shared,contributor,note,object_key,digest from journey.photos
  where project=$1 order by position,created_at,id`,
-      [req.params.id],
+      [id],
     );
-    const order = new Map<string, number>(
-      (data.photoOrder ?? []).map((id: string, i: number) => [id, i + 1]),
-    );
+    const present = new Set(rows.map((ph) => ph.id));
+    const chosen = [...new Set<string>(data.photoOrder ?? [])].filter((photo) => present.has(photo));
+    const order = new Map<string, number>(chosen.map((photo, i) => [photo, i + 1]));
     rows.sort((a, b) => (order.get(a.id) ?? Infinity) - (order.get(b.id) ?? Infinity));
+    const pad = (n: number) => String(n).padStart(3, '0');
+    let unordered = 0;
     res.attachment('Project-' + project.reference + '.zip');
     const disconnected = new AbortController();
     res.once('close', () => disconnected.abort());
@@ -114,13 +120,17 @@ production.get('/production/:id.zip', async (req, res) => {
     const csv = [
       ['file', 'selected order (blank = free)', 'original', 'uploaded by', 'note', 'photo id'],
     ];
-    for (const [i, ph] of rows.entries()) {
+    for (const ph of rows) {
       if (res.destroyed) throw Error();
       const ext = (
         { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' } as Record<string, string>
       )[ph.mime];
-      if (!ext || ph.object_key !== 'journey/' + req.params.id + '/' + ph.id) throw Error();
-      const file = 'Photos/' + String(i + 1).padStart(3, '0') + '.' + ext;
+      if (!ext || ph.object_key !== 'journey/' + id + '/' + ph.id) throw Error();
+      const position = order.get(ph.id);
+      const name = position
+        ? 'Order-' + pad(position) + '-of-' + pad(chosen.length)
+        : 'Unordered-' + pad(++unordered);
+      const file = 'Photos/' + name + '.' + ext;
       const bytes = await storage.get(ph.object_key);
       if (digest(bytes) !== ph.digest) throw Error();
       await add(file, bytes);
@@ -147,4 +157,4 @@ production.get('/production/:id.zip', async (req, res) => {
     zip.destroy();
     active--;
   }
-});
+}

@@ -4,6 +4,8 @@
   "scripts": {
     "ng": "ng",
     "start": "ng serve",
+    "pilot": "ng serve --host localhost --port 4221",
+    "pilot:cloud": "ng serve --host localhost --port 4222 --proxy-config proxy.pilot.cjs",
     "build": "ng build",
     "watch": "ng build --watch --configuration development",
     "test": "ng test"

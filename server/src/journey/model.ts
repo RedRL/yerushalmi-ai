@@ -150,6 +150,23 @@ function namesReady(d: z.infer<typeof details> | undefined, kind: string) {
     );
   return filled(d?.personName) || filled(d?.people);
 }
+/** The people the project is for, as shown to photo contributors. */
+export function recipients(p: Pick<Project, "occasion">, data: unknown) {
+  const d = (data && typeof data === "object" ? data : {}) as Record<string, unknown>;
+  const name = (value: unknown) =>
+    typeof value === "string" ? value.replace(/\s+/g, " ").trim() : "";
+  const people = name(d.people);
+  if (coupleEvent(eventKind(p.occasion))) {
+    const partners = [name(d.partner1Name), name(d.partner2Name)].filter(Boolean);
+    if (partners.length) return partners;
+    return people
+      .split(/\s*(?:&|\/|,)\s*|\s+ו\s+/)
+      .map(name)
+      .filter(Boolean);
+  }
+  const person = name(d.personName) || name(people.split(" · ")[0]);
+  return person ? [person] : [];
+}
 export function limits(p: Project) {
   if (p.product === "song_only") return null;
   return p.product === "premium" ? premium.photos : quantities[p.duration];

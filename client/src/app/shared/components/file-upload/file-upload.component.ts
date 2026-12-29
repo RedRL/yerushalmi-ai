@@ -359,18 +359,13 @@ export class FileUploadComponent implements OnDestroy {
       onComplete();
     };
 
-    shell.addEventListener(
-      'transitionend',
-      (event) => {
-        if (event.target === shell && event.propertyName === 'width') {
-          finish();
-        }
-      },
-      { once: true },
-    );
+    shell.addEventListener('transitionend', (event) => {
+      if (event.target === shell && event.propertyName === 'width') {
+        finish();
+      }
+    });
 
-    void this.backdropAnimation.finished.catch(() => undefined).then(finish);
-    this.flightTimeoutId = setTimeout(finish, timing.flightMs + 80);
+    this.flightTimeoutId = setTimeout(finish, Math.max(timing.flightMs, timing.backdropMs) + 40);
 
     shell.style.transition = this.buildFlightTransition(timing.flightMs);
     this.flightAnimating.set(true);
@@ -378,8 +373,6 @@ export class FileUploadComponent implements OnDestroy {
   }
 
   private completeOpen(): void {
-    this.resetFlightSignals();
-
     const lightbox = this.lightboxRoot()?.nativeElement;
     const image = this.lightboxImage()?.nativeElement;
     if (image) {
@@ -388,6 +381,8 @@ export class FileUploadComponent implements OnDestroy {
     if (lightbox) {
       lightbox.style.opacity = '1';
     }
+    this.backdropAnimation?.cancel();
+    this.resetFlightSignals();
 
     this.isOpeningPreview.set(false);
     this.lightboxDialog()?.nativeElement.focus({ preventScroll: true });

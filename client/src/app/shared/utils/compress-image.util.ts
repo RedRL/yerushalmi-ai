@@ -1,3 +1,5 @@
+import { drawImageCanvas, releaseCanvas } from './canvas-image.util';
+
 const MAX_EDGE_PX = 1920;
 const JPEG_QUALITY = 0.82;
 const SKIP_UNDER_BYTES = 400 * 1024;
@@ -33,28 +35,34 @@ export async function compressImageForUpload(file: File): Promise<File> {
 
   try {
     if (typeof createImageBitmap !== 'undefined') {
+      const pending = createImageBitmap(file, { imageOrientation: 'from-image' });
+      let timer: ReturnType<typeof setTimeout> | undefined;
       const bitmap = await Promise.race([
-        createImageBitmap(file),
+        pending,
         new Promise<never>((_, reject) => {
-          setTimeout(() => reject(new Error('compress-timeout')), 4000);
+          timer = setTimeout(() => reject(new Error('compress-timeout')), 8000);
         }),
-      ]);
+      ])
+        .catch((error) => {
+          void pending.then((late) => late.close(), () => undefined);
+          throw error;
+        })
+        .finally(() => clearTimeout(timer));
       try {
         const scale = Math.min(1, MAX_EDGE_PX / Math.max(bitmap.width, bitmap.height));
         if (scale >= 1 && isJpeg(file) && file.size <= SKIP_UNDER_BYTES * 2) {
           return file;
         }
 
-        const width = Math.max(1, Math.round(bitmap.width * scale));
-        const height = Math.max(1, Math.round(bitmap.height * scale));
-        const canvas = document.createElement('canvas');
-        canvas.width = width;
-        canvas.height = height;
-        const ctx = canvas.getContext('2d');
-        if (!ctx) return file;
-        ctx.drawImage(bitmap, 0, 0, width, height);
-        const compressed = await canvasToJpegFile(canvas, file.name);
-        return compressed.size > 0 && compressed.size < file.size ? compressed : file;
+        const canvas = drawImageCanvas(bitmap, bitmap.width * scale, bitmap.height * scale);
+        try {
+          const compressed = await canvasToJpegFile(canvas, file.name);
+          const ctx = canvas.getContext('2d') as (CanvasRenderingContext2D & { isContextLost?: () => boolean }) | null;
+          if (ctx?.isContextLost?.()) return file;
+          return compressed.size > 0 && compressed.size < file.size ? compressed : file;
+        } finally {
+          releaseCanvas(canvas);
+        }
       } finally {
         bitmap.close();
       }

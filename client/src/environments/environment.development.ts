@@ -1,6 +1,10 @@
 export const environment = {
   production: false,
-  apiBaseUrl: typeof location !== 'undefined' && location.origin === 'http://localhost:4220'
+  apiBaseUrl: typeof location !== 'undefined' && location.origin === 'http://localhost:4222'
+    ? '/pilot-api'
+    : typeof location !== 'undefined' && location.origin === 'http://localhost:4221'
+    ? 'http://localhost:44222/api'
+    : typeof location !== 'undefined' && location.origin === 'http://localhost:4220'
     ? 'http://localhost:44221/api'
     : 'http://localhost:3000/api',
   analytics: {

@@ -15,6 +15,7 @@ export function createApp(): Express {
     cors({
       origin: env.clientOrigins,
       credentials: true,
+      maxAge: 7200,
     }),
   );
 

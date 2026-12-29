@@ -356,6 +356,9 @@ export class ConfiguratorComponent extends View {
     return !!this.missingFields || this.invalidPhone || this.invalidEmail;
   }
   private failureMessage(failure: unknown) {
+    if (failure === 403)
+      return this.t('הגישה לשליחת פנייה נחסמה (403). בדקו שאתם באתר המורשה.',
+        'Submission blocked (403). Check the site address.');
     if (failure === 429)
       return this.t(
         'נשלחו פניות רבות בזמן קצר. נסו שוב בעוד כמה דקות.',

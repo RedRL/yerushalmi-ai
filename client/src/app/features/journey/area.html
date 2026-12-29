@@ -10,8 +10,12 @@
     }
   </nav>
   @if (collection) {
-    <h1>{{ t('אוספים תמונות יחד', 'Collect photos together') }}</h1>
-    <app-photos [token]="token" (working)="uploading = $event" />
+    <h1>{{ collectionTitle }}</h1>
+    <app-photos
+      [token]="token"
+      (working)="uploading = $event"
+      (recipientsChange)="recipients = $event"
+    />
   } @else if (!projects) {
     <h1>{{ t('האזור האישי שלי', 'My projects') }}</h1>
     <p>
@@ -32,8 +36,16 @@
           autocomplete="email"
           name="email"
           [(ngModel)]="email"
-          (ngModelChange)="sent = false; error = ''"
+          (ngModelChange)="sent = false; error = ''; unknownEmail = false"
+          [attr.aria-invalid]="unknownEmail || null"
+          [attr.aria-describedby]="unknownEmail ? 'unknown-email' : null"
       /></label>
+      @if (unknownEmail) {
+        <p id="unknown-email" role="alert">
+          {{ unknownEmailMessage }}
+          <a [href]="home">{{ t('לשליחת פנייה חדשה', 'Send a new inquiry') }}</a>
+        </p>
+      }
       @if (sent) {
         <p role="status">
           @if (demoCode) {

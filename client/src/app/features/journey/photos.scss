@@ -78,6 +78,10 @@
       flex: none;
       background: var(--gradient-brand-soft);
       border-radius: 10px;
+      &.copied {
+        background: rgb(52 211 153 / 18%);
+        color: #6ee7b7;
+      }
     }
   }
   .link-actions {
@@ -106,6 +110,14 @@ button.primary.upload-action {
   }
 }
 
+.order-note {
+  padding: 10px 14px;
+  border-inline-start: 3px solid var(--action-ink);
+  border-radius: 10px;
+  background: var(--gradient-brand-soft);
+  font-size: 0.95rem;
+  line-height: 1.6;
+}
 .strip,
 .thumbs {
   display: grid;
@@ -155,4 +167,50 @@ button.primary.upload-action {
   background: #231e35;
   color: white;
   min-width: 25px;
+}
+.save-progress {
+  display: grid;
+  gap: 10px;
+  margin-block: 16px;
+  padding: 16px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-lg);
+  background: var(--color-bg-glass);
+  &__head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    span {
+      color: var(--action-ink);
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+  }
+  progress {
+    height: 10px;
+    margin: 0;
+    background: var(--color-border-strong);
+  }
+  progress::-webkit-progress-value {
+    background: var(--action-fill);
+    transition: width 0.3s ease;
+  }
+  progress::-moz-progress-bar {
+    background: var(--action-fill);
+  }
+  small {
+    color: var(--color-text-secondary);
+  }
+}
+.guest-quota {
+  display: grid;
+  gap: .6rem;
+  margin-block: 1rem;
+  padding: 1rem;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-lg);
+  background: var(--color-bg-glass);
+  line-height: 1.5;
+  > strong { color: var(--action-ink); }
 }

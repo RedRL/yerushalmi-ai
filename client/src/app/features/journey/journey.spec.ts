@@ -5,6 +5,7 @@ import { provideRouter, Router } from '@angular/router';
 import { afterEach, expect, it, vi } from 'vitest';
 import { ConfiguratorComponent } from './inquiry';
 import { PackageChoice } from './common';
+import { environment } from '../../../environments/environment';
 import { Area, Project } from './area';
 import { AnalyticsService } from '../../core/analytics/analytics.service';
 import { sanitizeParams, sanitizeTrackedUrl } from '../../core/analytics/analytics-sanitize';
@@ -66,6 +67,31 @@ it('prefills wedding, hides photos for songs, and applies and removes coupons on
 
   f.detectChanges();
   expect(f.nativeElement.textContent).toContain('55–75');
+});
+it('sends the entered email address during the local pilot', async () => {
+  setup();
+  const original = { ...environment };
+  try {
+    Object.assign(environment, { apiBaseUrl: '/pilot-api' });
+    localStorage.setItem('yerushalmi.inquiry.v1', JSON.stringify({
+      product: 'premium', experience: 'weddings',
+      fields: { email: 'other@example.test', name: 'Test', phone: '0501234567', flexible: true, consent: true },
+    }));
+    const send = vi.fn().mockResolvedValue(Response.json({ reference: '10001', created: true }));
+    vi.stubGlobal('fetch', send);
+    const f = TestBed.createComponent(ConfiguratorComponent);
+    f.detectChanges();
+    expect(f.nativeElement.querySelector('input[name=email]').readOnly).toBe(false);
+    await f.componentInstance.submit();
+    expect(JSON.parse(send.mock.calls[0][1].body).email).toBe('other@example.test');
+    const area = TestBed.createComponent(Area);
+    area.detectChanges();
+    expect(area.componentInstance.email).toBe('');
+    expect(area.nativeElement.querySelector('input[name=email]').readOnly).toBe(false);
+    area.destroy();
+  } finally {
+    Object.assign(environment, original);
+  }
 });
 it('keeps one request key on retry and sends one lead event without private data', async () => {
   setup();
@@ -140,6 +166,7 @@ it('retains selected photos until permission and sends the batch only once', () 
   const send = vi.spyOn(c, 'send').mockImplementation(() => {});
   const file = new File(['test'], 'test.jpg', { type: 'image/jpeg' });
   c.contributor = 'Demo';
+  c.guestSlots = 1;
   c.choose([file]);
   c.submitFiles();
   expect(send).not.toHaveBeenCalled();
@@ -148,6 +175,36 @@ it('retains selected photos until permission and sends the batch only once', () 
   c.submitFiles();
   expect(send).toHaveBeenCalledExactlyOnceWith([{ file, progress: 0 }]);
   expect(c.waiting).toHaveLength(0);
+});
+
+it('asks before adding photos with an existing name and can apply one answer to the rest', () => {
+  setup();
+  const f = TestBed.createComponent(Photos);
+  const c = f.componentInstance;
+  f.detectChanges();
+  const dialog = f.nativeElement.querySelector('dialog[aria-labelledby="duplicate-heading"]');
+  dialog.showModal = vi.fn(() => (dialog.open = true));
+  dialog.close = vi.fn(() => (dialog.open = false));
+  const photo = (name: string) => new File(['x'], name, { type: 'image/jpeg' });
+  c.choose([photo('a.jpg'), photo('b.jpg'), photo('c.jpg')]);
+  expect(dialog.showModal).not.toHaveBeenCalled();
+  const batch = [photo('A.jpg'), photo('d.jpg'), photo('b.jpg'), photo('c.jpg')];
+  c.choose(batch);
+  f.detectChanges();
+  expect(dialog.open).toBe(true);
+  expect(c.waiting).toHaveLength(3);
+  expect(dialog.textContent).toContain('A.jpg');
+  expect(c.moreDuplicates).toBe(2);
+  c.resolveDuplicate(true);
+  expect(c.duplicate).toBe(batch[2]);
+  c.duplicateForAll = true;
+  c.resolveDuplicate(false);
+  expect(dialog.open).toBe(false);
+  expect(c.waiting.slice(3)).toEqual([batch[0], batch[1]]);
+  c.choose([photo('d.jpg')]);
+  c.skipDuplicates();
+  expect(c.waiting).toHaveLength(5);
+  f.destroy();
 });
 
 it('shows four packages and a single price with no length selection', () => {
@@ -324,6 +381,8 @@ it('keeps the submitted guest photo visible with its contributor and no removal 
   const fixture = TestBed.createComponent(Photos);
   const c = fixture.componentInstance;
   c.contributor = 'Guest';
+  c.guestSlots = 3;
+  vi.stubGlobal('fetch', vi.fn().mockResolvedValue(Response.json({ saved: 48, max: 50, remaining: 2 })));
   c.rights = true;
   c.valid = true;
   vi.spyOn(c, 'refreshList').mockImplementation(() => {});
@@ -338,6 +397,39 @@ it('keeps the submitted guest photo visible with its contributor and no removal 
   c.submitFiles();
   await vi.waitFor(() => expect(c.busy).toBe(false));
   expect(c.gallery[0]).toMatchObject({ readOnly: true, uploader: 'מאת Guest' });
+  expect(c.guestSlots).toBe(2);
+  expect(c.guestPickerLimit - c.gallery.length).toBe(2);
+});
+
+it('shows overall progress while photos are being saved', async () => {
+  setup();
+  const fixture = TestBed.createComponent(Photos);
+  const c = fixture.componentInstance;
+  c.contributor = 'Guest';
+  c.guestSlots = 3;
+  vi.stubGlobal('fetch', vi.fn().mockResolvedValue(Response.json({ saved: 2, max: 50, remaining: 48 })));
+  c.rights = true;
+  c.valid = true;
+  vi.spyOn(c, 'refreshList').mockImplementation(() => {});
+  let finish = () => {};
+  const upload = vi
+    .spyOn(c, 'upload')
+    .mockResolvedValueOnce(undefined)
+    .mockImplementationOnce(() => new Promise<void>((resolve) => (finish = resolve)));
+  c.choose(['a.jpg', 'b.jpg'].map((name) => new File(['photo'], name, { type: 'image/jpeg' })));
+  fixture.detectChanges();
+  c.submitFiles();
+  await vi.waitFor(() => expect(upload).toHaveBeenCalledTimes(2));
+  fixture.detectChanges();
+  const meter = fixture.nativeElement.querySelector('.save-progress');
+  expect(meter.textContent).toContain('נשמרו 1 מתוך 2');
+  expect(c.savePercent).toBeGreaterThanOrEqual(50);
+  expect(c.savePercent).toBeLessThan(100);
+  finish();
+  await vi.waitFor(() => expect(c.busy).toBe(false));
+  fixture.detectChanges();
+  expect(fixture.nativeElement.querySelector('.save-progress')).toBeNull();
+  fixture.destroy();
 });
 
 it('keeps the personal-area save button visible and applies staged photo removals', async () => {
@@ -424,6 +516,55 @@ it('asks before removing a sequenced photo and removes other photos immediately'
   fixture.destroy();
 });
 
+it('shows the recommended photo range to contributors and stops selection when full', async () => {
+  setup();
+  const limits = { min: 30, range: '35–45', max: 50 };
+  const fetch = vi.fn()
+    .mockResolvedValueOnce(Response.json({ saved: 47, max: 50, limits, remaining: 3 }))
+    .mockResolvedValueOnce(Response.json({ saved: 50, max: 50, limits, remaining: 0 }));
+  vi.stubGlobal('fetch', fetch);
+  const f = TestBed.createComponent(Photos);
+  f.componentInstance.token = 'guest';
+  f.detectChanges();
+  await vi.waitFor(() => expect(f.componentInstance.guestLimits).toEqual(limits));
+  f.detectChanges();
+  const quota = () => f.nativeElement.querySelector('.guest-quota').textContent;
+  expect(quota()).toContain(f.componentInstance.quantities(limits));
+  expect(quota()).toContain('הועלו עד כה 47 תמונות לפרויקט. אפשר להעלות עד 3 תמונות נוספות.');
+  expect(quota()).not.toMatch(/סך הכול נשמרו|Saved across the project/);
+  expect(f.componentInstance.guestPickerLimit).toBe(3);
+  f.componentInstance.refreshList();
+  await vi.waitFor(() => expect(f.componentInstance.guestFull).toBe(true));
+  f.detectChanges();
+  expect(quota()).toContain(f.componentInstance.quantities(limits));
+  expect(quota()).toMatch(/המכסה מלאה|collection is full/);
+  expect(quota()).toContain('הועלו עד כה 50 תמונות לפרויקט.');
+  f.destroy();
+});
+it('names the project recipients in the contributor heading', async () => {
+  setup();
+  vi.stubGlobal(
+    'fetch',
+    vi.fn().mockImplementation(async () =>
+      Response.json({ saved: 29, max: 90, remaining: 61, recipients: ['דנה', 'יוסי'] }),
+    ),
+  );
+  const f = TestBed.createComponent(Area);
+  const c = f.componentInstance;
+  c.collection = true;
+  c.token = 'guest';
+  expect(c.collectionTitle).toBe('אוספים תמונות יחד');
+  f.detectChanges();
+  await vi.waitFor(() => expect(c.recipients).toEqual(['דנה', 'יוסי']));
+  f.detectChanges();
+  expect(f.nativeElement.querySelector('h1').textContent).toBe('אוספים תמונות יחד עבור דנה ויוסי');
+  expect(f.nativeElement.querySelector('.guest-quota').textContent).toContain('55–75');
+  c.recipients = ['נועה'];
+  expect(c.collectionTitle).toBe('אוספים תמונות יחד עבור נועה');
+  c.recipients = ['Dana', 'Yossi'];
+  expect(c.collectionTitle).toBe('אוספים תמונות יחד עבור Dana ו־Yossi');
+  f.destroy();
+});
 it('updates the personal-area received count after a background photo refresh', async () => {
   setup();
   const c = TestBed.createComponent(Photos).componentInstance;
@@ -546,6 +687,15 @@ it('shows open panels, restores sharing, and asks before locking a partial colle
   const message = new URL(share.mock.calls[0][0]).searchParams.get('text');
   expect(message).toContain('תמונות לקליפ');
   expect(message).toContain('/collect#abc');
+  const writeText = vi.fn().mockResolvedValue(undefined);
+  Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
+  await c.photos()!.copy();
+  render();
+  const copyButton = f.nativeElement.querySelector('.link-box button');
+  expect(writeText).toHaveBeenCalledWith(c.photos()!.link);
+  expect(copyButton.textContent.trim()).toBe('הועתק');
+  expect(copyButton.classList.contains('copied')).toBe(true);
+  expect(c.photos()!.message).toBe('');
   const finish = f.nativeElement.querySelector('[aria-describedby="finish-tip"]');
   expect(finish.getAttribute('aria-disabled')).toBe('true');
   finish.click();
@@ -658,6 +808,48 @@ it('keeps personal-area login blocked until the email is valid', async () => {
   f.changeDetectorRef.markForCheck();
   f.detectChanges();
   expect(button.getAttribute('aria-disabled')).toBe('false');
+});
+
+it('tells the user when the sign-in email has no inquiry', async () => {
+  setup();
+  const request = vi.fn().mockResolvedValueOnce(new Response('', { status: 401 }));
+  vi.stubGlobal('fetch', request);
+  const f = TestBed.createComponent(Area);
+  const area = f.componentInstance;
+  await vi.waitFor(() => expect(area.busy).toBe(false));
+  area.email = 'nobody@example.test';
+  request.mockResolvedValueOnce(Response.json({ unknown: true }));
+  await area.login(false);
+  f.detectChanges();
+  expect(area.sent).toBe(false);
+  expect(f.nativeElement.querySelector('#unknown-email').textContent).toContain('לא מצאנו פנייה');
+  f.destroy();
+});
+
+it('loads stored photo previews in batches', async () => {
+  setup();
+  const c = TestBed.createComponent(Photos).componentInstance;
+  c.project = { id: 'test', status: 'inquiry', count: 0 } as Project;
+  const list = Array.from({ length: 10 }, (_, i) => ({
+    id: 'p' + i,
+    shared: false,
+    contributor: '',
+    version: 0,
+    filename: i + '.jpg',
+    note: '',
+    favorite: false,
+    position: i,
+  }));
+  const request = vi.fn(async (url: string, init: RequestInit) => {
+    if (url.endsWith('/photos')) return Response.json(list);
+    const { photos } = JSON.parse(String(init.body));
+    return Response.json(Object.fromEntries(photos.map((id: string) => [id, btoa('jpeg')])));
+  });
+  vi.stubGlobal('fetch', request);
+  await c.refresh();
+  await vi.waitFor(() => expect(c.photos.every((ph) => ph.url)).toBe(true));
+  expect(request.mock.calls.filter(([url]) => url.endsWith('/previews'))).toHaveLength(2);
+  c.ngOnDestroy();
 });
 
 it('resends without the previous code and trims a pasted OTP before verification', async () => {

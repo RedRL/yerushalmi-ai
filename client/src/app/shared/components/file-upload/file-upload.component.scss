@@ -410,6 +410,9 @@
   }
 
   &--opening {
+    opacity: 0;
+
+    .file-upload-lightbox__image,
     .file-upload-lightbox__close,
     .file-upload-lightbox__name {
       opacity: 0;

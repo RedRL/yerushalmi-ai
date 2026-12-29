@@ -1,4 +1,7 @@
 <router-outlet />
+@if (pilotStatus()) {
+  <div role="status" class="pilot-status"><button type="button" (click)="retryPilot()">{{ pilotStatus() }}</button></div>
+}
 <app-email-compose-dialog />
 <app-document-scrollbar />
 <app-cookie-notice />

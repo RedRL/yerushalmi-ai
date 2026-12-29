@@ -89,6 +89,7 @@
                             [src]="thumbUrl"
                             [alt]="file.name"
                             class="file-upload__thumb"
+                            decoding="async"
                             draggable="false"
                           />
                         </button>
@@ -97,6 +98,7 @@
                           [src]="thumbUrl"
                           [alt]="file.name"
                           class="file-upload__thumb"
+                          decoding="async"
                           draggable="false"
                         />
                       }
@@ -184,6 +186,7 @@
                     [src]="flightImageUrl()"
                     alt=""
                     class="file-upload-lightbox__flight-image"
+                    decoding="sync"
                     draggable="false"
                   />
                 </div>
@@ -213,7 +216,7 @@
                     [src]="fullUrl"
                     [alt]="file.name"
                     class="file-upload-lightbox__image"
-                    decoding="async"
+                    decoding="sync"
                     draggable="false"
                   />
                 </div>
