@@ -1,6 +1,17 @@
 :host {
   display: flow-root;
 }
+@media (hover: none) {
+  .login-submit .configurator__nav-tooltip {
+    opacity: 0;
+    visibility: hidden;
+  }
+  .login-submit--tip .configurator__nav-tooltip {
+    opacity: 1;
+    visibility: visible;
+    transform: translate(-50%, 0);
+  }
+}
 label small {
   color: var(--color-text-secondary);
   font-weight: 400;
@@ -105,24 +116,30 @@ article {
 .tone-tile__name {
   position: relative;
 }
-@media (prefers-reduced-motion: no-preference) {
-  .art:before {
-    animation: turn 10s linear infinite;
-  }
+// Keep animation names outside media queries so production builds scope them.
+.art:before {
+  animation: turn 10s linear infinite;
+}
+.art:after {
+  animation: pulse 1.2s ease-in-out infinite alternate;
+}
+.vocals:before {
+  animation: sweep 3s ease-in-out infinite alternate;
+}
+.music-tile:nth-child(even) .art:after {
+  animation-delay: -0.8s;
+}
+.tone-grid--styles .music-tile:nth-child(odd) .art:before {
+  animation-direction: reverse;
+}
+.tone-tile:is(:hover, .tone-tile--on) .art {
+  animation: bounce 0.8s ease-in-out infinite alternate;
+}
+@media (prefers-reduced-motion: reduce) {
+  .art,
+  .art:before,
   .art:after {
-    animation: pulse 1.2s ease-in-out infinite alternate;
-  }
-  .vocals:before {
-    animation: sweep 3s ease-in-out infinite alternate;
-  }
-  .music-tile:nth-child(even) .art:after {
-    animation-delay: -0.8s;
-  }
-  .tone-grid--styles .music-tile:nth-child(odd) .art:before {
-    animation-direction: reverse;
-  }
-  .tone-tile:is(:hover, .tone-tile--on) .art {
-    animation: bounce 0.8s ease-in-out infinite alternate;
+    animation: none !important;
   }
 }
 @keyframes turn {

@@ -516,6 +516,40 @@ it('asks before removing a sequenced photo and removes other photos immediately'
   fixture.destroy();
 });
 
+it('opens photo ordering before loading its thumbnails', async () => {
+  setup();
+  const fixture = TestBed.createComponent(Photos);
+  const c = fixture.componentInstance;
+  c.project = { id: 'test', status: 'inquiry', count: 1 } as Project;
+  c.valid = true;
+  vi.spyOn(c, 'refreshList').mockImplementation(() => {});
+  c.photos = [
+    {
+      id: '1',
+      shared: false,
+      contributor: '',
+      version: 0,
+      filename: 'demo.jpg',
+      note: '',
+      favorite: false,
+      position: 1,
+      url: 'blob:full',
+      thumb: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/p9sAAAAASUVORK5CYII=',
+    },
+  ];
+  fixture.detectChanges();
+  const panel: HTMLDetailsElement = fixture.nativeElement.querySelector('details.photo-order');
+  expect(panel.querySelector('.thumbs')).toBeNull();
+  panel.open = true;
+  panel.dispatchEvent(new Event('toggle'));
+  fixture.detectChanges();
+  expect(panel.querySelector('.thumbs canvas')).toBeTruthy();
+  const order = fixture.debugElement.query((node) => node.name === 'app-photo-order').componentInstance;
+  order.pick('1');
+  expect(order.positions.get('1')).toBe(1);
+  fixture.destroy();
+});
+
 it('shows the recommended photo range to contributors and stops selection when full', async () => {
   setup();
   const limits = { min: 30, range: '35–45', max: 50 };
@@ -533,6 +567,9 @@ it('shows the recommended photo range to contributors and stops selection when f
   expect(quota()).toContain('הועלו עד כה 47 תמונות לפרויקט. אפשר להעלות עד 3 תמונות נוספות.');
   expect(quota()).not.toMatch(/סך הכול נשמרו|Saved across the project/);
   expect(f.componentInstance.guestPickerLimit).toBe(3);
+  const nameField = f.nativeElement.querySelector('.contributor-name').textContent;
+  expect(nameField).toContain('השם שלכם');
+  expect(nameField).toContain('כדי שיוצר הפרויקט יידע מי העלה את התמונות.');
   f.componentInstance.refreshList();
   await vi.waitFor(() => expect(f.componentInstance.guestFull).toBe(true));
   f.detectChanges();
@@ -671,6 +708,14 @@ it('shows open panels, restores sharing, and asks before locking a partial colle
     music.querySelector('input[maxlength="500"]'),
     music.querySelector('.tone-grid--voices'),
   ]);
+  const previousVoice = c.d.voice;
+  const playVoice = vi.spyOn(c.player, 'playVoice').mockImplementation(() => {});
+  const save = vi.spyOn(c, 'change').mockImplementation(() => {});
+  music.querySelector('.tone-grid--voices .tone-tile').click();
+  expect(c.d.voice).toBe('male');
+  expect(playVoice).toHaveBeenCalledWith('male');
+  save.mockRestore();
+  c.d.voice = previousVoice;
   c.d.genres = ['פופ'];
   render();
   expect(music.querySelector('input[maxlength="120"]')).toBeNull();
@@ -687,6 +732,16 @@ it('shows open panels, restores sharing, and asks before locking a partial colle
   const message = new URL(share.mock.calls[0][0]).searchParams.get('text');
   expect(message).toContain('תמונות לקליפ');
   expect(message).toContain('/collect#abc');
+  c.d.partner1Name = 'דנה';
+  c.d.partner2Name = 'יוסי';
+  render();
+  c.photos()!.whatsapp();
+  expect(new URL(share.mock.calls.at(-1)![0]).searchParams.get('text')).toContain(
+    'לקליפ עבור דנה ויוסי',
+  );
+  c.d.partner1Name = '';
+  c.d.partner2Name = '';
+  render();
   const writeText = vi.fn().mockResolvedValue(undefined);
   Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
   await c.photos()!.copy();
@@ -798,8 +853,10 @@ it('keeps personal-area login blocked until the email is valid', async () => {
   f.changeDetectorRef.markForCheck();
   f.detectChanges();
   expect(button.getAttribute('aria-disabled')).toBe('true');
+  expect(button.parentElement.classList.contains('login-submit--tip')).toBe(false);
   button.click();
   f.detectChanges();
+  expect(button.parentElement.classList.contains('login-submit--tip')).toBe(true);
   expect(f.nativeElement.querySelector('#login-tip').textContent).toContain(
     'נא להזין כתובת מייל תקינה',
   );
@@ -823,6 +880,9 @@ it('tells the user when the sign-in email has no inquiry', async () => {
   f.detectChanges();
   expect(area.sent).toBe(false);
   expect(f.nativeElement.querySelector('#unknown-email').textContent).toContain('לא מצאנו פנייה');
+  expect(f.nativeElement.querySelector('#unknown-email a').getAttribute('href')).toBe(
+    area.home + '#configurator',
+  );
   f.destroy();
 });
 

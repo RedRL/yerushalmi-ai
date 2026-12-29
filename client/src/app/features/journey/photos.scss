@@ -118,56 +118,6 @@ button.primary.upload-action {
   font-size: 0.95rem;
   line-height: 1.6;
 }
-.strip,
-.thumbs {
-  display: grid;
-  gap: 8px;
-  grid-template-columns: repeat(auto-fill, minmax(74px, 1fr));
-  margin: 12px 0;
-}
-.strip {
-  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
-  background: var(--gradient-brand-soft);
-  padding: 10px;
-  border-radius: 16px;
-}
-.strip > div {
-  cursor: grab;
-}
-.strip > div > div {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-.strip img,
-.thumbs img {
-  display: block;
-  width: 100%;
-  aspect-ratio: 1;
-  object-fit: cover;
-  border-radius: 10px;
-}
-.strip button,
-.thumbs button {
-  position: relative;
-  min-width: 36px;
-  min-height: 40px;
-  padding: 2px;
-  border: 0;
-  background: transparent;
-}
-.thumbs button[aria-pressed='true'] {
-  outline: 2px solid var(--color-accent-purple);
-}
-.thumbs b {
-  position: absolute;
-  top: 4px;
-  right: 4px;
-  border-radius: 99px;
-  background: #231e35;
-  color: white;
-  min-width: 25px;
-}
 .save-progress {
   display: grid;
   gap: 10px;
@@ -202,6 +152,11 @@ button.primary.upload-action {
   small {
     color: var(--color-text-secondary);
   }
+}
+.contributor-name small {
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-small);
+  font-weight: 400;
 }
 .guest-quota {
   display: grid;

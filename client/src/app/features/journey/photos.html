@@ -100,9 +100,22 @@
     <strong>{{ guestStatus }}</strong>
   </div>
   @if (!guestFull) {
-  <label
-    >{{ t('השם שיוצג לצד התמונות (חובה)', 'Name displayed with your photos (required)')
-    }}<input class="field__control" [disabled]="busy" maxlength="80" [(ngModel)]="contributor"
+  <label class="contributor-name"
+    ><span id="contributor-label">{{ t('השם שלכם (חובה)', 'Your name (required)') }}</span
+    ><small id="contributor-note">{{
+      t(
+        'כדי שיוצר הפרויקט יידע מי העלה את התמונות.',
+        'So the project creator knows who uploaded the photos.'
+      )
+    }}</small
+    ><input
+      class="field__control"
+      [disabled]="busy"
+      maxlength="80"
+      autocomplete="name"
+      aria-labelledby="contributor-label"
+      aria-describedby="contributor-note"
+      [(ngModel)]="contributor"
   /></label>
   <label class="check consent-checkbox"
     ><input type="checkbox" [disabled]="busy" [(ngModel)]="rights" />{{
@@ -221,7 +234,7 @@
 }
 <p role="status">{{ message }}</p>
 @if (visiblePhotos.length && project) {
-  <details class="photo-order">
+  <details class="photo-order" (toggle)="orderOpen = $any($event.target).open">
     <summary>{{ t('סידור תמונות (רשות)', 'Photo order (optional)') }}</summary>
     <p>
       {{
@@ -239,50 +252,14 @@
         )
       }}
     </p>
-    @if (sequence.length) {
-      <small>{{
-        t('שנו את הסדר בגרירה או בעזרת החצים', 'Drag or use the arrows to reorder')
-      }}</small>
-      <div class="strip">
-        @for (ph of sequence; track ph.id; let n = $index) {
-          <div
-            draggable="true"
-            (dragstart)="dragged = ph.id"
-            (dragend)="dragged = ''"
-            (dragover)="$event.preventDefault()"
-            (drop)="$event.preventDefault(); move(dragged, n)"
-          >
-            <img [src]="ph.url || null" [alt]="ph.filename" draggable="false" />
-            <div>
-              <button
-                [disabled]="!n"
-                (click)="move(ph.id, n - 1)"
-                [attr.aria-label]="t('הקדמה', 'Earlier')"
-              >
-                ‹</button
-              >{{ n + 1
-              }}<button
-                [disabled]="n === order.length - 1"
-                (click)="move(ph.id, n + 1)"
-                [attr.aria-label]="t('דחייה', 'Later')"
-              >
-                ›
-              </button>
-            </div>
-          </div>
-        }
-      </div>
+    @if (orderOpen) {
+      <app-photo-order
+        [items]="visiblePhotos"
+        [order]="order"
+        [disabled]="busy"
+        (orderChange)="setOrder($event)"
+      />
     }
-    <div class="thumbs">
-      @for (ph of visiblePhotos; track ph.id) {
-        <button (click)="pick(ph.id)" [attr.aria-pressed]="order.includes(ph.id)" [disabled]="busy">
-          <img [src]="ph.url || null" [alt]="ph.filename" />
-          @if (order.includes(ph.id)) {
-            <b>{{ order.indexOf(ph.id) + 1 }}</b>
-          }
-        </button>
-      }
-    </div>
   </details>
 }
 

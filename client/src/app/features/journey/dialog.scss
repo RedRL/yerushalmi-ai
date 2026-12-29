@@ -48,9 +48,12 @@
     margin: auto;
     border-radius: 14px;
   }
-  @media (prefers-reduced-motion: no-preference) {
+  &[open] {
+    animation: dialog-enter 0.18s ease-out;
+  }
+  @media (prefers-reduced-motion: reduce) {
     &[open] {
-      animation: dialog-enter 0.18s ease-out;
+      animation: none;
     }
   }
 }

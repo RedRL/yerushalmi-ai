@@ -128,6 +128,23 @@ export async function createImagePreviewSet(file: File): Promise<ImagePreviewSet
   }
 }
 
+/** Compact JPEG for small tiles, cheap enough to stay decoded while scrolling. */
+export async function createSmallThumbnail(url: string, maxEdgePx = 160): Promise<string> {
+  const image = await withTimeout(loadHtmlImage(url), DECODE_TIMEOUT_MS, 'preview-timeout');
+  await image.decode?.().catch(() => undefined);
+  const { naturalWidth: width, naturalHeight: height } = image;
+  if (!width || !height) throw new Error('Empty image');
+  const scale = Math.min(1, maxEdgePx / Math.max(width, height));
+  const tile = drawImageCanvas(image, width * scale, height * scale, true);
+  try {
+    const small = tile.toDataURL('image/jpeg', TILE_QUALITY);
+    if (!small.startsWith('data:image/jpeg')) throw new Error('Failed to encode image preview');
+    return small;
+  } finally {
+    releaseCanvas(tile);
+  }
+}
+
 /** Small JPEG data URL for gallery tiles. Not persisted — localStorage quota is too small on mobile. */
 export async function createImageThumbnailDataUrl(file: File): Promise<string> {
   const previews = await createImagePreviewSet(file);

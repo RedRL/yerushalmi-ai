@@ -40,6 +40,12 @@ export class View {
   t(he: string, en: string) {
     return this.i.tx({ he, en });
   }
+  joinNames(list: string[]) {
+    const names = list.map((name) => name.trim()).filter(Boolean);
+    const last = names[names.length - 1] ?? '';
+    const head = names.slice(0, -1).join(', ');
+    return head ? head + this.t(/^[\u0590-\u05FF]/.test(last) ? ' ו' : ' ו־', ' and ') + last : last;
+  }
   label(product: Product) {
     return product === 'premium' ? this.t('פרימיום', 'Premium') : this.i.tx(findPackage(product).title);
   }

@@ -84,6 +84,18 @@ export class EventDate {
     this.eventDateText.set(input.value);
     if (!this.error()) this.valueChange.emit(this.nativeDateValue());
   }
+  openNative(input: HTMLInputElement) {
+    if (input.disabled) return;
+    try {
+      input.showPicker?.();
+    } catch {
+      // The browser opens its own picker on tap.
+    }
+  }
+  onNativeDate(iso: string) {
+    this.eventDateText.set(formatIsoDateToHeIl(iso));
+    this.valueChange.emit(iso);
+  }
   toggleCalendar() {
     this.calendarOpen.update((v) => !v);
   }

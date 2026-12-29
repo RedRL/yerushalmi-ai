@@ -1,0 +1,45 @@
+@if (sequence.length) {
+  <small>{{ t('שנו את הסדר בגרירה או בעזרת החצים', 'Drag or use the arrows to reorder') }}</small>
+  <div class="strip">
+    @for (ph of sequence; track ph.id; let n = $index) {
+      <div
+        draggable="true"
+        (dragstart)="dragged = ph.id"
+        (dragend)="dragged = ''"
+        (dragover)="$event.preventDefault()"
+        (drop)="$event.preventDefault(); move(dragged, n)"
+      >
+        <canvas [appOrderTile]="image(ph)" [attr.aria-label]="ph.filename" role="img"></canvas>
+        <div>
+          <button
+            type="button"
+            [disabled]="!n"
+            (click)="move(ph.id, n - 1)"
+            [attr.aria-label]="t('הקדמה', 'Earlier')"
+          >
+            ‹</button
+          >{{ n + 1
+          }}<button
+            type="button"
+            [disabled]="n === ids.length - 1"
+            (click)="move(ph.id, n + 1)"
+            [attr.aria-label]="t('דחייה', 'Later')"
+          >
+            ›
+          </button>
+        </div>
+      </div>
+    }
+  </div>
+}
+<div class="thumbs">
+  @for (ph of photos; track ph.id) {
+    @let position = positions.get(ph.id);
+    <button type="button" (click)="pick(ph.id)" [attr.aria-pressed]="!!position" [disabled]="disabled">
+      <canvas [appOrderTile]="image(ph)" [attr.aria-label]="ph.filename" role="img"></canvas>
+      @if (position) {
+        <b>{{ position }}</b>
+      }
+    </button>
+  }
+</div>

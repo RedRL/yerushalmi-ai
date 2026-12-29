@@ -1,18 +1,52 @@
 <label for="eventDate">{{ label }}</label>
 @if (mobile()) {
-  <input
-    id="eventDate"
-    aria-describedby="delivery-note"
-    class="field__control wizard-input"
-    type="date"
-    [min]="minEventDate()"
-    [required]="required"
-    [disabled]="disabled"
-    [value]="nativeDateValue()"
-    (change)="valueChange.emit($any($event.target).value)"
-  />
+  <div
+    class="project-details-step__date-controls project-details-step__date-mobile"
+    [class.date-disabled]="disabled"
+  >
+    <div
+      class="field__control wizard-input project-details-step__date-display"
+      [class.project-details-step__date-display--empty]="!eventDateText()"
+      aria-hidden="true"
+    >
+      {{ eventDateText() || 'dd/mm/yyyy' }}
+    </div>
+    <span class="project-details-step__date-icon" aria-hidden="true">
+      <svg viewBox="0 0 24 24" width="18" height="18">
+        <rect
+          x="3"
+          y="5"
+          width="18"
+          height="16"
+          rx="2"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.8"
+        />
+        <path
+          d="M8 3v4M16 3v4M3 10h18"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.8"
+          stroke-linecap="round"
+        />
+      </svg>
+    </span>
+    <input
+      id="eventDate"
+      aria-describedby="delivery-note"
+      class="project-details-step__date-native"
+      type="date"
+      [min]="minEventDate()"
+      [required]="required"
+      [disabled]="disabled"
+      [value]="nativeDateValue()"
+      (click)="openNative($any($event.target))"
+      (change)="onNativeDate($any($event.target).value)"
+    />
+  </div>
 } @else {
-  <div class="project-details-step__date-controls">
+  <div class="project-details-step__date-controls" [class.date-disabled]="disabled">
     <input
       id="eventDate"
       aria-describedby="delivery-note"

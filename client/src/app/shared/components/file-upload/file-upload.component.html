@@ -60,7 +60,7 @@
 
   @if (!previewOnly() && (files().length > 0 || allErrors().length > 0)) {
     <div class="file-upload__files">
-      <div class="gallery-window">
+      <div class="gallery-window" [class.gallery-window--previewing]="!!previewedFile()">
         <div #gallery class="file-upload__gallery" (dragstart)="onGalleryDragStart($event)">
           @if (allErrors().length > 0) {
             <div class="file-upload__errors">

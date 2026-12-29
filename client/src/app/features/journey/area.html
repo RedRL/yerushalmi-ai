@@ -21,8 +21,8 @@
     <p>
       {{
         t(
-          'הזינו את המייל מהפנייה. נשלח קוד חד־פעמי לכניסה מכל מכשיר.',
-          'Use your inquiry email. We’ll send a one-time code to sign in on any device.'
+          'הזינו את המייל מהפנייה. נשלח קוד חד־פעמי לכניסה.',
+          'Use your inquiry email. We’ll send a one-time code to sign in.'
         )
       }}
     </p>
@@ -36,14 +36,14 @@
           autocomplete="email"
           name="email"
           [(ngModel)]="email"
-          (ngModelChange)="sent = false; error = ''; unknownEmail = false"
+          (ngModelChange)="sent = false; error = ''; unknownEmail = false; loginTried = false"
           [attr.aria-invalid]="unknownEmail || null"
           [attr.aria-describedby]="unknownEmail ? 'unknown-email' : null"
       /></label>
       @if (unknownEmail) {
         <p id="unknown-email" role="alert">
           {{ unknownEmailMessage }}
-          <a [href]="home">{{ t('לשליחת פנייה חדשה', 'Send a new inquiry') }}</a>
+          <a [href]="home + '#configurator'">{{ t('לשליחת פנייה חדשה', 'Send a new inquiry') }}</a>
         </p>
       }
       @if (sent) {
@@ -65,14 +65,18 @@
             pattern="[0-9]{6,10}"
             name="code"
             [(ngModel)]="code"
-            (ngModelChange)="error = ''"
+            (ngModelChange)="error = ''; loginTried = false"
         /></label>
         <button type="button" [disabled]="busy" (click)="login(false)">
           {{ t('שלחו שוב', 'Resend') }}
         </button>
       }
       @let tip = loginTip;
-      <div class="configurator__submit-wrap" [class.configurator__submit-wrap--blocked]="!!tip">
+      <div
+        class="configurator__submit-wrap login-submit"
+        [class.configurator__submit-wrap--blocked]="!!tip"
+        [class.login-submit--tip]="!!tip && (loginTried || !loginBlocked)"
+      >
         @if (tip) {
           <span id="login-tip" class="configurator__nav-tooltip" role="tooltip">{{ tip }}</span>
         }
@@ -656,7 +660,7 @@
                   [style.--ink]="voices[v].ink"
                   [attr.aria-label]="name"
                   [attr.aria-pressed]="d.voice === v"
-                  (click)="player.stop(); d.voice = v; change()"
+                  (click)="chooseVoice(v)"
                 >
                   <span class="art vocals" aria-hidden="true"
                     >{{ v === 'both' ? '🎙🎙' : v === 'surprise' ? '✧' : '🎙' }}<i></i></span
@@ -816,6 +820,7 @@
     @if (p.limits) {
       <app-photos (expired)="expire()"
         [project]="p"
+        [recipients]="projectRecipients"
         [rights]="d.rights"
         (rightsChange)="d.rights = $event; change()"
         [order]="d.photoOrder || []"

@@ -542,6 +542,10 @@
 :host {
   height: auto;
   flex: none;
+  overflow: clip;
+}
+.file-upload {
+  overflow: clip;
 }
 .file-upload__gallery {
   max-height: 22rem;
@@ -555,13 +559,19 @@
 .gallery-window {
   position: relative;
   isolation: isolate;
-  overflow: hidden;
+  overflow: clip;
   border-radius: var(--radius-md);
 }
 .gallery-window .file-upload__gallery {
-  height: clamp(17rem, 45vh, 25rem);
-  max-height: none;
+  height: auto;
+  max-height: clamp(17rem, 45vh, 25rem);
+  overflow-x: hidden;
   overflow-y: auto;
+  overscroll-behavior: auto;
+  touch-action: auto;
+}
+.gallery-window--previewing {
+  min-height: clamp(17rem, 45vh, 25rem);
 }
 .file-upload__remove[hidden] {
   display: none;

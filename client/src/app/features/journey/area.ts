@@ -111,14 +111,22 @@ export class Area extends View {
   recipients: string[] = [];
   get collectionTitle() {
     const title = this.t('אוספים תמונות יחד', 'Collect photos together');
-    const names = this.recipients.map((name) => name.trim()).filter(Boolean);
-    if (!names.length) return title;
-    const last = names[names.length - 1];
-    const head = names.slice(0, -1).join(', ');
-    const joined = !head
-      ? last
-      : head + this.t(/^[\u0590-\u05FF]/.test(last) ? ' ו' : ' ו־', ' and ') + last;
-    return title + this.t(' עבור ', ' for ') + joined;
+    const joined = this.joinNames(this.recipients);
+    return joined ? title + this.t(' עבור ', ' for ') + joined : title;
+  }
+  get projectRecipients() {
+    const name = (value?: string) => (value ?? '').replace(/\s+/g, ' ').trim();
+    const people = name(this.d.people);
+    if (this.couple) {
+      const partners = [name(this.d.partner1Name), name(this.d.partner2Name)].filter(Boolean);
+      if (partners.length) return partners;
+      return people
+        .split(/\s*(?:&|\/|,)\s*|\s+ו\s+/)
+        .map(name)
+        .filter(Boolean);
+    }
+    const person = name(this.d.personName) || name(people.split(' · ')[0]);
+    return person ? [person] : [];
   }
   siteHome = location.pathname.startsWith('/weddings') ? '/weddings' : '/clips';
   home = this.siteHome;
@@ -281,11 +289,14 @@ export class Area extends View {
       }
     });
   }
+  loginTried = false;
   async login(verify: boolean) {
     if (verify ? !this.sent || this.loginBlocked : !validEmail(this.email.trim())) {
+      this.loginTried = true;
       this.cd.markForCheck();
       return;
     }
+    this.loginTried = false;
     await this.run(async () => {
       const response = await api<{ demoCode?: string; unknown?: boolean }>('login', {
         email: this.email.trim(),
@@ -968,6 +979,13 @@ export class Area extends View {
       if (this.player.playingId() === 'style:' + style) this.player.stop();
     } else this.player.playStyle(style);
     this.d.genres = genres.includes(style) ? genres.filter((g) => g !== style) : [...genres, style];
+    this.change();
+  }
+  chooseVoice(voice: VocalistId) {
+    if (this.d.voice === voice && this.player.playingId() === 'voice:' + voice) this.player.stop();
+    else this.player.playVoice(voice);
+    if (this.d.voice === voice) return;
+    this.d.voice = voice;
     this.change();
   }
   get required() {

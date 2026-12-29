@@ -1,5 +1,6 @@
 import { createImagePreviewSet } from '../../shared/utils/image-thumbnail.util';
 import { FileUploadComponent } from '../../shared/components/file-upload/file-upload.component';
+import { PhotoOrder } from './photo-order';
 import type { UploadedFileReference } from '../../shared/models/upload.model';
 import { compressImageForUpload } from '../../shared/utils/compress-image.util';
 import { Component, Input, Output, EventEmitter, ElementRef, viewChild } from '@angular/core';
@@ -47,7 +48,7 @@ interface Upload {
 }
 @Component({
   selector: 'app-photos',
-  imports: [FormsModule, FileUploadComponent],
+  imports: [FormsModule, FileUploadComponent, PhotoOrder],
   templateUrl: './photos.html',
   styleUrls: ['./journey.scss', './photos.scss', './dialog.scss'],
 })
@@ -71,10 +72,9 @@ export class Photos extends View {
   get receivedCount() {
     return this.project ? this.visiblePhotos.length : this.received;
   }
-  dragged = '';
-  get sequence() {
-    const map = new Map(this.visiblePhotos.map((p) => [p.id, p]));
-    return this.order.map((id) => map.get(id)).filter((p): p is Photo => !!p);
+  orderOpen = false;
+  setOrder(ids: string[]) {
+    this.orderChange.emit(ids);
   }
   pick(id: string) {
     this.orderChange.emit(
@@ -86,7 +86,6 @@ export class Photos extends View {
     const next = this.order.filter((key) => key !== id);
     next.splice(index, 0, id);
     this.orderChange.emit(next);
-    this.dragged = '';
   }
   @Input() rights = false;
   @Input() saveBlocked = false;
@@ -166,7 +165,7 @@ export class Photos extends View {
   get uploadMissing() {
     const fields: string[] = [];
     if (!this.project && !this.contributor.trim())
-      fields.push(this.t('השם שיוצג לצד התמונות', 'Name displayed with your photos'));
+      fields.push(this.t('השם שלכם', 'Your name'));
     if (!this.rights) fields.push(this.t('אישור זכויות', 'Permission'));
     return fields.join(', ');
   }
@@ -185,18 +184,32 @@ export class Photos extends View {
     return '';
   }
   destroyed = false;
+  @Input() recipients: string[] = [];
   whatsapp() {
     if (!this.link) return;
+    const names = this.joinNames(this.recipients);
     const invitation = this.t(
-      'היי! 👋 אנחנו אוספים תמונות לקליפ ונשמח לעזרה שלכם 📸\nיש לכם תמונות שתרצו לשתף? פתחו את הקישור, כתבו את השם שלכם והעלו אותן ישירות לפרויקט. תודה!',
-      'Hi! 👋 We’re collecting photos for a video and would love your help 📸\nHave photos to share? Open the link, enter your name and upload them directly to the project. Thank you!',
+      'היי! 👋 אנחנו אוספים תמונות לקליפ' +
+        (names ? ' עבור ' + names : '') +
+        ' ונשמח לעזרה שלכם 📸\nיש לכם תמונות שתרצו לשתף? פתחו את הקישור, כתבו את השם שלכם והעלו אותן ישירות לפרויקט. תודה!',
+      'Hi! 👋 We’re collecting photos for a video' +
+        (names ? ' for ' + names : '') +
+        ' and would love your help 📸\nHave photos to share? Open the link, enter your name and upload them directly to the project. Thank you!',
     );
-    const message = invitation + '\n\n' + this.link;
-    window.open(
-      'https://wa.me/?text=' + encodeURIComponent(message),
-      '_blank',
-      'noopener,noreferrer',
-    );
+    const text = encodeURIComponent(invitation + '\n\n' + this.link);
+    const web = 'https://wa.me/?text=' + text;
+    const agent = navigator.userAgent;
+    if (/Android/i.test(agent) && /Chrome\//.test(agent)) {
+      // Target the regular WhatsApp app even when WhatsApp Business is the default.
+      window.location.href =
+        'intent://send?text=' +
+        text +
+        '#Intent;scheme=whatsapp;package=com.whatsapp;S.browser_fallback_url=' +
+        encodeURIComponent(web) +
+        ';end';
+      return;
+    }
+    window.open(web, '_blank', 'noopener,noreferrer');
   }
   private syncTimer?: ReturnType<typeof setInterval>;
   private readonly syncVisible = () => this.syncPhotos();
