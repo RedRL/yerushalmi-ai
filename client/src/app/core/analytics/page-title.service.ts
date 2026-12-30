@@ -12,6 +12,8 @@ const TITLE_KEYS: Record<string, UiMessageKey> = {
   weddings_terms: 'pageTitle.terms',
   clips_privacy: 'pageTitle.privacy',
   weddings_privacy: 'pageTitle.privacy',
+  clips_projects: 'pageTitle.projects',
+  weddings_projects: 'pageTitle.projects',
   other: 'pageTitle.clips',
 };
 

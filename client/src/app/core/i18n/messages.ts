@@ -27,6 +27,7 @@ export const UI_MESSAGES = {
   ),
   'pageTitle.terms': l10n('YERUSHALMI.AI | תקנון שירות', 'YERUSHALMI.AI | Terms of Service'),
   'pageTitle.privacy': l10n('YERUSHALMI.AI | מדיניות פרטיות', 'YERUSHALMI.AI | Privacy Policy'),
+  'pageTitle.projects': l10n('YERUSHALMI.AI | האזור האישי', 'YERUSHALMI.AI | Personal area'),
   'site.description': l10n(
     'קליפים מוזיקליים אישיים, שירים מקוריים וסרטוני AI שנוצרים מתמונות, סיפורים ורגעים מיוחדים. לאירועים, למשפחה, לחברות ולארגונים, וגם סתם לאדם שאוהבים, בלי שום סיבה מיוחדת 😊.',
     'Personal music videos, original songs and AI films created from your photos, stories and special moments. For events, families, companies and organizations — or simply for someone you love, for no special reason at all 😊.',

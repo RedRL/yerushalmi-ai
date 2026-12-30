@@ -45,7 +45,7 @@
               'Your draft stays in this browser until you send your inquiry.'
             )
       }}</small>
-      <form novalidate (ngSubmit)="submit()" (focusin)="start()">
+      <form novalidate (ngSubmit)="submit()" (focusin)="start()" (input)="markInquiryStarted()" (change)="markInquiryStarted()">
         <fieldset [disabled]="busy()">
           <div class="pick-grid">
             @for (p of products; track p) {

@@ -198,6 +198,8 @@ describe('analytics controller', () => {
     expect(pageNameFromPath('/weddings')).toBe('weddings');
     expect(pageNameFromPath('/clips/privacy')).toBe('clips_privacy');
     expect(pageNameFromPath('/weddings/privacy')).toBe('weddings_privacy');
+    expect(pageNameFromPath('/clips/projects')).toBe('clips_projects');
+    expect(pageNameFromPath('/weddings/projects')).toBe('weddings_projects');
     const clips = new AnalyticsController(host({ path: () => '/clips', analyticsPolicy: 'notice-only', marketingPolicy: 'consent-required' }));
     const weddings = new AnalyticsController(host({ path: () => '/weddings', analyticsPolicy: 'notice-only', marketingPolicy: 'consent-required' }));
     clips.start();

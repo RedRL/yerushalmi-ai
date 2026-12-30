@@ -103,7 +103,7 @@ export function createJourney({ db, transaction, user, login, logout, drain } = 
           price.couponCode,
           price.total,
         ];
-        let p: { id: string; reference: number; estimate: number } | undefined;
+        let p: { id: string; reference: number } | undefined;
         let duplicate = false;
         for (let attempt = 0; attempt < 40 && !p && !duplicate; attempt++) {
           const reference = randomInt(10000, 100000);
@@ -146,7 +146,12 @@ export function createJourney({ db, transaction, user, login, logout, drain } = 
           "insert into journey.jobs(project,kind) values($1,'business'),($1,'customer')",
           [p.id],
         );
-        return { reference: p.reference, total: price.total, limits: limits(p), created: true };
+        return {
+          reference: p.reference,
+          total: price.total,
+          limits: limits({ id: p.id, product: x.product, duration: 'medium', status: 'inquiry' }),
+          created: true,
+        };
       });
       void drain();
       return result;

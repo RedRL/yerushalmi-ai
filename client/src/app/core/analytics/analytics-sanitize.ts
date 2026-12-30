@@ -97,6 +97,8 @@ export type PageName =
   | 'weddings_terms'
   | 'clips_privacy'
   | 'weddings_privacy'
+  | 'clips_projects'
+  | 'weddings_projects'
   | 'other';
 
 export function pageNameFromPath(path: string): PageName {
@@ -105,6 +107,8 @@ export function pageNameFromPath(path: string): PageName {
   if (clean === '/clips/privacy' || clean === '/privacy') return 'clips_privacy';
   if (clean === '/weddings/terms') return 'weddings_terms';
   if (clean === '/clips/terms' || clean === '/terms') return 'clips_terms';
+  if (clean === '/weddings/projects' || clean.startsWith('/weddings/projects/')) return 'weddings_projects';
+  if (clean === '/clips/projects' || clean.startsWith('/clips/projects/')) return 'clips_projects';
   if (clean === '/weddings' || clean.startsWith('/weddings/')) return 'weddings';
   if (clean === '/' || clean === '/clips' || clean.startsWith('/clips/')) return 'clips';
   return 'other';

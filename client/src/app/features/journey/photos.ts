@@ -211,6 +211,7 @@ export class Photos extends View {
     }
     window.open(web, '_blank', 'noopener,noreferrer');
   }
+  private photoBaseline?: number;
   private syncTimer?: ReturnType<typeof setInterval>;
   private readonly syncVisible = () => this.syncPhotos();
   get contributors() {
@@ -313,8 +314,28 @@ export class Photos extends View {
     const present = new Set(list.map((photo) => photo.id));
     this.pendingRemovals = this.pendingRemovals.filter((photo) => present.has(photo.id));
     p.count = list.length;
+    this.notePhotoProgress(p);
     this.cd.markForCheck();
     void this.previews(list);
+  }
+  private notePhotoProgress(p: Project) {
+    const count = p.count ?? 0;
+    if (this.photoBaseline === undefined) {
+      this.photoBaseline = count;
+      return;
+    }
+    const previous = this.photoBaseline;
+    this.photoBaseline = count;
+    if (!previous && count)
+      this.analytics.track('photo_collection_started', {
+        experience: p.experience,
+        product_id: p.product,
+      });
+    if (p.limits?.min && previous < p.limits.min && count >= p.limits.min)
+      this.analytics.track('photo_collection_completed', {
+        experience: p.experience,
+        product_id: p.product,
+      });
   }
   private previewing = new Set<string>();
   private previewRetry = new Map<string, number>();
@@ -664,8 +685,7 @@ export class Photos extends View {
     });
   }
   private async saveBatch(items: Upload[]) {
-    const p = this.project,
-      old = p?.count ?? 0;
+    const p = this.project;
     if (p) {
       try {
         await this.commitRemovals();
@@ -675,8 +695,6 @@ export class Photos extends View {
       }
     }
     let paused = 0;
-    if (p && !old && items.length)
-      this.analytics.track('photo_collection_started', { experience: p.experience });
     for (const item of items) {
       if (this.destroyed) return;
       if (paused) {
@@ -739,8 +757,6 @@ export class Photos extends View {
         return;
       }
       await this.refresh();
-      if (p.limits?.min && old < p.limits.min && p.count >= p.limits.min)
-        this.analytics.track('photo_collection_completed', { experience: p.experience });
       if (!this.queue.length) this.message = this.t('התמונות נשמרו', 'Photos saved');
     }
   }

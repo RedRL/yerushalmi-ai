@@ -8,11 +8,12 @@ export async function probe(pool: Pool) {
   (select bool_and(has_column_privilege('journey.profiles',col,priv))
     from (values ('id','INSERT'),('email','INSERT'),('language','INSERT'),('email','UPDATE'),('updated_at','UPDATE'),('id','SELECT'),('email','SELECT')) v(col,priv)) as profile_ok,
   (select bool_and(has_table_privilege('journey.'||t,p))
-    from unnest(array['projects','photos','jobs','links','details']) t
+    from unnest(array['projects','photos','jobs','links','details','login_codes']) t
     cross join unnest(array['SELECT','INSERT','UPDATE','DELETE']) p) as operations_ok,
-  (select count(*)=6 from pg_class c join pg_namespace n on c.relnamespace=n.oid
-    where n.nspname='journey' and c.relname in ('profiles','projects','photos','links','jobs','details')
+  (select count(*)=7 from pg_class c join pg_namespace n on c.relnamespace=n.oid
+    where n.nspname='journey' and c.relname in ('profiles','projects','photos','links','jobs','details','login_codes')
     and c.relrowsecurity and exists(select from pg_policies where schemaname='journey' and tablename=c.relname and 'journey_server'=any(roles) and cmd='ALL')) as policies_ok,
+  exists(select from information_schema.columns where table_schema='journey' and table_name='projects' and column_name='reference' and is_identity='NO') as reference_ok,
   exists(select from information_schema.columns where table_schema='journey' and table_name='links' and column_name='nonce') as nonce_ok,
   exists(select from pg_constraint where conrelid='journey.jobs'::regclass and conname='jobs_kind_check' and pg_get_constraintdef(oid) like '%submitted%') as receipt_ok`,
     query_timeout: 5000,

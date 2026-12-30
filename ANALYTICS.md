@@ -1,6 +1,6 @@
 # Analytics and conversion tracking
 
-במסלול החדש רק פנייה שנשמרה לראשונה מפעילה `generate_lead` ו־Meta Lead. סיום החומרים שולח `materials_submitted` ללא המרה נוספת. האירועים החדשים כוללים `inquiry_started`, `duration_selected`, `area_accessed`, `photo_collection_started`, `photo_collection_completed` ו־`link_generated`. האיסוף הציבורי אינו מפעיל מדידה. אין להעביר מזהי פרויקט, קישורים פרטיים או פרטי טפסים לספקים. תיאור האשף הישן להלן הוא היסטורי.
+במסלול החדש רק פנייה שנשמרה לראשונה מפעילה `generate_lead` ו־Meta Lead. סיום החומרים שולח `materials_submitted` ללא המרה נוספת. `configurator_entry` נשלח בכניסה לטופס או בשחזור טיוטה עם `resumed=true`. `inquiry_started` נשלח רק בשינוי הראשון של המשתמש, ולא שוב אחרי רענון. `select_product` מבחין בין `pricing_card` לבין `configurator_card`. שליחה חסומה שולחת `configurator_submit_attempt` ו־`configurator_validation_failed` בלי פרטי שדות. מחיר ההצעה נשלח גם כ־`value` וגם כ־`quoted_price_ils`, ואינו הכנסה. אירועי תמונות נשלחים אחרי שמירה בפועל באזור האישי, כולל תמונות שנוספו מקישור משפחתי. `page_name` לאזור האישי הוא `clips_projects` או `weddings_projects`. האיסוף הציבורי `/collect` אינו מפעיל מדידה. אין להעביר מזהי פרויקט, קישורים פרטיים או פרטי טפסים לספקים. תיאור האשף הישן להלן הוא היסטורי.
 
 YERUSHALMI.AI records usage with Google Analytics 4 and the Meta Pixel. The site has no checkout. A submitted project request is a lead, and the price sent with it is a quote in ILS, not money collected.
 
@@ -56,11 +56,12 @@ Names, phones, emails, stories, file names, and coupon codes are not sent to GA4
 | Event | Trigger | Parameters | GA4 | Meta | Conversion |
 | --- | --- | --- | --- | --- | --- |
 | `page_view` | One `NavigationEnd`, destination URL only | `page_path`, `page_location`, `page_name`, `page_section`, `locale` | `page_view` | `PageView` | No |
-| `generate_lead` | `ConfiguratorStoreService.submit()` after the inquiry API succeeds. Not on click, validation failure, or a restored success screen | `experience`, `product_id`, `value` (server `priceBreakdown.total`), `currency=ILS`, `has_video`, `coupon_applied`, `event_id` = inquiry id, page snapshot from submit start | `generate_lead` | `Lead` | Primary |
+| `generate_lead` | Inquiry API success with `created=true`. Not on click, validation failure, retry of the same request, or a restored success screen | `experience`, `product_id`, `value` and `quoted_price_ils` (server quote in ILS, not revenue), `currency=ILS`, `has_video`, `coupon_applied`, `event_id` = inquiry reference | `generate_lead` | `Lead` | Primary |
 | `contact_request` | `ContactSectionComponent.submit()` after the contact API succeeds | `event_id` = message id, `page_section=contact` | `contact_request` | `Contact` | Secondary |
 | `select_product` | Click on a pricing card or a configurator product card. Not when a draft is restored | `product_id`, `entry` (`pricing_card` or `configurator_card`), `list_price_ils` from `MAIN_PRODUCT_INTRO_PRICES` | `select_product` | custom `SelectProduct` | No |
 | `whatsapp_click` | Click on a `wa.me` link | `placement`: `footer`, `contact_section`, or `inquiry_success` | `whatsapp_click` | custom `WhatsAppClick` | No |
-| `configurator_entry` | First intentional entry, or a restored draft that already has a product or a later step | `source`, `resumed`, `experience`, `product_id` | yes | custom `ConfiguratorEntry` for an intentional entry only. A restored draft stays in GA4 | No |
+| `configurator_entry` | First focus in the inquiry form, or a restored draft | `resumed`, `experience`, `product_id` | yes | custom `ConfiguratorEntry` for an intentional entry only. A restored draft stays in GA4 | No |
+| `inquiry_started` | First user change in the inquiry form. Not on focus alone, and not again after draft restore | `experience`, `product_id` | yes | no | No |
 | `configurator_step_view` | The visible step or screen changes, including the restored step once | `step_id`, `screen_field`, `step_index`, `experience`, `product_id` | yes | no | No |
 | `configurator_step_complete` | Forward move after validation | same step fields, for the screen that was left | yes | no | No |
 | `configurator_step_back` | Back button or progress jump to an earlier step | `from_step`, `from_screen`, `to_step`, `to_screen` | yes | no | No |
@@ -125,7 +126,9 @@ No Conversions API. No second database.
 
 Separate `/weddings` and `/clips` reports: Explorations → Free form. Dimension `Page path` or the event parameter `page_path`. Filter `page_path` exactly `/weddings` or `/clips`. Do not use page title alone; titles are localized, but path is the stable split. Terms live at `/clips/terms` and `/weddings/terms`.
 
-Configurator funnel by product and page: Explorations → Funnel exploration. Steps, in order: `configurator_entry`, `configurator_step_view` where `step_id` is `details`, then `song`, then `contact`, then `generate_lead`. Add a filter on `page_path` and a breakdown on `product_id`. For video packages, add `video` and `upload`. For `/weddings`, do not expect `extras`. `song_only` will not have `video` or `upload`. Use `configurator_step_complete` when the question is "finished this screen" and `configurator_step_view` when the question is "saw this screen".
+Lead-first funnel: Explorations → Funnel exploration. Steps, in order: `select_product` (optional), `inquiry_started`, `generate_lead`, `area_accessed`, `photo_collection_started`, `photo_collection_completed`, `materials_submitted`. Make the photo steps optional so `song_only` can skip them. Break down by `product_id`, `experience`, `page_name`, and traffic source. `quoted_price_ils` is a quote metric, not revenue. Do not mark `purchase`.
+
+The older configurator funnel below describes the previous wizard and is historical. Steps, in order: `configurator_entry`, `configurator_step_view` where `step_id` is `details`, then `song`, then `contact`, then `generate_lead`.
 
 ## Meta admin
 

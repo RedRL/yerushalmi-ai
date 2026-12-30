@@ -282,7 +282,9 @@ export class Area extends View {
     await this.run(async () => {
       try {
         this.projects = await api<Project[]>('projects', { language: this.i.locale() });
-        this.analytics.track('area_accessed');
+        this.analytics.track('area_accessed', {
+          experience: this.home === '/weddings' ? 'weddings' : 'clips',
+        });
       } catch (e) {
         if (e !== 401) throw e;
       }
@@ -314,7 +316,9 @@ export class Area extends View {
       this.code = '';
       if (verify) {
         this.projects = await api<Project[]>('projects', { language: this.i.locale() });
-        this.analytics.track('area_accessed');
+        this.analytics.track('area_accessed', {
+          experience: this.home === '/weddings' ? 'weddings' : 'clips',
+        });
         this.code = '';
         this.sent = false;
       }
@@ -1079,7 +1083,10 @@ export class Area extends View {
       await api('finish', { id: p.id, version: p.version });
       p.status = 'ready';
       this.close();
-      this.analytics.track('materials_submitted', { experience: p.experience });
+      this.analytics.track('materials_submitted', {
+        experience: p.experience,
+        product_id: p.product,
+      });
     });
   }
   status(p: Project) {

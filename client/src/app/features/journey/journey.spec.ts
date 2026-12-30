@@ -115,7 +115,47 @@ it('keeps one request key on retry and sends one lead event without private data
     JSON.parse(fetch.mock.calls[1][1].body).request,
   );
   expect(track.mock.calls.filter((x) => x[0] === 'generate_lead')).toHaveLength(1);
+  expect(track.mock.calls.find((x) => x[0] === 'generate_lead')?.[1]).toMatchObject({
+    quoted_price_ils: 180,
+    value: 180,
+    product_id: 'song_only',
+  });
   expect(JSON.stringify(track.mock.calls)).not.toContain(c.name);
+});
+it('separates configurator entry from the first inquiry change and skips recounting a restored draft', () => {
+  setup();
+  const first = TestBed.createComponent(ConfiguratorComponent).componentInstance;
+  first.start();
+  first.start();
+  expect(track.mock.calls.filter((x) => x[0] === 'configurator_entry')).toHaveLength(1);
+  expect(track.mock.calls.filter((x) => x[0] === 'inquiry_started')).toHaveLength(0);
+  first.select('song_only');
+  first.markInquiryStarted();
+  expect(track.mock.calls.filter((x) => x[0] === 'inquiry_started')).toHaveLength(1);
+  expect(track.mock.calls.find((x) => x[0] === 'select_product')?.[1]).toMatchObject({
+    product_id: 'song_only',
+    entry: 'configurator_card',
+  });
+  first.name = 'Draft Name';
+  first.persistDraft();
+  track.mockClear();
+  const restored = TestBed.createComponent(ConfiguratorComponent).componentInstance;
+  restored.start();
+  restored.markInquiryStarted();
+  expect(track.mock.calls.filter((x) => x[0] === 'inquiry_started')).toHaveLength(0);
+  expect(track.mock.calls.find((x) => x[0] === 'configurator_entry')?.[1]).toMatchObject({
+    resumed: true,
+    product_id: 'song_only',
+  });
+});
+it('records a blocked submit without sending field values', async () => {
+  setup();
+  const c = TestBed.createComponent(ConfiguratorComponent).componentInstance;
+  c.select('song_only');
+  await c.submit();
+  expect(track.mock.calls.some((x) => x[0] === 'configurator_submit_attempt')).toBe(true);
+  expect(track.mock.calls.some((x) => x[0] === 'configurator_validation_failed')).toBe(true);
+  expect(JSON.stringify(track.mock.calls)).not.toContain('@');
 });
 it('restores details, tracks saves and keeps local edits after a conflicting write', async () => {
   setup();

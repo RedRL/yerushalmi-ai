@@ -66,6 +66,7 @@ export class ConfiguratorComponent extends View {
   consent = false;
   lastKey?: { hash: string; request: string };
   started = false;
+  inquiryStarted = false;
   busy = signal(false);
   error = signal('');
   result = signal<{
@@ -157,6 +158,19 @@ export class ConfiguratorComponent extends View {
       }
       this.notesOpen = saved.notesOpen === true;
       this.choice.beginWithPackage(saved.product);
+      this.started = true;
+      this.inquiryStarted = !!(
+        saved.fields.name ||
+        saved.fields.phone ||
+        saved.fields.email ||
+        saved.fields.description ||
+        saved.fields.occasion
+      );
+      this.analytics.track('configurator_entry', {
+        experience: this.experience,
+        product_id: saved.product,
+        resumed: true,
+      });
       afterNextRender(() => {
         const picker = this.datePicker();
         if (picker && !picker.mobile() && typeof saved.dateText === 'string')
@@ -344,12 +358,28 @@ export class ConfiguratorComponent extends View {
   start() {
     if (this.started) return;
     this.started = true;
-    this.analytics.track('configurator_entry', { experience: this.experience });
-    this.analytics.track('inquiry_started', { experience: this.experience });
+    this.analytics.track('configurator_entry', {
+      experience: this.experience,
+      ...(this.product ? { product_id: this.product } : {}),
+      resumed: false,
+    });
+  }
+  markInquiryStarted() {
+    this.start();
+    if (this.inquiryStarted) return;
+    this.inquiryStarted = true;
+    this.analytics.track('inquiry_started', {
+      experience: this.experience,
+      ...(this.product ? { product_id: this.product } : {}),
+    });
   }
   select(p: Product) {
     this.choice.beginWithPackage(p);
-    this.analytics.track('select_product', { product_id: p });
+    this.markInquiryStarted();
+    this.analytics.track('select_product', {
+      product_id: p,
+      entry: 'configurator_card',
+    });
   }
   readonly datePicker = viewChild(EventDate);
   get missingFields() {
@@ -426,8 +456,18 @@ export class ConfiguratorComponent extends View {
   async submit() {
     const product = this.product;
     if (!product || this.busy() || this.result()) return;
-    if (this.inquiryBlocked) return;
-    this.start();
+    this.markInquiryStarted();
+    this.analytics.track('configurator_submit_attempt', {
+      experience: this.experience,
+      product_id: product,
+    });
+    if (this.inquiryBlocked) {
+      this.analytics.track('configurator_validation_failed', {
+        experience: this.experience,
+        product_id: product,
+      });
+      return;
+    }
     this.busy.set(true);
     this.error.set('');
     try {
@@ -479,11 +519,12 @@ export class ConfiguratorComponent extends View {
             experience: this.experience,
             product_id: product,
             value: r.total,
+            quoted_price_ils: r.total,
             currency: 'ILS',
             has_video: product !== 'song_only',
             coupon_applied: !!data.coupon,
           },
-          { eventId: crypto.randomUUID() },
+          { eventId: String(r.reference) },
         );
       setTimeout(() => {
         scrollToConfigurator();
