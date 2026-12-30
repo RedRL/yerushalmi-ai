@@ -130,6 +130,20 @@ Lead-first funnel: Explorations → Funnel exploration. Steps, in order: `select
 
 The older configurator funnel below describes the previous wizard and is historical. Steps, in order: `configurator_entry`, `configurator_step_view` where `step_id` is `details`, then `song`, then `contact`, then `generate_lead`.
 
+### GA4 account state on 30 Dec 2026
+
+Property `YERUSHALMI.AI – Website`, stream `YERUSHALMI.AI – Production`, URL `https://yerushalmi.ai`, measurement ID `G-19MVZL1CLB`. Google signals and user-provided data collection stay off. Google Ads has no links.
+
+Enhanced measurement remains on, with page views left on because GA4 does not allow turning that collection off. History-based page changes, scrolls, outbound clicks, site search, form interactions, and video engagement are off. File downloads stay on.
+
+Key events: `generate_lead` and `contact_request` are marked. `purchase` remains a default GA4 key event and cannot be unmarked; the site does not send `purchase`. Unused recommended lead-lifecycle events `close_convert_lead` and `qualify_lead` stay marked and have no stream data.
+
+Custom definitions, all event-scoped: dimensions `product_id`, `experience`, and `page_name`; metric `quoted_price_ils` named Quoted price ILS. Custom dimensions can take 24–48 hours to appear in reports.
+
+Saved exploration: `Lead-first funnel`, date range 2 Dec–30 Dec 2026, seven steps in the order above, breakdown Product ID. The funnel editor had no optional-step control, so the photo steps are required in the saved funnel. `Session source/medium` was unavailable for this funnel; `First user medium` is in Variables as the traffic-source dimension. Existing funnel users currently show Product ID as `(not set)` until the custom dimension is processed.
+
+DebugView: `?debug_mode=true` on the live site did not enable debug collection. A later debug `page_view` from the consented production page appeared in DebugView. Standard Events reports can lag DebugView and the browser network panel.
+
 ## Meta admin
 
 1. Events Manager → pixel `1130418496478855`. Confirm it is the pixel on `yerushalmi.ai`.
