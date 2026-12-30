@@ -38,6 +38,10 @@ it('keeps every Hebrew text block right-to-left and isolates left-to-right value
   }
   const customer = journeyMail({ ...base, kind: 'customer' }).html;
   expect(customer).toContain('&lrm;Dana&lrm;');
+  const withCode = journeyMail({ ...base, kind: 'customer', signInCode: '0421' });
+  expect(withCode.html).toContain('0421');
+  expect(withCode.text).toContain('0421');
+  expect(journeyMail({ ...base, kind: 'submitted', signInCode: '0421' }).html).not.toContain('0421');
   expect(customer).toContain('&lrm;35–45&lrm;');
   expect(customer).toMatch(/<div dir="ltr"[^>]*>Second line\.&lrm;<\/div>/);
 });

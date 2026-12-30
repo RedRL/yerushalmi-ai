@@ -1,6 +1,6 @@
 import { afterNextRender, DestroyRef, inject, Injectable, Injector } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { NavigationEnd, Router } from '@angular/router';
+import { NavigationEnd, NavigationStart, Router } from '@angular/router';
 import { debounceTime, filter, fromEvent } from 'rxjs';
 import { jumpToSectionFromNav } from '../../shared/utils/scroll-to.util';
 import {
@@ -27,6 +27,7 @@ export class ScrollRestorationService {
   private readonly router = inject(Router);
   private fragmentScrollToken = 0;
   private seenInitialNavigation = false;
+  private keepInquiryPosition = false;
 
   init(): void {
     enableManualScrollRestoration();
@@ -38,28 +39,30 @@ export class ScrollRestorationService {
       { injector: this.injector },
     );
 
-    this.router.events
-      .pipe(
-        filter((event): event is NavigationEnd => event instanceof NavigationEnd),
-        takeUntilDestroyed(this.destroyRef),
-      )
-      .subscribe((event) => {
-        const pathname = event.urlAfterRedirects.split('?')[0] || '/';
-        if (!this.seenInitialNavigation) {
-          this.seenInitialNavigation = true;
-          this.restoreDocumentLoad(pathname);
-          return;
-        }
-
+    this.router.events.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((event) => {
+      if (event instanceof NavigationStart) {
         const info = this.router.currentNavigation()?.extras.info as
-          { keepInquiryPosition?: boolean } | undefined;
-        if (info?.keepInquiryPosition) {
-          this.fragmentScrollToken++;
-          finishScrollRestoration();
-          return;
-        }
-        this.restoreInAppNavigation(pathname);
-      });
+          | { keepInquiryPosition?: boolean }
+          | undefined;
+        this.keepInquiryPosition = !!info?.keepInquiryPosition;
+        return;
+      }
+      if (!(event instanceof NavigationEnd)) return;
+      const pathname = event.urlAfterRedirects.split('?')[0] || '/';
+      if (!this.seenInitialNavigation) {
+        this.seenInitialNavigation = true;
+        this.restoreDocumentLoad(pathname);
+        return;
+      }
+
+      if (this.keepInquiryPosition) {
+        this.keepInquiryPosition = false;
+        this.fragmentScrollToken++;
+        finishScrollRestoration();
+        return;
+      }
+      this.restoreInAppNavigation(pathname);
+    });
 
     fromEvent(window, 'scroll', { passive: true })
       .pipe(debounceTime(200), takeUntilDestroyed(this.destroyRef))

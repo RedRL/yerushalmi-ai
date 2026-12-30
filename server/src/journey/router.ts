@@ -1,6 +1,6 @@
 import express, { Request, Response } from 'express';
 import rateLimit from 'express-rate-limit';
-import { createHmac, randomBytes, randomUUID } from 'node:crypto';
+import { createHmac, randomBytes, randomInt, randomUUID } from 'node:crypto';
 import { PoolClient } from 'pg';
 import { localPilot } from './pilot';
 import { z } from 'zod';
@@ -8,6 +8,7 @@ import { env } from '../config/env';
 import { inquiriesRateLimiter, uploadsRateLimiter } from '../middleware/rate-limit';
 import { db, transaction } from './db';
 import { Failure, user, login, logout } from './auth';
+import { issueLoginCode } from './codes';
 import { details, email, lead, limits, missing, quote, recipients, Project } from './model';
 import { decode, digest, storage } from './storage';
 import { drain } from './jobs';
@@ -102,13 +103,28 @@ export function createJourney({ db, transaction, user, login, logout, drain } = 
           price.couponCode,
           price.total,
         ];
-        const {
-          rows: [p],
-        } = await c.query(
-          `insert into journey.projects(request_id,email,name,phone,language,experience,product,occasion,event_date,duration,description,attribution,coupon,estimate)
- values($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14) on conflict(request_id) do nothing returning *`,
-          values,
-        );
+        let p: { id: string; reference: number; estimate: number } | undefined;
+        let duplicate = false;
+        for (let attempt = 0; attempt < 40 && !p && !duplicate; attempt++) {
+          const reference = randomInt(10000, 100000);
+          const taken = await c.query('select 1 from journey.projects where reference=$1', [reference]);
+          if (taken.rows.length) continue;
+          await c.query('savepoint inquiry_reference');
+          try {
+            p = (
+              await c.query(
+                `insert into journey.projects(reference,request_id,email,name,phone,language,experience,product,occasion,event_date,duration,description,attribution,coupon,estimate)
+ values($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15) on conflict(request_id) do nothing returning *`,
+                [reference, ...values],
+              )
+            ).rows[0];
+            await c.query('release savepoint inquiry_reference');
+            if (!p) duplicate = true;
+          } catch (error) {
+            await c.query('rollback to savepoint inquiry_reference');
+            if ((error as { code?: string }).code !== '23505') throw error;
+          }
+        }
         if (!p) {
           const old = (
             await c.query('select * from journey.projects where request_id=$1 and email=$2', [
@@ -116,7 +132,7 @@ export function createJourney({ db, transaction, user, login, logout, drain } = 
               x.email,
             ])
           ).rows[0];
-          if (!old) throw new Failure(409);
+          if (!old) throw new Failure(duplicate ? 409 : 503);
           return {
             reference: old.reference,
             total: old.estimate,
@@ -125,6 +141,7 @@ export function createJourney({ db, transaction, user, login, logout, drain } = 
           };
         }
         await c.query('insert into journey.details(project) values($1)', [p.id]);
+        await issueLoginCode(c, x.email, { force: true });
         await c.query(
           "insert into journey.jobs(project,kind) values($1,'business'),($1,'customer')",
           [p.id],

@@ -73,10 +73,13 @@ it('keeps failed mail queued and retries with the same key and a login URL witho
     estimate: 1380,
   };
   for (let i = 0; i < 2; i++) {
-    query.mockResolvedValueOnce({ rows: [job] }).mockResolvedValueOnce({ rows: [project] });
+    query
+      .mockResolvedValueOnce({ rows: [job] })
+      .mockResolvedValueOnce({ rows: [project] })
+      .mockResolvedValueOnce({ rows: [] });
   }
   await drain();
-  expect(query).toHaveBeenCalledTimes(2);
+  expect(query).toHaveBeenCalledTimes(3);
   await drain();
   expect(query).toHaveBeenLastCalledWith('delete from journey.jobs where id=$1', ['mail-id']);
   for (const [, request] of send.mock.calls) {

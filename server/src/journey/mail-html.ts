@@ -345,6 +345,7 @@ export interface JourneyMail {
   details?: Record<string, unknown>;
   photoCount?: number;
   arranged?: { filename?: unknown; id?: unknown; note?: unknown; contributor?: unknown; shared?: unknown }[];
+  signInCode?: string;
 }
 
 function plain(lines: (string | false | null | undefined)[], dir: Dir) {
@@ -493,7 +494,20 @@ ${paragraph(b, `${t('שלום', 'Hello')} ${b.inline(name)},${b.mark}<br />${b.t
     ),
     submitted
       ? ''
-      : `<tr><td ${b.attrs('padding:0 28px 28px;', 'center')}>${button(b, m.portal, t('המשך להתאמה אישית', 'Personalize my project'), '#6366f1', true)}${paragraph(b, b.text(t('הכניסה לאזור האישי נעשית באמצעות קוד חד־פעמי שנשלח למייל.', 'Sign in to your personal area with a one-time code sent to your email.')), 'margin-top:10px;font-size:13px;line-height:1.6;color:#6b7280;', 'center')}</td></tr>`,
+      : `<tr><td ${b.attrs('padding:0 28px 28px;', 'center')}>${
+          m.signInCode
+            ? box(
+                b,
+                '#f5f3ff',
+                '#ddd6fe',
+                '18px 20px',
+                `<div ${b.attrs('font-size:12px;font-weight:bold;letter-spacing:0.06em;color:#7c3aed;', 'center')}>${t('קוד לאזור האישי', 'PERSONAL AREA CODE')}</div>
+<div ${b.attrs("margin-top:8px;font-size:32px;line-height:1.2;font-weight:bold;letter-spacing:0.16em;color:#1e1b4b;font-family:Consolas,'Courier New',monospace;", 'center')}>${b.ltr(m.signInCode)}</div>
+<div ${b.attrs('margin-top:8px;font-size:13px;line-height:1.6;color:#6b7280;', 'center')}>${t('הזינו את הקוד בכניסה לאזור האישי. אם צריך, אפשר לבקש שם קוד חדש.', 'Enter this code to open your personal area. You can also request a new code there.')}</div>`,
+                'center',
+              ) + `<div style="height:18px;line-height:18px;">&nbsp;</div>`
+            : ''
+        }${button(b, m.portal, t('המשך להתאמה אישית', 'Personalize my project'), '#6366f1', true)}${paragraph(b, b.text(t('הכניסה לאזור האישי נעשית עם הקוד שבמייל הזה, או עם קוד חדש שאפשר לבקש באתר.', 'Sign in with the code in this email, or request a new code on the website.')), 'margin-top:10px;font-size:13px;line-height:1.6;color:#6b7280;', 'center')}</td></tr>`,
     section(h2(t('פרטי הפרויקט', 'Project details')) + table(b, '', summaryRows)),
     photos,
     description && !submitted
@@ -555,6 +569,7 @@ ${paragraph(b, `${t('שלום', 'Hello')} ${b.inline(name)},${b.mark}<br />${b.t
       ...steps.map((step, i) => `${i + 1}. ${step}`),
       notice,
       help,
+      !submitted && m.signInCode && `${t('קוד לאזור האישי', 'Personal area code')}: ${m.signInCode}`,
       !submitted && m.portal,
       'YERUSHALMI.AI',
       'info@yerushalmi.ai',
@@ -686,4 +701,30 @@ function staffMail(m: JourneyMail) {
     'rtl',
   );
   return { html, text };
+}
+
+export function signInMail(code: string, en = false) {
+  const b = bidi(en ? 'ltr' : 'rtl');
+  const t = (he: string, english: string) => (en ? english : he);
+  const safe = /^\d{4}$/.test(code) ? code : '';
+  const subject = t('קוד הכניסה לאזור האישי', 'Your personal area code');
+  const html = page(
+    b,
+    subject,
+    '#eef1f8',
+    table(
+      b,
+      'max-width:560px;margin:0 auto;background:#ffffff;border-radius:16px;overflow:hidden;border:1px solid #e4e8f2;',
+      `<tr><td bgcolor="#6366f1" style="height:4px;background:#6366f1;font-size:0;line-height:0;border-radius:16px 16px 0 0;">&nbsp;</td></tr>
+<tr><td bgcolor="#0c1228" ${b.attrs('background:#0c1228;padding:28px;', 'center')}><div ${b.attrs('font-size:22px;font-weight:bold;color:#ffffff;', 'center')}>${b.ltr('YERUSHALMI.AI')}</div></td></tr>
+<tr><td ${b.attrs('padding:32px 28px;', 'center')}><h1 ${b.attrs('margin:0 0 16px;font-size:22px;color:#101832;', 'center')}>${b.text(subject)}</h1>
+${box(b, '#f5f3ff', '#ddd6fe', '18px 20px', `<div ${b.attrs("font-size:32px;font-weight:bold;letter-spacing:0.16em;color:#1e1b4b;font-family:Consolas,'Courier New',monospace;", 'center')}>${b.ltr(safe)}</div>`, 'center')}
+${paragraph(b, b.text(t('הזינו את הקוד באתר. אין לשתף אותו עם אחרים.', 'Enter this code on the website. Never share it with anyone.')), 'margin-top:16px;font-size:15px;line-height:1.7;color:#374151;', 'center')}</td></tr>`,
+    ),
+  );
+  const text = plain(
+    [subject, `${t('קוד הכניסה', 'Sign-in code')}: ${safe}`, t('הזינו את הקוד באתר.', 'Enter this code on the website.')],
+    b.dir,
+  );
+  return { subject, html, text };
 }

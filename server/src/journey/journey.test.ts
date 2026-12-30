@@ -46,6 +46,8 @@ beforeAll(async () => {
   );
   await sql.exec(readFileSync("migrations/001_projects.sql", "utf8"));
   await sql.exec(readFileSync("migrations/004_submission_receipt.sql", "utf8"));
+  await sql.exec(readFileSync("migrations/005_login_codes.sql", "utf8"));
+  await sql.exec(readFileSync("migrations/006_random_reference.sql", "utf8"));
   await sql.query("insert into auth.users values($1),($2)", [owner, other]);
   await sql.exec(
     "create role journey_server login noinherit connection limit 12;",
@@ -316,6 +318,7 @@ it("requires partner details before a wedding song can be written", () => {
 });
 it("persists once, enforces ownership, version, link scope, real image bytes and quota", async () => {
   const a = await post("inquiries", input);
+  expect(String(a.reference)).toMatch(/^\d{5}$/);
   expect(a.created).toBe(true);
   expect((await post("inquiries", input)).created).toBe(false);
   expect((await sql.query("select * from journey.jobs")).rows.length).toBe(2);
@@ -663,6 +666,7 @@ it("keeps pre-release writes off and limits the pilot to the designated address"
   const previous = env.isProduction;
   try {
     env.isProduction = true;
+    vi.stubEnv("JOURNEY_LINK_SECRET", "x".repeat(32));
     vi.stubEnv("JOURNEY_RELEASE", "off");
     expect(await post("inquiries", input)).toBe(503);
     vi.stubEnv("JOURNEY_RELEASE", "pilot");
@@ -715,8 +719,12 @@ it("requires the browser origin and custom header and permits credentialed prefl
 });
 it("reports an unknown email before sending a sign-in code", async () => {
   expect(await post("login", { email: "nobody@example.test" })).toEqual({ unknown: true });
-  expect(await post("login", { email: "nobody@example.test", code: "123456" })).toEqual({ unknown: true });
+  expect(await post("login", { email: "nobody@example.test", code: "1234" })).toEqual({ unknown: true });
   await post("inquiries", { ...input, request: randomUUID(), email: "known@example.test" });
-  // Known addresses reach the sign-in provider, which is unavailable in tests.
-  expect(await post("login", { email: "Known@example.test" })).toBe(503);
+  const { currentLoginCode } = await import("./codes");
+  const code = await currentLoginCode(client(sql), "known@example.test");
+  expect(code).toMatch(/^\d{4}$/);
+  expect(await post("login", { email: "Known@example.test", code: "12" })).toBe(400);
+  const wrong = code === "0000" ? "0001" : "0000";
+  expect(await post("login", { email: "Known@example.test", code: wrong })).toBe(401);
 });

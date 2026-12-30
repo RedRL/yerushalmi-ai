@@ -21,12 +21,12 @@
     <p>
       {{
         t(
-          'הזינו את המייל מהפנייה. נשלח קוד חד־פעמי לכניסה.',
-          'Use your inquiry email. We’ll send a one-time code to sign in.'
+          'הזינו את המייל שלכם, זה שהזנתם בפנייה שפתחתם, ואת הקוד בן ארבע הספרות ממייל האישור. אם צריך, אפשר לבקש קוד חדש.',
+          'Enter your email, the one you entered in the inquiry you opened, and the four-digit code from the confirmation email. You can also request a new code.'
         )
       }}
     </p>
-    <form novalidate (ngSubmit)="login(sent)">
+    <form novalidate (ngSubmit)="login(true)">
       <label
         >{{ t('מייל', 'Email')
         }}<input
@@ -55,22 +55,23 @@
             {{ t('בדקו את תיבת הדואר וגם את תיקיית הספאם.', 'Check your inbox and spam folder.') }}
           }
         </p>
-        <label
-          >{{ t('קוד מהמייל', 'Email code')
-          }}<input
-            class="field__control"
-            dir="ltr"
-            inputmode="numeric"
-            autocomplete="one-time-code"
-            pattern="[0-9]{6,10}"
-            name="code"
-            [(ngModel)]="code"
-            (ngModelChange)="error = ''; loginTried = false"
-        /></label>
-        <button type="button" [disabled]="busy" (click)="login(false)">
-          {{ t('שלחו שוב', 'Resend') }}
-        </button>
       }
+      <label
+        >{{ t('קוד מהמייל', 'Email code')
+        }}<input
+          class="field__control"
+          dir="ltr"
+          inputmode="numeric"
+          autocomplete="one-time-code"
+          maxlength="4"
+          pattern="[0-9]{4}"
+          name="code"
+          [(ngModel)]="code"
+          (ngModelChange)="error = ''; loginTried = false"
+      /></label>
+      <button type="button" [disabled]="busy" (click)="login(false)">
+        {{ t('שלחו לי קוד חדש', 'Send a new code') }}
+      </button>
       @let tip = loginTip;
       <div
         class="configurator__submit-wrap login-submit"
@@ -85,7 +86,7 @@
           [attr.aria-disabled]="loginBlocked || busy"
           [attr.aria-describedby]="tip ? 'login-tip' : null"
         >
-          {{ sent ? t('כניסה', 'Sign in') : t('שלחו לי קוד', 'Send code') }}
+          {{ t('כניסה', 'Sign in') }}
         </button>
       </div>
     </form>
@@ -900,15 +901,13 @@
   <dialog #sessionDialog class="project-dialog" aria-labelledby="resume-heading" (cancel)="$event.preventDefault()">
     <h2 id="resume-heading">{{t('נדרשת כניסה חוזרת','Sign in again')}}</h2>
     <p>{{t('השאירו את הדף פתוח כדי לשמור על הטיוטה והתמונות שבחרתם. אחרי הכניסה אפשר להמשיך בהעלאה.', 'Keep this page open to preserve your draft and selected photos. Resume uploads after signing in.')}}</p>
-    <form (ngSubmit)="reconnect(sent)" novalidate>
+    <form (ngSubmit)="reconnect(true)" novalidate>
       <label>{{t('מייל','Email')}}<input type="email" class="field__control" name="resumeEmail" [(ngModel)]="email" (ngModelChange)="sent=false;code=''" autocomplete="email" dir="ltr"></label>
-      @if(sent){
-        @if(demoCode){<strong>{{demoCode}}</strong>}
-        <label>{{t('קוד מהמייל','Email code')}}<input name="resumeCode" class="field__control" [(ngModel)]="code" inputmode="numeric" autocomplete="one-time-code" dir="ltr"></label>
-        <button type="button" [disabled]="busy" (click)="reconnect(false)">{{t('שלחו שוב','Resend')}}</button>
-      }
+      @if(sent && demoCode){<strong>{{demoCode}}</strong>}
+      <label>{{t('קוד מהמייל','Email code')}}<input name="resumeCode" class="field__control" [(ngModel)]="code" inputmode="numeric" autocomplete="one-time-code" maxlength="4" pattern="[0-9]{4}" dir="ltr"></label>
+      <button type="button" [disabled]="busy" (click)="reconnect(false)">{{t('שלחו לי קוד חדש','Send a new code')}}</button>
       @if(reauthError){<p role="alert">{{reauthError}}</p>}
-      <button class="primary" [disabled]="busy || loginBlocked">{{sent?t('המשך','Continue'):t('שלחו לי קוד','Send code')}}</button>
+      <button class="primary" [disabled]="busy || loginBlocked">{{t('המשך','Continue')}}</button>
     </form>
   </dialog>
   }

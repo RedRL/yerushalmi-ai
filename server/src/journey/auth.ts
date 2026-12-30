@@ -1,12 +1,13 @@
 import type { Request, Response } from 'express';
 import { z } from 'zod';
 import { env } from '../config/env';
+import { db } from './db';
 import { email } from './model';
-export class Failure extends Error {
-  constructor(readonly status: number) {
-    super();
-  }
-}
+import { Failure } from './failure';
+import { issueLoginCode, LOGIN_CODE, verifyLoginCode } from './codes';
+import { signInMail } from './mail-html';
+export { Failure };
+
 async function auth(path: string, body?: object, token?: string) {
   const base = process.env.JOURNEY_SUPABASE_URL,
     key = process.env.JOURNEY_PUBLISHABLE_KEY;
@@ -34,17 +35,72 @@ async function auth(path: string, body?: object, token?: string) {
 }
 const options = { httpOnly: true, secure: env.isProduction, sameSite: 'strict' as const, path: '/api' };
 const cookie = (req: Request) => req.headers.cookie?.match(/(?:^|; *)journey=([\w.-]+)/)?.[1];
+async function admin(path: string, body: object) {
+  const base = process.env.JOURNEY_SUPABASE_URL,
+    key = process.env.JOURNEY_SERVICE_ROLE_KEY;
+  if (
+    !key ||
+    !base ||
+    (!env.isProduction && !/^http:\/\/(localhost|127\.0\.0\.1):\d+$/.test(base))
+  )
+    throw new Failure(503);
+  const r = await fetch(base + '/auth/v1/' + path, {
+    method: 'POST',
+    headers: {
+      apikey: key,
+      Authorization: 'Bearer ' + key,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify(body),
+    signal: AbortSignal.timeout(12000),
+  });
+  if (r.status === 429) throw new Failure(429);
+  if (!r.ok) throw new Failure(r.status === 422 ? 422 : 503);
+  return r.json() as Promise<Record<string, unknown>>;
+}
+async function sessionFor(address: string) {
+  try {
+    await admin('admin/users', { email: address, email_confirm: true });
+  } catch (error) {
+    if (!(error instanceof Failure) || error.status !== 422) throw error;
+  }
+  const link = await admin('admin/generate_link', { type: 'magiclink', email: address });
+  const tokenHash = z.string().min(1).parse(link.hashed_token ?? (link.properties as { hashed_token?: string } | undefined)?.hashed_token);
+  return auth('verify', { type: 'magiclink', token_hash: tokenHash });
+}
+async function sendSignInCode(address: string, code: string, language: string) {
+  if (!env.isEmailConfigured || process.env.JOURNEY_MAIL !== 'enabled') {
+    if (env.isProduction) throw new Failure(503);
+    return;
+  }
+  const mail = signInMail(code, language === 'en');
+  const response = await fetch('https://api.resend.com/emails', {
+    method: 'POST',
+    headers: {
+      Authorization: 'Bearer ' + env.resendApiKey,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      from: env.emailFrom,
+      to: [address],
+      subject: mail.subject,
+      html: mail.html,
+      text: mail.text,
+    }),
+    signal: AbortSignal.timeout(10000),
+  });
+  if (!response.ok) throw new Failure(response.status === 429 ? 429 : 503);
+}
 export async function login(req: Request, res: Response) {
   const address = email.parse(req.body.email);
   if (req.body.code === undefined) {
-    await auth('otp', { email: address, create_user: true });
+    const code = await issueLoginCode(db, address);
+    await sendSignInCode(address, code, req.body.language === 'en' ? 'en' : 'he');
     return;
   }
-  const token = z
-    .string()
-    .regex(/^\d{6,10}$/)
-    .parse(req.body.code);
-  const result = await auth('verify', { email: address, token, type: 'email' });
+  const token = z.string().regex(LOGIN_CODE).parse(req.body.code);
+  await verifyLoginCode(db, address, token);
+  const result = await sessionFor(address);
   res.cookie('journey', z.string().min(1).parse(result.access_token), {
     ...options,
     maxAge: Math.min(z.number().int().positive().parse(result.expires_in), 3600) * 1000,

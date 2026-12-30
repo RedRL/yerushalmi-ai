@@ -168,15 +168,15 @@ export const WEDDINGS_MESSAGES = {
             {
               label: l10n('צבע כתוביות', 'Subtitle color'),
               value: l10n(
-                'לבן, עם מילה מושרת ברקע צהוב',
+                'לבן, עם מילה מושרת ברקע ורוד',
                 'White, with the sung word on a yellow background',
               ),
             },
             {
               label: l10n('הערות לקליפ', 'Video notes'),
               value: l10n(
-                'נשמח לשלב תמונות ילדות ונעורים של שנינו, תמונות עם חברים ומשפחה ותמונות זוגיות. מעניין אותנו לראות את התמונות קמות לחיים, לצד סצנות יצירתיות שמבוססות על הסיפור שלנו. אפשר להשתעשע עם ההיכרות באפליקציה, ההרגלים שלנו, החיים בדירה והצעות הנישואים. חשוב לנו שנישאר מזוהים ושזה ירגיש אנחנו.',
-                'We would love childhood and youth photos of both of us, photos with friends and family, and couple photos. We want to see the photos come to life, alongside creative scenes based on our story. Feel free to play with meeting on the app, our habits, life in the apartment and the proposals. It is important that we stay recognizable and that it feels like us.',
+                'נשמח לשלב תמונות ילדות ונעורים של שנינו, תמונות עם חברים ומשפחה ותמונות זוגיות. מעניין אותנו לראות את התמונות קמות לחיים, לצד סצנות יצירתיות שמבוססות על הסיפור שלנו. אפשר להשתעשע עם ההיכרות באפליקציה, ההרגלים שלנו, החיים בדירה והצעות הנישואים.',
+                'We would love childhood and youth photos of both of us, photos with friends and family, and couple photos. We want to see the photos come to life, alongside creative scenes based on our story. Feel free to play with meeting on the app, our habits, life in the apartment and the proposals.',
               ),
             },
           ],

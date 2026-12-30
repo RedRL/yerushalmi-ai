@@ -90,7 +90,7 @@ function setScrollY(y: number): void {
   document.body.scrollTop = top;
 }
 
-function stopAnimatedScroll(): void {
+export function stopAnimatedScroll(): void {
   if (activeScrollFrame) {
     cancelAnimationFrame(activeScrollFrame);
     activeScrollFrame = 0;

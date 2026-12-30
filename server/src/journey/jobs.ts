@@ -4,6 +4,7 @@ import { db as productionDb } from "./db";
 import { storage } from "./storage";
 import { limits } from "./model";
 import { localPilot } from "./pilot";
+import { currentLoginCode } from "./codes";
 import { journeyMail } from "./mail-html";
 import { parseEmailFromHeader } from "../utils/email-from.util";
 
@@ -123,7 +124,8 @@ async function processBatch(development?: LocalQueue) {
           const photoCount = job.kind === "ready" && q
             ? Number((await db.query("select count(*) n from journey.photos where project=$1", [p.id])).rows[0].n)
             : undefined;
-          const { html, text } = journeyMail({ kind: job.kind, subject, project: p, limits: q, portal, archive, details, photoCount, arranged });
+          const signInCode = job.kind === "customer" ? await currentLoginCode(db, String(p.email)) : "";
+          const { html, text } = journeyMail({ kind: job.kind, subject, project: p, limits: q, portal, archive, details, photoCount, arranged, signInCode });
           const response = await fetch("https://api.resend.com/emails", {
             method: "POST",
             headers: {

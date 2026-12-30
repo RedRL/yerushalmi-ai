@@ -18,6 +18,7 @@ it('refuses production startup without journey secrets or https origins', () => 
   vi.stubEnv('JOURNEY_DATABASE_URL', '');
   vi.stubEnv('JOURNEY_SUPABASE_URL', 'https://example.supabase.co');
   vi.stubEnv('JOURNEY_PUBLISHABLE_KEY', 'publishable');
+  vi.stubEnv('JOURNEY_SERVICE_ROLE_KEY', 'service-role');
   vi.stubEnv('JOURNEY_LINK_SECRET', 'short');
   try {
     expect(() => assertJourneyReady()).toThrow(/JOURNEY_DATABASE_URL/);

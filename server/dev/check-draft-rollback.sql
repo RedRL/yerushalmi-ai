@@ -10,9 +10,8 @@ declare
   photo_id uuid := gen_random_uuid();
   object_path text := 'journey/'||project_id||'/'||photo_id;
 begin
-  -- Avoid advancing the live-style reference sequence, even on rollback.
   insert into journey.projects(id,reference,request_id,email,name,phone,language,experience,product,occasion,duration,description,estimate)
-    overriding system value values(project_id,-1,gen_random_uuid(),'demo@example.test','Demo','0000000000','he','clips','premium','birthday','medium','',1380);
+    values(project_id,-1,gen_random_uuid(),'demo@example.test','Demo','0000000000','he','clips','premium','birthday','medium','',1380);
   insert into journey.details(project) values(project_id);
   insert into journey.links(project,digest,expires) values(project_id,gen_random_uuid()::text,now());
   insert into journey.jobs(project,kind) values(project_id,'business');

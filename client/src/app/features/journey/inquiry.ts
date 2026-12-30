@@ -22,7 +22,7 @@ import {
 import { FormsModule } from '@angular/forms';
 import { CONFIGURATOR_EXPERIENCE_MODE } from '../configurator/experience/experience-mode';
 import { PricingCalculatorService } from '../../core/services/pricing-calculator.service';
-import { scrollToConfigurator } from '../../shared/utils/scroll-to.util';
+import { scrollToConfigurator, stopAnimatedScroll } from '../../shared/utils/scroll-to.util';
 import { SectionHeadingComponent } from '../../shared/components/section-heading/section-heading.component';
 import { api, Limits, PackageChoice, Product, validEmail, View } from './common';
 
@@ -199,10 +199,15 @@ export class ConfiguratorComponent extends View {
       for (const event of ['wheel', 'touchstart', 'pointerdown', 'keydown'])
         window.addEventListener(event, stop, { signal: controller.signal, passive: true });
       let frames = 0;
+      let stable = 0;
+      let lastHeight = document.documentElement.scrollHeight;
       const check = () => {
         if (controller.signal.aborted) return;
         align();
-        if (++frames < 20) requestAnimationFrame(check);
+        const height = document.documentElement.scrollHeight;
+        stable = height === lastHeight ? stable + 1 : 0;
+        lastHeight = height;
+        if (++frames < 45 && stable < 8) requestAnimationFrame(check);
         else stop();
       };
       requestAnimationFrame(check);
@@ -225,11 +230,16 @@ export class ConfiguratorComponent extends View {
     if (target === this.experience || !this.product) return;
     const draft = this.snapshot(anchor);
     this.transfer.pending = draft;
+    stopAnimatedScroll();
+    const anchorTop = draft.top;
     const navigate = async () => {
+      const y = window.scrollY;
       await this.router.navigate(['/', target], {
         replaceUrl: true,
         info: { keepInquiryPosition: true },
       });
+      if (Math.abs(window.scrollY - y) > 1) window.scrollTo({ top: y, left: 0, behavior: 'instant' });
+      await this.holdInquiryAnchor(anchorTop, target === 'weddings');
     };
     try {
       if (!anchor.animate || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
@@ -273,6 +283,27 @@ export class ConfiguratorComponent extends View {
         if (this.transfer.pending === draft) this.transfer.pending = undefined;
       });
     }
+  }
+  private holdInquiryAnchor(top: number, weddings: boolean) {
+    return new Promise<void>((resolve) => {
+      let frames = 0;
+      let stable = 0;
+      const tick = () => {
+        const chip = document.querySelector<HTMLElement>(
+          weddings
+            ? '#configurator .occasion-menu summary'
+            : '#configurator .occasions [aria-pressed="true"]',
+        );
+        if (chip) {
+          const dy = chip.getBoundingClientRect().top - top;
+          if (Math.abs(dy) > 0.5) window.scrollBy({ top: dy, behavior: 'instant' });
+          stable = Math.abs(chip.getBoundingClientRect().top - top) <= 1 ? stable + 1 : 0;
+        }
+        if ((chip && stable >= 4) || ++frames >= 45) resolve();
+        else requestAnimationFrame(tick);
+      };
+      requestAnimationFrame(tick);
+    });
   }
   get product() {
     return this.choice.product();

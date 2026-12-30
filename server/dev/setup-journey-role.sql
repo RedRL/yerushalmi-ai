@@ -12,8 +12,8 @@ begin
 end $$;
 
 grant usage on schema journey to journey_server;
-grant select, insert, update on journey.projects, journey.photos, journey.jobs, journey.links, journey.details to journey_server;
-grant delete on journey.projects, journey.photos, journey.jobs, journey.links, journey.details to journey_server;
+grant select, insert, update on journey.projects, journey.photos, journey.jobs, journey.links, journey.details, journey.login_codes to journey_server;
+grant delete on journey.projects, journey.photos, journey.jobs, journey.links, journey.details, journey.login_codes to journey_server;
 grant insert (id, email, language) on journey.profiles to journey_server;
 grant update (email, updated_at) on journey.profiles to journey_server;
 grant select (id, email) on journey.profiles to journey_server;
@@ -21,7 +21,7 @@ grant select (id, email) on journey.profiles to journey_server;
 do $$
 declare t text;
 begin
-  foreach t in array array['profiles','projects','details','links','photos','jobs'] loop
+  foreach t in array array['profiles','projects','details','links','photos','jobs','login_codes'] loop
     execute format('drop policy if exists server_access on journey.%I', t);
     execute format(
       'create policy server_access on journey.%I for all to journey_server using (true) with check (true)',

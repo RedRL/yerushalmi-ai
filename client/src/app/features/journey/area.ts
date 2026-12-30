@@ -152,8 +152,7 @@ export class Area extends View {
   get loginMissing() {
     const fields: string[] = [];
     if (!this.email.trim()) fields.push(this.t('מייל', 'Email'));
-    if (this.sent && !/^[0-9]{6,10}$/.test(this.code.trim()))
-      fields.push(this.t('קוד מהמייל', 'Email code'));
+    if (!/^[0-9]{4}$/.test(this.code.trim())) fields.push(this.t('קוד מהמייל', 'Email code'));
     return fields.join(', ');
   }
   get loginBlocked() {
@@ -291,7 +290,7 @@ export class Area extends View {
   }
   loginTried = false;
   async login(verify: boolean) {
-    if (verify ? !this.sent || this.loginBlocked : !validEmail(this.email.trim())) {
+    if (verify ? this.loginBlocked : !validEmail(this.email.trim())) {
       this.loginTried = true;
       this.cd.markForCheck();
       return;

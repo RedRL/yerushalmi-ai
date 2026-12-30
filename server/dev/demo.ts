@@ -1,7 +1,7 @@
 // Local-only entry point, excluded from the production TypeScript build.
 // `--mail` runs the production-like local pilot: real email delivery, local data.
 import { PGlite, type Transaction } from '@electric-sql/pglite';
-import { randomInt, randomUUID } from 'node:crypto';
+import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import type { Pool, PoolClient } from 'pg';
 import express, { type Request } from 'express';
@@ -24,6 +24,7 @@ async function main() {
   if (mail && !env.isEmailConfigured) throw Error('Set RESEND_API_KEY, CONTACT_EMAIL and EMAIL_FROM in server/.env');
   const { createJourney } = await import('../src/journey/router');
   const { Failure } = await import('../src/journey/auth');
+  const { issueLoginCode, verifyLoginCode } = await import('../src/journey/codes');
   const { email } = await import('../src/journey/model');
   const { storage } = await import('../src/journey/storage');
   const { healthRouter } = await import('../src/routes/health.routes');
@@ -32,6 +33,8 @@ async function main() {
   await sql.exec('create role anon; create role authenticated; create schema auth; create table auth.users(id uuid primary key default gen_random_uuid(), email text unique);');
   await sql.exec(readFileSync('migrations/001_projects.sql', 'utf8'));
   await sql.exec(readFileSync('migrations/004_submission_receipt.sql', 'utf8'));
+  await sql.exec(readFileSync('migrations/005_login_codes.sql', 'utf8'));
+  await sql.exec(readFileSync('migrations/006_random_reference.sql', 'utf8'));
   function adapter(connection: PGlite | Transaction) {
     return {
       async query(statement: string, args?: unknown[]) {
@@ -62,7 +65,6 @@ async function main() {
   if (deliver) setInterval(() => void deliver(), 60000).unref();
   const otp = mail ? readFileSync('../supabase/otp.html', 'utf8') : '';
 
-  const codes = new Map<string, { code: string; expires: number; sent: number; tries: number }>();
   const sessions = new Map<string, { id: string; email: string; expires: number }>();
   const sessionName = mail ? 'localPilotSession' : 'demoSession';
   const cookie = (req: Request) =>
@@ -87,32 +89,21 @@ async function main() {
     async login(req, res) {
       const address = email.parse(req.body.email);
       if (req.body.code === undefined) {
+        const code = await issueLoginCode(db, address);
         if (mail) {
-          const previous = codes.get(address);
-          if (previous && Date.now() - previous.sent < 30000) throw new Failure(429);
-          const code = String(randomInt(10000000, 100000000));
           await send({
             to: [address],
             subject: 'קוד כניסה / Sign-in code',
             html: otp.replace('{{ .Token }}', code),
             text: '\u200Fקוד הכניסה לאזור האישי: ' + code + '\nYour sign-in code: ' + code,
           });
-          codes.set(address, { code, expires: Date.now() + 600000, sent: Date.now(), tries: 0 });
           console.info('Local sign-in code sent');
           return;
         }
-        const code = String(randomInt(100000, 1000000));
-        codes.set(address, { code, expires: Date.now() + 600000, sent: Date.now(), tries: 0 });
         res.json({ demoCode: code });
         return;
       }
-      const challenge = codes.get(address);
-      if (!challenge || challenge.expires < Date.now() || challenge.tries >= 5) throw new Failure(401);
-      if (challenge.code !== req.body.code) {
-        challenge.tries++;
-        throw new Failure(401);
-      }
-      codes.delete(address);
+      await verifyLoginCode(db, address, String(req.body.code ?? ''));
       const result = await sql.query<{ id: string; email: string }>(
         'insert into auth.users(email) values($1) on conflict(email) do update set email=excluded.email returning id,email',
         [address],

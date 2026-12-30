@@ -132,13 +132,14 @@ article {
 .tone-grid--styles .music-tile:nth-child(odd) .art:before {
   animation-direction: reverse;
 }
-.tone-tile:is(:hover, .tone-tile--on) .art {
+.tone-tile--on .art {
   animation: bounce 0.8s ease-in-out infinite alternate;
 }
 @media (prefers-reduced-motion: reduce) {
   .art,
   .art:before,
-  .art:after {
+  .art:after,
+  .tone-tile--on .art {
     animation: none !important;
   }
 }
@@ -187,12 +188,21 @@ article {
 }
 
 .music-tile .tone-tile--on {
-  transform: translateY(-2px);
-  outline-width: 2px;
-  outline-offset: 2px;
+  transform: translateY(-4px) scale(1.04);
+  border-color: #fff;
+  outline: 3px solid #fff;
+  outline-offset: 3px;
   box-shadow:
-    0 0 0 4px var(--tone),
-    0 8px 16px #0003;
+    0 0 0 7px color-mix(in srgb, var(--tone) 75%, #fff),
+    0 0 26px color-mix(in srgb, var(--tone) 70%, transparent),
+    0 14px 26px #0006;
+  z-index: 1;
+  .tone-tile__name::before {
+    content: '✓ ';
+  }
+}
+.music-tile .tone-tile:not(.tone-tile--on) {
+  filter: saturate(0.75) brightness(0.9);
 }
 .music-tile .tone-tile__name {
   max-width: 100%;

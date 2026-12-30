@@ -862,6 +862,7 @@ it('keeps personal-area login blocked until the email is valid', async () => {
   );
   expect(fetch).not.toHaveBeenCalledWith(expect.stringContaining('/login'), expect.anything());
   f.componentInstance.email = 'sample@example.test';
+  f.componentInstance.code = '0421';
   f.changeDetectorRef.markForCheck();
   f.detectChanges();
   expect(button.getAttribute('aria-disabled')).toBe('false');
@@ -923,10 +924,10 @@ it('resends without the previous code and trims a pasted OTP before verification
   request.mockResolvedValueOnce(Response.json({}));
   await area.login(false);
   expect(JSON.parse(request.mock.calls.at(-1)![1].body)).toEqual({ email: area.email });
-  area.code = ' 01234567 ';
+  area.code = ' 0123 ';
   request.mockResolvedValueOnce(Response.json({})).mockResolvedValueOnce(Response.json([]));
   await area.login(true);
-  expect(JSON.parse(request.mock.calls.at(-2)![1].body).code).toBe('01234567');
+  expect(JSON.parse(request.mock.calls.at(-2)![1].body).code).toBe('0123');
   expect(area.projects).toEqual([]);
 });
 
@@ -1175,7 +1176,7 @@ it('keeps the current editor and draft when signing back in and checks project i
   a.expire();
   for (const id of ['another', 'p1']) {
     a.sent = true;
-    a.code = '012345';
+    a.code = '0123';
     request.mockResolvedValueOnce(Response.json({})).mockResolvedValueOnce(Response.json([{ id }]));
     await a.reconnect(true);
     expect(a.expired).toBe(id !== 'p1');
