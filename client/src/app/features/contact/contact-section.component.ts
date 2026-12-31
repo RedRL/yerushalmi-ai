@@ -106,7 +106,7 @@ export class ContactSectionComponent {
 
     try {
       const value = this.form.getRawValue();
-      const response = await firstValueFrom(
+      await firstValueFrom(
         this.contactApi.submitMessage({
           name: value.name.trim(),
           phone: value.phone.trim(),
@@ -119,7 +119,7 @@ export class ContactSectionComponent {
       this.analytics.track(
         'contact_request',
         { page_section: 'contact' },
-        { page, eventId: response.data.messageId, section: 'contact' },
+        { page, eventId: crypto.randomUUID(), section: 'contact' },
       );
       this.form.reset({ name: '', phone: '', email: '', message: '' });
     } catch (error) {

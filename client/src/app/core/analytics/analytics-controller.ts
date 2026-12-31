@@ -8,7 +8,7 @@ import {
   type LeadAttribution,
 } from './attribution';
 import { ANALYTICS_CATALOG, type AnalyticsEventName } from './analytics-catalog';
-import { navigationPath, pageNameFromPath, sanitizeParams, type AnalyticsParamValue } from './analytics-sanitize';
+import { analyticsPath, isCollectionPath, isPersonalAreaPath, pageNameFromPath, sanitizeParams, type AnalyticsParamValue } from './analytics-sanitize';
 import {
   acknowledgeNotice,
   bannerMode,
@@ -132,8 +132,9 @@ export class AnalyticsController {
   readonly dispatched: DispatchedEvent[] = [];
 
   constructor(private readonly host: AnalyticsHost) {
-    this.acquisition = parseAcquisition(host.initialSearch);
-    this.acquisition = noteLandingPath(this.acquisition, host.initialPath);
+    this.acquisition = isCollectionPath(host.initialPath) || isPersonalAreaPath(host.initialPath)
+      ? { utm: {} } : parseAcquisition(host.initialSearch);
+    this.acquisition = noteLandingPath(this.acquisition, analyticsPath(host.initialPath));
   }
 
   start(): void {
@@ -206,17 +207,20 @@ export class AnalyticsController {
   }
 
   capturePage(section?: string): PageSnapshot {
-    return this.pageFromPath(navigationPath(this.host.path()), section);
+    return this.pageFromPath(this.host.path(), section);
   }
 
   noteNavigation(navigation: { id: number; path: string }): void {
     if (this.lastNavigationId === navigation.id) return;
     this.lastNavigationId = navigation.id;
-    const path = navigationPath(navigation.path);
+    const path = analyticsPath(navigation.path);
     this.lastPagePath = path;
     this.acquisition = noteLandingPath(this.acquisition, path);
     this.persistAttribution();
-    if (!this.marketingAllowed()) this.host.transport.revokeMarketing();
+    // Route changes can suspend tracking without changing the visitor's choices.
+    this.applyProviderConsent();
+    this.discardWithdrawnQueues();
+    this.syncProviders();
     this.emitPageView(path);
   }
 
@@ -227,7 +231,11 @@ export class AnalyticsController {
   ): void {
     if (!this.host.enabled) return;
     const spec = ANALYTICS_CATALOG[name];
-    const page = options.page ?? this.capturePage(options.section);
+    if (!spec) return;
+    const captured = options.page ?? this.capturePage(options.section);
+    const page = this.pageFromPath(captured.page_path, captured.page_section);
+    page.locale = captured.locale;
+    if (isCollectionPath(page.page_path) || (!this.analyticsAllowed() && !this.marketingAllowed())) return;
     const eventId = options.eventId?.trim();
     if (eventId) {
       const dedupeKey = `${name}:${eventId}`;
@@ -235,12 +243,13 @@ export class AnalyticsController {
       this.sentIds.add(dedupeKey);
     }
     const clean = sanitizeParams({
+      ...params,
       page_path: page.page_path,
       page_location: page.page_location,
+      page_title: page.page_name,
       page_name: page.page_name,
       page_section: options.section ?? params['page_section'] ?? page.page_section,
       locale: page.locale,
-      ...params,
       ...(eventId ? { event_id: eventId } : {}),
     });
 
@@ -259,7 +268,7 @@ export class AnalyticsController {
         if (name === 'page_view') this.gaPageViewNav = this.lastNavigationId;
       }
     }
-    if (spec.meta && this.marketingAllowed() && this.metaState !== 'blocked') {
+    if (spec.meta && !isPersonalAreaPath(page.page_path) && this.marketingAllowed() && this.metaState !== 'blocked') {
       if (!this.pageViewAlreadyQueued('meta', name) && metaEventAllowed(name, clean)) {
         const metaParams = metaParameters(name, clean);
         this.dispatched.push({ name, destination: 'meta', params: metaParams, eventId });
@@ -286,7 +295,7 @@ export class AnalyticsController {
   }
 
   private visibleBanner(config: { analytics: ActivationPolicy; marketing: ActivationPolicy }): BannerMode {
-    if (this.preferencesOpen) return 'hidden';
+    if (this.preferencesOpen || isCollectionPath(this.currentPath())) return 'hidden';
     if (this.returnToBanner) return this.mainBanner();
     return bannerMode(this.host.showNotice, config, this.consent);
   }
@@ -311,12 +320,25 @@ export class AnalyticsController {
     return { analytics: this.host.analyticsPolicy, marketing: this.host.marketingPolicy };
   }
 
-  private analyticsAllowed(): boolean {
+  private currentPath(): string {
+    return this.lastPagePath ?? this.host.initialPath;
+  }
+
+  private analyticsConsented(): boolean {
     return providerActive(this.host.enabled, this.host.analyticsPolicy, this.consent.analytics);
   }
 
-  private marketingAllowed(): boolean {
+  private marketingConsented(): boolean {
     return providerActive(this.host.enabled, this.host.marketingPolicy, this.consent.marketing);
+  }
+
+  private analyticsAllowed(): boolean {
+    return this.analyticsConsented() && !isCollectionPath(this.currentPath());
+  }
+
+  private marketingAllowed(): boolean {
+    const path = this.currentPath();
+    return this.marketingConsented() && !isCollectionPath(path) && !isPersonalAreaPath(path);
   }
 
   private afterConsentChange(): void {
@@ -336,7 +358,7 @@ export class AnalyticsController {
       this.host.transport.setAnalyticsDisabled(this.host.ga4MeasurementId, !analytics);
       if (!marketing) this.host.transport.revokeMarketing();
       else if (this.metaState === 'ready') this.host.transport.grantMarketing();
-      this.host.transport.clearTrackingCookies({ analytics: !analytics, marketing: !marketing });
+      this.host.transport.clearTrackingCookies({ analytics: !this.analyticsConsented(), marketing: !this.marketingConsented() });
     } catch {
       // Consent updates must not break the page if a provider script failed.
     }
@@ -490,6 +512,7 @@ export class AnalyticsController {
   }
 
   private pageFromPath(path: string, section?: string): PageSnapshot {
+    path = analyticsPath(path);
     const page_name = pageNameFromPath(path);
     return {
       page_path: path,
@@ -501,8 +524,8 @@ export class AnalyticsController {
   }
 
   private withCampaignLocation(page: PageSnapshot, include: boolean): PageSnapshot {
-    if (!include || !this.analyticsAllowed()) return page;
-    const query = campaignSearch(this.acquisition, true);
+    if (!include || !this.analyticsAllowed() || isPersonalAreaPath(page.page_path)) return page;
+    const query = campaignSearch(this.acquisition, this.marketingAllowed());
     if (!query) return page;
     return { ...page, page_location: `${page.page_location}?${query}` };
   }
@@ -527,18 +550,18 @@ export class AnalyticsController {
   }
 
   private restoreAttribution(): void {
-    if (!this.analyticsAllowed() && !this.marketingAllowed()) return;
+    if (!this.analyticsConsented() && !this.marketingConsented()) return;
     const raw = this.host.session?.get(ATTRIBUTION_KEY);
     if (!raw) return;
     try {
       const stored = JSON.parse(raw) as Acquisition;
       const allowed: Acquisition = {
-        utm: this.analyticsAllowed() ? (stored.utm ?? {}) : {},
-        landingPath: this.analyticsAllowed() ? stored.landingPath : undefined,
-        gclid: this.marketingAllowed() ? stored.gclid : undefined,
-        fbclid: this.marketingAllowed() ? stored.fbclid : undefined,
-        wbraid: this.marketingAllowed() ? stored.wbraid : undefined,
-        gbraid: this.marketingAllowed() ? stored.gbraid : undefined,
+        utm: this.analyticsConsented() ? (stored.utm ?? {}) : {},
+        landingPath: this.analyticsConsented() && stored.landingPath && /^\/(clips|weddings)(\/(privacy|terms))?$/.test(stored.landingPath) ? stored.landingPath : undefined,
+        gclid: this.marketingConsented() ? stored.gclid : undefined,
+        fbclid: this.marketingConsented() ? stored.fbclid : undefined,
+        wbraid: this.marketingConsented() ? stored.wbraid : undefined,
+        gbraid: this.marketingConsented() ? stored.gbraid : undefined,
       };
       this.acquisition = mergeFirstTouch(allowed, this.acquisition);
     } catch {
@@ -547,15 +570,15 @@ export class AnalyticsController {
   }
 
   private persistAttribution(): void {
-    if (!this.host.session) return;
-    if (!this.analyticsAllowed() && !this.marketingAllowed()) {
+    if (!this.host.session || isCollectionPath(this.currentPath())) return;
+    if (!this.analyticsConsented() && !this.marketingConsented()) {
       this.host.session.remove(ATTRIBUTION_KEY);
       return;
     }
     const stored: Acquisition = {
-      utm: this.analyticsAllowed() ? this.acquisition.utm : {},
-      landingPath: this.analyticsAllowed() ? this.acquisition.landingPath : undefined,
-      ...(this.marketingAllowed()
+      utm: this.analyticsConsented() ? this.acquisition.utm : {},
+      landingPath: this.analyticsConsented() ? this.acquisition.landingPath : undefined,
+      ...(this.marketingConsented()
         ? {
             gclid: this.acquisition.gclid,
             fbclid: this.acquisition.fbclid,

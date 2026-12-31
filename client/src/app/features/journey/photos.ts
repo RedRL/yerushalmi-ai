@@ -419,7 +419,7 @@ export class Photos extends View {
       this.resetCopy();
       p.token = revoke ? undefined : r.token;
       p.expires = r.expires || null;
-      if (!revoke) this.analytics.track('link_generated', { experience: p.experience });
+      if (!revoke) this.analytics.track('link_generated', { experience: p.experience, product_id: p.product });
     });
   }
   copyState: '' | 'copied' | 'failed' = '';
@@ -752,6 +752,12 @@ export class Photos extends View {
     this.queue = this.queue.filter((item) => !item.done);
     if (!p) await this.refreshGuest();
     if (p) {
+      const added = items.filter(item => item.done).length;
+      const failed = items.filter(item => item.failed).length;
+      if (added || failed)
+        this.analytics.track('photo_upload_result', {
+          experience: p.experience, product_id: p.product, files_added: added, files_failed: failed,
+        });
       if (paused === 401) {
         this.expired.emit();
         return;

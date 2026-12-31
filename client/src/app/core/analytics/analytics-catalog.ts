@@ -8,6 +8,9 @@ export type AnalyticsEventName =
   | 'inquiry_started'
   | 'duration_selected'
   | 'area_accessed'
+  | 'project_opened'
+  | 'login_code_requested'
+  | 'photo_upload_result'
   | 'photo_collection_started'
   | 'photo_collection_completed'
   | 'link_generated'
@@ -59,6 +62,9 @@ export const ANALYTICS_CATALOG: Record<AnalyticsEventName, AnalyticsEventSpec> =
   inquiry_started: { ga4:true, meta:null, conversion:'no' },
   duration_selected: { ga4:true, meta:null, conversion:'no' },
   area_accessed: { ga4:true, meta:null, conversion:'no' },
+  project_opened: { ga4:true, meta:null, conversion:'no' },
+  login_code_requested: { ga4:true, meta:null, conversion:'no' },
+  photo_upload_result: { ga4:true, meta:null, conversion:'no' },
   photo_collection_started: { ga4:true, meta:null, conversion:'no' },
   photo_collection_completed: { ga4:true, meta:null, conversion:'no' },
   link_generated: { ga4:true, meta:null, conversion:'no' },

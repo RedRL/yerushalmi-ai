@@ -193,6 +193,63 @@ describe('analytics controller', () => {
     expect(ANALYTICS_CATALOG.configurator_entry.conversion).toBe('no');
   });
 
+  it('does not allow unrecognized parameters or caller-supplied URLs to leak private data', () => {
+    const controller = new AnalyticsController(host({ analyticsPolicy: 'notice-only', marketingPolicy: 'notice-only' }));
+    controller.start();
+    controller.track('video_open', { content_id: 'babylicious', private_field: 'Private Name', page_location: 'https://example.org/private', page_path: '/private', placement: 'sent to person@example.com' });
+    expect(controller.dispatched[0]?.params).toMatchObject({ page_path: '/clips', page_location: 'https://yerushalmi.ai/clips', content_id: 'babylicious' });
+    expect(JSON.stringify(controller.dispatched)).not.toMatch(/Private Name|example.org|person@example.com/);
+  });
+
+  it('suspends Meta in personal areas and both providers on collection routes, then resumes public tracking', async () => {
+    let path = '/clips';
+    const delivered: DeliveredEvent[] = [];
+    const controller = new AnalyticsController(host({ path: () => path, transport: deferredTransport({ delivered }) }));
+    controller.start();
+    controller.acceptAll();
+    controller.noteNavigation({ id: 1, path });
+    await settle();
+    path = '/weddings/projects/private-reference?token=secret';
+    controller.noteNavigation({ id: 2, path });
+    controller.track('project_opened', { experience: 'weddings', product_id: 'song_only' });
+    expect(delivered.filter(e => e.destination === 'meta')).toHaveLength(1);
+    expect(delivered.find(e => e.name === 'project_opened')?.params['page_location']).toBe('https://yerushalmi.ai/weddings/projects');
+    path = '/collect#private-collection-token';
+    controller.noteNavigation({ id: 3, path });
+    const before = delivered.length;
+    controller.track('photo_collection_completed');
+    expect(delivered).toHaveLength(before);
+    expect(controller.uiState().banner).toBe('hidden');
+    path = '/weddings';
+    controller.noteNavigation({ id: 4, path });
+    expect(delivered.filter(e => e.destination === 'meta' && e.name === 'PageView')).toHaveLength(2);
+    expect(JSON.stringify(delivered)).not.toMatch(/private-reference|token=secret|private-collection-token/);
+  });
+
+  it('does not load either provider on a direct collection visit, even with stored consent', async () => {
+    const local = storage();
+    const granted = new AnalyticsController(host({ local }));
+    granted.start();
+    granted.acceptAll();
+    const delivered: DeliveredEvent[] = [];
+    const controller = new AnalyticsController(host({ local, initialPath: '/collect', path: () => '/collect', transport: deferredTransport({ delivered }) }));
+    controller.start();
+    controller.noteNavigation({ id: 1, path: '/collect#secret' });
+    await settle();
+    expect(controller.dispatched).toEqual([]);
+    expect(delivered).toEqual([]);
+  });
+
+  it('includes UTMs but not gclid when only analytics consent is granted', () => {
+    const controller = new AnalyticsController(host({ initialSearch: '?utm_source=instagram&gclid=abcDEF123456' }));
+    controller.start();
+    controller.noteNavigation({ id: 1, path: '/clips' });
+    controller.savePreferences(true, false);
+    const page = controller.dispatched.find(e => e.name === 'page_view');
+    expect(page?.params['page_location']).toContain('utm_source=instagram');
+    expect(page?.params['page_location']).not.toContain('gclid');
+  });
+
   it('attributes the same film to the route, not the content id', () => {
     expect(pageNameFromPath('/clips')).toBe('clips');
     expect(pageNameFromPath('/weddings')).toBe('weddings');

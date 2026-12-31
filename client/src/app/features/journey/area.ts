@@ -312,6 +312,7 @@ export class Area extends View {
         return;
       }
       this.demoCode = response.demoCode ?? '';
+      if (!verify) this.analytics.track('login_code_requested', { experience: this.home === '/weddings' ? 'weddings' : 'clips' });
       this.sent = true;
       this.code = '';
       if (verify) {
@@ -350,6 +351,7 @@ export class Area extends View {
     });
   }
   open(p: Project) {
+    this.analytics.track('project_opened', { experience: p.experience, product_id: p.product });
     window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
     this.showExperience(p.experience);
     this.current = p;

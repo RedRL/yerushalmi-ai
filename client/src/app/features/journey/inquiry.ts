@@ -95,6 +95,7 @@ export class ConfiguratorComponent extends View {
       couponApplied,
       consent,
       started,
+      inquiryStarted,
       selectedOccasion,
       occasion,
       customOccasion,
@@ -112,6 +113,7 @@ export class ConfiguratorComponent extends View {
         couponApplied,
         consent,
         started,
+        inquiryStarted,
         selectedOccasion,
         occasion,
         customOccasion,
@@ -151,7 +153,7 @@ export class ConfiguratorComponent extends View {
       if (!saved || !this.products.includes(saved.product) || !saved.fields) return;
       const defaults = this.snapshot().fields;
       for (const key of Object.keys(defaults) as (keyof typeof defaults)[]) {
-        if (key === 'started' || typeof saved.fields[key] !== typeof defaults[key]) continue;
+        if (key === 'started' || key === 'inquiryStarted' || typeof saved.fields[key] !== typeof defaults[key]) continue;
         if (saved.experience !== this.experience && (key === 'occasion' || key === 'selectedOccasion'))
           continue;
         Object.assign(this, { [key]: saved.fields[key] });
@@ -159,13 +161,10 @@ export class ConfiguratorComponent extends View {
       this.notesOpen = saved.notesOpen === true;
       this.choice.beginWithPackage(saved.product);
       this.started = true;
-      this.inquiryStarted = !!(
-        saved.fields.name ||
-        saved.fields.phone ||
-        saved.fields.email ||
-        saved.fields.description ||
-        saved.fields.occasion
-      );
+      // A saved product means the old draft already started; newer drafts
+      // preserve the actual flag even across the clips/weddings handoff.
+      this.inquiryStarted = saved.fields.inquiryStarted === undefined
+        ? true : saved.fields.inquiryStarted === true;
       this.analytics.track('configurator_entry', {
         experience: this.experience,
         product_id: saved.product,
@@ -378,6 +377,8 @@ export class ConfiguratorComponent extends View {
     this.markInquiryStarted();
     this.analytics.track('select_product', {
       product_id: p,
+      experience: this.experience,
+      list_price_ils: p === 'premium' ? premium.sale : findPackage(p).introPrice,
       entry: 'configurator_card',
     });
   }
@@ -457,6 +458,7 @@ export class ConfiguratorComponent extends View {
     const product = this.product;
     if (!product || this.busy() || this.result()) return;
     this.markInquiryStarted();
+    const page = this.analytics.capturePage('configurator');
     this.analytics.track('configurator_submit_attempt', {
       experience: this.experience,
       product_id: product,
@@ -524,7 +526,7 @@ export class ConfiguratorComponent extends View {
             has_video: product !== 'song_only',
             coupon_applied: !!data.coupon,
           },
-          { eventId: String(r.reference) },
+          { page, eventId: crypto.randomUUID() },
         );
       setTimeout(() => {
         scrollToConfigurator();
@@ -533,7 +535,7 @@ export class ConfiguratorComponent extends View {
     } catch (failure) {
       if (this.result()) return;
       this.error.set(this.failureMessage(failure));
-      this.analytics.track('lead_submit_failed');
+      this.analytics.track('lead_submit_failed', { experience: this.experience, product_id: product }, { page });
     } finally {
       this.busy.set(false);
     }

@@ -1,4 +1,4 @@
-import { isPersonalValue, navigationPath } from './analytics-sanitize';
+import { isPersonalValue, navigationPath, analyticsPath } from './analytics-sanitize';
 
 export interface CampaignTouch {
   source?: string;
@@ -95,11 +95,11 @@ export function mergeFirstTouch(current: Acquisition | null, incoming: Acquisiti
 }
 
 export function noteLandingPath(acquisition: Acquisition, path: string): Acquisition {
-  const clean = navigationPath(path);
+  const clean = analyticsPath(path);
   if (acquisition.landingPath && acquisition.landingPath !== '/' && acquisition.landingPath !== '') {
     return acquisition;
   }
-  if (clean === '/' || clean === '') return acquisition;
+  if (pageNameBlocked(clean)) return acquisition;
   return { ...acquisition, landingPath: clean };
 }
 

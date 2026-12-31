@@ -41,7 +41,7 @@ export class AnalyticsService {
     }
     const analytics = environment.analytics;
     this.controller = new AnalyticsController({
-      enabled: analytics.enabled && location.pathname !== '/collect',
+      enabled: analytics.enabled,
       showNotice: true,
       ga4MeasurementId: analytics.ga4MeasurementId,
       metaPixelId: analytics.metaPixelId,

@@ -17,7 +17,7 @@ function setup() {
     providers: [
       provideRouter([]),
       PackageChoice,
-      { provide: AnalyticsService, useValue: { track, leadRecord: () => undefined } },
+      { provide: AnalyticsService, useValue: { track, capturePage: () => null, leadRecord: () => undefined } },
       { provide: CONFIGURATOR_EXPERIENCE_MODE, useValue: 'weddings' },
     ],
   });
@@ -121,6 +121,7 @@ it('keeps one request key on retry and sends one lead event without private data
     product_id: 'song_only',
   });
   expect(JSON.stringify(track.mock.calls)).not.toContain(c.name);
+  expect(JSON.stringify(track.mock.calls)).not.toContain('10001');
 });
 it('separates configurator entry from the first inquiry change and skips recounting a restored draft', () => {
   setup();

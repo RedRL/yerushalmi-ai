@@ -1,5 +1,5 @@
 import type { AnalyticsTransport } from './analytics-controller';
-import type { AnalyticsParamValue } from './analytics-sanitize';
+import { analyticsPath, type AnalyticsParamValue } from './analytics-sanitize';
 import { clearFirstPartyTrackingCookies } from './tracking-cookies';
 
 interface GtagWindow extends Window {
@@ -124,7 +124,15 @@ export class BrowserAnalyticsTransport implements AnalyticsTransport {
   gaEvent(name: string, params: Record<string, AnalyticsParamValue>, options?: { eventId?: string }): void {
     if (!this.gaConsented) return;
     const win = window as GtagWindow;
-    win.gtag?.('event', name, options?.eventId ? { ...params, event_id: options.eventId } : params);
+    // Never forward raw document URLs/referrers: private links can carry tokens.
+    let page_referrer = '';
+    try {
+      const referrer = new URL(document.referrer);
+      if (referrer.protocol === 'https:' || referrer.protocol === 'http:')
+        page_referrer = referrer.origin === window.location.origin
+          ? referrer.origin + analyticsPath(referrer.pathname) : referrer.origin;
+    } catch { /* No referrer. */ }
+    win.gtag?.('event', name, { ...params, page_referrer, ...(options?.eventId ? { event_id: options.eventId } : {}) });
   }
 
   metaEvent(
