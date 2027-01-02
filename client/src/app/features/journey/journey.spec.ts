@@ -24,6 +24,8 @@ function setup() {
 }
 afterEach(() => {
   localStorage.removeItem('yerushalmi.inquiry.v1');
+  localStorage.removeItem('yerushalmi.photo-report.v1');
+  localStorage.removeItem('yerushalmi.materials-report.v1');
   document.documentElement.classList.remove('weddings-theme');
   history.replaceState(null, '', '/');
   vi.unstubAllGlobals();
@@ -117,10 +119,30 @@ it('keeps one request key on retry and sends one lead event without private data
   expect(track.mock.calls.filter((x) => x[0] === 'generate_lead')).toHaveLength(1);
   expect(track.mock.calls.find((x) => x[0] === 'generate_lead')?.[1]).toMatchObject({
     quoted_price_ils: 180,
-    value: 180,
     product_id: 'song_only',
   });
   expect(JSON.stringify(track.mock.calls)).not.toContain(c.name);
+  expect(track.mock.calls.find((x) => x[0] === 'generate_lead')?.[2]?.eventId).not.toBe('10001');
+});
+it('reports a lead after a lost success response and a created=false retry', async () => {
+  setup();
+  const fetch = vi
+    .fn()
+    .mockRejectedValueOnce(new TypeError('Failed to fetch'))
+    .mockResolvedValueOnce(Response.json({ reference: '10001', total: 180, created: false }));
+  vi.stubGlobal('fetch', fetch);
+  const c = TestBed.createComponent(ConfiguratorComponent).componentInstance;
+  c.select('song_only');
+  c.name = 'Private Name';
+  c.email = 'test@example.test';
+  c.phone = '0501234567';
+  c.consent = true;
+  c.flexible = true;
+  await c.submit();
+  expect(c.result()).toBeNull();
+  await c.submit();
+  expect(track.mock.calls.filter((x) => x[0] === 'generate_lead')).toHaveLength(1);
+  expect(JSON.stringify(track.mock.calls)).not.toContain('10001');
 });
 it('separates configurator entry from the first inquiry change and skips recounting a restored draft', () => {
   setup();
@@ -131,6 +153,8 @@ it('separates configurator entry from the first inquiry change and skips recount
   expect(track.mock.calls.filter((x) => x[0] === 'inquiry_started')).toHaveLength(0);
   first.select('song_only');
   first.markInquiryStarted();
+  const names = track.mock.calls.map((x) => x[0]);
+  expect(names.indexOf('select_product')).toBeLessThan(names.indexOf('inquiry_started'));
   expect(track.mock.calls.filter((x) => x[0] === 'inquiry_started')).toHaveLength(1);
   expect(track.mock.calls.find((x) => x[0] === 'select_product')?.[1]).toMatchObject({
     product_id: 'song_only',
@@ -138,6 +162,8 @@ it('separates configurator entry from the first inquiry change and skips recount
   });
   first.name = 'Draft Name';
   first.persistDraft();
+  first.select('premium');
+  expect(track.mock.calls.filter((x) => x[0] === 'inquiry_started')).toHaveLength(1);
   track.mockClear();
   const restored = TestBed.createComponent(ConfiguratorComponent).componentInstance;
   restored.start();
@@ -147,6 +173,47 @@ it('separates configurator entry from the first inquiry change and skips recount
     resumed: true,
     product_id: 'song_only',
   });
+});
+it('starts an inquiry from a field change before a package is chosen', () => {
+  setup();
+  const c = TestBed.createComponent(ConfiguratorComponent).componentInstance;
+  c.start();
+  c.markInquiryStarted();
+  expect(track.mock.calls.filter((x) => x[0] === 'inquiry_started')).toHaveLength(1);
+  expect(track.mock.calls.find((x) => x[0] === 'inquiry_started')?.[1]).toMatchObject({
+    experience: 'weddings',
+  });
+  expect(track.mock.calls.find((x) => x[0] === 'inquiry_started')?.[1].product_id).toBeUndefined();
+  c.select('song_only');
+  expect(track.mock.calls.filter((x) => x[0] === 'inquiry_started')).toHaveLength(1);
+});
+it('reports photo milestones from stored timestamps and does not recount after deletion', async () => {
+  setup();
+  const c = TestBed.createComponent(Photos).componentInstance;
+  c.project = {
+    id: 'test',
+    status: 'inquiry',
+    count: 0,
+    experience: 'clips',
+    product: 'video_new_song',
+    photo_legacy: false,
+  } as Project;
+  const fetch = vi.fn(async (url: string) => {
+    if (String(url).endsWith('/photos'))
+      return Response.json({
+        photos: [],
+        photo_started_at: '2026-01-02T00:00:00.000Z',
+        photo_completed_at: '2026-01-02T01:00:00.000Z',
+        photo_legacy: false,
+      });
+    return Response.json({});
+  });
+  vi.stubGlobal('fetch', fetch);
+  await c.refresh();
+  await c.refresh();
+  expect(track.mock.calls.filter((x) => x[0] === 'photo_collection_started')).toHaveLength(1);
+  expect(track.mock.calls.filter((x) => x[0] === 'photo_collection_completed')).toHaveLength(1);
+  c.ngOnDestroy();
 });
 it('records a blocked submit without sending field values', async () => {
   setup();

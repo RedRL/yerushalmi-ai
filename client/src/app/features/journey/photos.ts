@@ -211,7 +211,6 @@ export class Photos extends View {
     }
     window.open(web, '_blank', 'noopener,noreferrer');
   }
-  private photoBaseline?: number;
   private syncTimer?: ReturnType<typeof setInterval>;
   private readonly syncVisible = () => this.syncPhotos();
   get contributors() {
@@ -294,7 +293,22 @@ export class Photos extends View {
   }
   async refresh(background = false) {
     const p = this.project!;
-    const list = await api<Photo[]>('photos', { id: p.id });
+    const payload = await api<
+      Photo[] | {
+        photos: Photo[];
+        photo_started_at?: string | null;
+        photo_completed_at?: string | null;
+        photo_legacy?: boolean;
+        materials_submitted_at?: string | null;
+      }
+    >('photos', { id: p.id });
+    const list = Array.isArray(payload) ? payload : (payload.photos ?? []);
+    if (!Array.isArray(payload)) {
+      p.photo_started_at = payload.photo_started_at;
+      p.photo_completed_at = payload.photo_completed_at;
+      p.photo_legacy = payload.photo_legacy;
+      p.materials_submitted_at = payload.materials_submitted_at;
+    }
     if (this.destroyed || (background && this.busy)) return;
     const previous = new Map(this.photos.map((ph) => [ph.id, ph]));
     for (const ph of list) {
@@ -319,23 +333,41 @@ export class Photos extends View {
     void this.previews(list);
   }
   private notePhotoProgress(p: Project) {
-    const count = p.count ?? 0;
-    if (this.photoBaseline === undefined) {
-      this.photoBaseline = count;
-      return;
+    if (p.photo_legacy) return;
+    const key = 'yerushalmi.photo-report.v1';
+    let reported: Record<string, { started?: string; completed?: string }> = {};
+    try {
+      reported = JSON.parse(localStorage.getItem(key) || '{}');
+    } catch {}
+    const current = reported[p.id] ?? {};
+    if (p.photo_started_at && !current.started) {
+      current.started = crypto.randomUUID();
+      this.analytics.track(
+        'photo_collection_started',
+        {
+          experience: p.experience,
+          product_id: p.product,
+        },
+        { eventId: current.started },
+      );
     }
-    const previous = this.photoBaseline;
-    this.photoBaseline = count;
-    if (!previous && count)
-      this.analytics.track('photo_collection_started', {
-        experience: p.experience,
-        product_id: p.product,
-      });
-    if (p.limits?.min && previous < p.limits.min && count >= p.limits.min)
-      this.analytics.track('photo_collection_completed', {
-        experience: p.experience,
-        product_id: p.product,
-      });
+    if (p.photo_completed_at && !current.completed) {
+      current.completed = crypto.randomUUID();
+      this.analytics.track(
+        'photo_collection_completed',
+        {
+          experience: p.experience,
+          product_id: p.product,
+        },
+        { eventId: current.completed },
+      );
+    }
+    if (current.started || current.completed) {
+      reported[p.id] = current;
+      try {
+        localStorage.setItem(key, JSON.stringify(reported));
+      } catch {}
+    }
   }
   private previewing = new Set<string>();
   private previewRetry = new Map<string, number>();

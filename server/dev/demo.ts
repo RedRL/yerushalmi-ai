@@ -24,7 +24,7 @@ async function main() {
   if (mail && !env.isEmailConfigured) throw Error('Set RESEND_API_KEY, CONTACT_EMAIL and EMAIL_FROM in server/.env');
   const { createJourney } = await import('../src/journey/router');
   const { Failure } = await import('../src/journey/auth');
-  const { issueLoginCode, verifyLoginCode } = await import('../src/journey/codes');
+  const { currentLoginCode, issueLoginCode, verifyLoginCode } = await import('../src/journey/codes');
   const { email } = await import('../src/journey/model');
   const { storage } = await import('../src/journey/storage');
   const { healthRouter } = await import('../src/routes/health.routes');
@@ -35,6 +35,7 @@ async function main() {
   await sql.exec(readFileSync('migrations/004_submission_receipt.sql', 'utf8'));
   await sql.exec(readFileSync('migrations/005_login_codes.sql', 'utf8'));
   await sql.exec(readFileSync('migrations/006_random_reference.sql', 'utf8'));
+  await sql.exec(readFileSync('migrations/007_journey_milestones.sql', 'utf8'));
   function adapter(connection: PGlite | Transaction) {
     return {
       async query(statement: string, args?: unknown[]) {
@@ -89,7 +90,8 @@ async function main() {
     async login(req, res) {
       const address = email.parse(req.body.email);
       if (req.body.code === undefined) {
-        const code = await issueLoginCode(db, address);
+        const existing = mail ? '' : await currentLoginCode(db, address);
+        const code = existing || (await issueLoginCode(db, address));
         if (mail) {
           await send({
             to: [address],

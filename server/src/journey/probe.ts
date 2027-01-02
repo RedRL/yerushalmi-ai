@@ -14,6 +14,7 @@ export async function probe(pool: Pool) {
     where n.nspname='journey' and c.relname in ('profiles','projects','photos','links','jobs','details','login_codes')
     and c.relrowsecurity and exists(select from pg_policies where schemaname='journey' and tablename=c.relname and 'journey_server'=any(roles) and cmd='ALL')) as policies_ok,
   exists(select from information_schema.columns where table_schema='journey' and table_name='projects' and column_name='reference' and is_identity='NO') as reference_ok,
+  exists(select from information_schema.columns where table_schema='journey' and table_name='projects' and column_name='photo_started_at') as milestones_ok,
   exists(select from information_schema.columns where table_schema='journey' and table_name='links' and column_name='nonce') as nonce_ok,
   exists(select from pg_constraint where conrelid='journey.jobs'::regclass and conname='jobs_kind_check' and pg_get_constraintdef(oid) like '%submitted%') as receipt_ok`,
     query_timeout: 5000,

@@ -64,7 +64,7 @@ export class ConfiguratorComponent extends View {
   couponApplied = false;
   couponError = false;
   consent = false;
-  lastKey?: { hash: string; request: string };
+  lastKey?: { hash: string; request: string; eventId: string };
   started = false;
   inquiryStarted = false;
   busy = signal(false);
@@ -112,6 +112,7 @@ export class ConfiguratorComponent extends View {
         couponApplied,
         consent,
         started,
+        inquiryStarted: this.inquiryStarted,
         selectedOccasion,
         occasion,
         customOccasion,
@@ -151,7 +152,7 @@ export class ConfiguratorComponent extends View {
       if (!saved || !this.products.includes(saved.product) || !saved.fields) return;
       const defaults = this.snapshot().fields;
       for (const key of Object.keys(defaults) as (keyof typeof defaults)[]) {
-        if (key === 'started' || typeof saved.fields[key] !== typeof defaults[key]) continue;
+        if (key === 'started' || key === 'inquiryStarted' || typeof saved.fields[key] !== typeof defaults[key]) continue;
         if (saved.experience !== this.experience && (key === 'occasion' || key === 'selectedOccasion'))
           continue;
         Object.assign(this, { [key]: saved.fields[key] });
@@ -159,13 +160,15 @@ export class ConfiguratorComponent extends View {
       this.notesOpen = saved.notesOpen === true;
       this.choice.beginWithPackage(saved.product);
       this.started = true;
-      this.inquiryStarted = !!(
-        saved.fields.name ||
-        saved.fields.phone ||
-        saved.fields.email ||
-        saved.fields.description ||
-        saved.fields.occasion
-      );
+      this.inquiryStarted =
+        saved.fields.inquiryStarted === true ||
+        !!(
+          saved.fields.name ||
+          saved.fields.phone ||
+          saved.fields.email ||
+          saved.fields.description ||
+          saved.fields.occasion
+        );
       this.analytics.track('configurator_entry', {
         experience: this.experience,
         product_id: saved.product,
@@ -374,12 +377,13 @@ export class ConfiguratorComponent extends View {
     });
   }
   select(p: Product) {
+    this.start();
     this.choice.beginWithPackage(p);
-    this.markInquiryStarted();
     this.analytics.track('select_product', {
       product_id: p,
       entry: 'configurator_card',
     });
+    this.markInquiryStarted();
   }
   readonly datePicker = viewChild(EventDate);
   get missingFields() {
@@ -490,12 +494,23 @@ export class ConfiguratorComponent extends View {
         ),
       ).join('.');
       let request = this.lastKey?.hash === hash ? this.lastKey.request : (crypto.randomUUID() as string);
+      let eventId =
+        this.lastKey?.hash === hash && this.lastKey.eventId
+          ? this.lastKey.eventId
+          : (crypto.randomUUID() as string);
+      let pendingRetry = this.lastKey?.hash === hash && !!this.lastKey.eventId;
       try {
         const saved = JSON.parse(sessionStorage.getItem('lead-key') || 'null');
-        if (saved?.hash === hash) request = saved.request;
-        sessionStorage.setItem('lead-key', JSON.stringify({ hash, request }));
+        if (saved?.hash === hash) {
+          request = saved.request;
+          if (typeof saved.eventId === 'string' && saved.eventId) {
+            eventId = saved.eventId;
+            pendingRetry = true;
+          }
+        }
+        sessionStorage.setItem('lead-key', JSON.stringify({ hash, request, eventId }));
       } catch {}
-      this.lastKey = { hash, request };
+      this.lastKey = { hash, request, eventId };
       const r = await api<{ reference: string; total: number; limits: Limits | null; created: boolean }>(
         'inquiries',
         {
@@ -512,19 +527,17 @@ export class ConfiguratorComponent extends View {
       } catch {
         this.storageFailed = true;
       }
-      if (r.created)
+      if (r.created || pendingRetry)
         this.analytics.track(
           'generate_lead',
           {
             experience: this.experience,
             product_id: product,
-            value: r.total,
             quoted_price_ils: r.total,
-            currency: 'ILS',
             has_video: product !== 'song_only',
             coupon_applied: !!data.coupon,
           },
-          { eventId: String(r.reference) },
+          { eventId },
         );
       setTimeout(() => {
         scrollToConfigurator();

@@ -192,6 +192,7 @@ export function createJourney({ db, transaction, user, login, logout, drain } = 
         ]);
         const { rows } = await c.query(
           `select p.id,p.reference,p.experience,p.product,p.occasion,to_char(p.event_date,'YYYY-MM-DD') as date,p.duration,p.description,p.estimate,p.confirmed,p.payment,p.status,
+ p.photo_started_at,p.photo_completed_at,p.photo_legacy,p.materials_submitted_at,
  d.data,d.version,d.updated_at, l.expires,l.nonce,
  (select count(*)::int from journey.photos where project=p.id) as count
  from journey.projects p join journey.details d on d.project=p.id left join journey.links l on l.project=p.id and not l.revoked and l.expires>now()
@@ -283,9 +284,10 @@ export function createJourney({ db, transaction, user, login, logout, drain } = 
         const count = await photoCount(c, p.id);
         if (d.version !== req.body.version || missing(p, d.data, count).length)
           throw new Failure(409);
-        await c.query("update journey.projects set status='ready',updated_at=now() where id=$1", [
-          p.id,
-        ]);
+        await c.query(
+          "update journey.projects set status='ready',materials_submitted_at=coalesce(materials_submitted_at,now()),updated_at=now() where id=$1",
+          [p.id],
+        );
         await c.query('update journey.links set revoked=true where project=$1', [p.id]);
         await c.query(
           "insert into journey.jobs(project,kind) values($1,'ready'),($1,'submitted')",
@@ -315,6 +317,17 @@ export function createJourney({ db, transaction, user, login, logout, drain } = 
       }),
     ),
   );
+  async function notePhotoMilestones(c: PoolClient, p: Project) {
+    const count = await photoCount(c, p.id);
+    const min = limits(p)?.min ?? null;
+    await c.query(
+      `update journey.projects set
+        photo_started_at = coalesce(photo_started_at, case when $2 > 0 then now() end),
+        photo_completed_at = coalesce(photo_completed_at, case when $3::int is not null and $2 >= $3 then now() end)
+       where id=$1`,
+      [p.id, count, min],
+    );
+  }
   async function photoCount(c: PoolClient, id: string) {
     return (await c.query('select count(*)::int n from journey.photos where project=$1', [id]))
       .rows[0].n;
@@ -482,6 +495,7 @@ export function createJourney({ db, transaction, user, login, logout, drain } = 
             job.id,
           ]);
           if (!removed.rowCount) throw new Failure(409);
+          await notePhotoMilestones(c, p);
         }
       });
       void previewOf(key, image.bytes).catch(() => undefined);
@@ -493,13 +507,21 @@ export function createJourney({ db, transaction, user, login, logout, drain } = 
     route((req) =>
       owned(
         req,
-        async (c, p) =>
-          (
+        async (c, p) => {
+          const photos = (
             await c.query(
               'select id,version,filename,note,contributor,shared,favorite,position from journey.photos where project=$1 order by position,created_at',
               [p.id],
             )
-          ).rows,
+          ).rows;
+          const milestones = (
+            await c.query(
+              'select photo_started_at,photo_completed_at,photo_legacy,materials_submitted_at from journey.projects where id=$1',
+              [p.id],
+            )
+          ).rows[0];
+          return { photos, ...milestones };
+        },
         false,
       ),
     ),

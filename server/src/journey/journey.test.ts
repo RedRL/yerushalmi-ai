@@ -48,6 +48,7 @@ beforeAll(async () => {
   await sql.exec(readFileSync("migrations/004_submission_receipt.sql", "utf8"));
   await sql.exec(readFileSync("migrations/005_login_codes.sql", "utf8"));
   await sql.exec(readFileSync("migrations/006_random_reference.sql", "utf8"));
+  await sql.exec(readFileSync("migrations/007_journey_milestones.sql", "utf8"));
   await sql.query("insert into auth.users values($1),($2)", [owner, other]);
   await sql.exec(
     "create role journey_server login noinherit connection limit 12;",
@@ -380,9 +381,10 @@ it("persists once, enforces ownership, version, link scope, real image bytes and
     post("photo", meta, "", png),
     post("photo", meta, "", png),
   ]);
-  const photos = await post("photos", { id }, "owner");
+  const photos = (await post("photos", { id }, "owner")).photos;
   expect(photos).toHaveLength(1);
   expect(photos[0].shared).toBe(true);
+  expect((await post("photos", { id }, "owner")).photo_started_at).toBeTruthy();
   const previews = await post("previews", { id, photos: [photos[0].id, randomUUID()] }, "owner");
   expect(Object.keys(previews)).toEqual([photos[0].id]);
   expect((await sharp(Buffer.from(previews[photos[0].id], "base64")).metadata()).format).toBe("jpeg");
@@ -412,7 +414,8 @@ it("persists once, enforces ownership, version, link scope, real image bytes and
     { id, photo: photos[0].id, version: 1, remove: true },
     "owner",
   );
-  expect(await post("photos", { id }, "owner")).toEqual([]);
+  expect((await post("photos", { id }, "owner")).photos).toEqual([]);
+  expect((await post("photos", { id }, "owner")).photo_started_at).toBeTruthy();
   await sql.query("update journey.links set expires=now()-interval '1 minute'");
   expect(await post("collection", { token })).toBe(403);
   const next = await post("link", { id }, "owner");
@@ -425,7 +428,7 @@ it("persists once, enforces ownership, version, link scope, real image bytes and
   expect(
     await post("photo", { ...meta, id, token: undefined }, "owner", png),
   ).toBe(422);
-  const entries = await post("photos", { id }, "owner");
+  const entries = (await post("photos", { id }, "owner")).photos;
   const ordered = [entries[3].id, entries[1].id];
   expect(
     await post(
@@ -448,6 +451,10 @@ it("persists once, enforces ownership, version, link scope, real image bytes and
   );
   const finalLink = await post("link", { id }, "owner");
   expect(await post("finish", { id, version: 2 }, "owner")).toEqual({});
+  expect(
+    (await sql.query("select materials_submitted_at from journey.projects where id=$1", [id]))
+      .rows[0].materials_submitted_at,
+  ).toBeTruthy();
   expect(
     (
       await sql.query(

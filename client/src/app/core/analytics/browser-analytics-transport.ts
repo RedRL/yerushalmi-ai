@@ -75,11 +75,17 @@ export class BrowserAnalyticsTransport implements AnalyticsTransport {
     // is set before js. The later config flag alone does not stop that hit.
     win.gtag('set', 'send_page_view', false);
     win.gtag('js', new Date());
+    const debugMode =
+      new URLSearchParams(window.location.search).get('debug_mode') === 'true' ||
+      window.sessionStorage.getItem('yerushalmi.ga_debug') === '1';
+    if (debugMode) window.sessionStorage.setItem('yerushalmi.ga_debug', '1');
     win.gtag('config', measurementId, {
       send_page_view: false,
       allow_google_signals: false,
       allow_ad_personalization_signals: false,
+      debug_mode: debugMode,
     });
+    if (debugMode) win.gtag('set', { debug_mode: true });
     const status = await loadScript(`https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(measurementId)}`);
     if (status === 'blocked') win.__yerushalmiGa = false;
     return status;

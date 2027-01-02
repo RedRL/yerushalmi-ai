@@ -84,6 +84,11 @@ export function sanitizeTrackedUrl(input: string, options: { includeGclid?: bool
   }
 }
 
+export function isCollectionPath(path: string): boolean {
+  const clean = navigationPath(path);
+  return clean === '/collect' || clean.startsWith('/collect/');
+}
+
 export function navigationPath(url: string): string {
   const path = url.split('?')[0]?.split('#')[0] || '/';
   if (!path.startsWith('/')) return `/${path}`;

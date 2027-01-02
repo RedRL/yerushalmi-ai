@@ -106,12 +106,24 @@ export class ContactSectionComponent {
 
     try {
       const value = this.form.getRawValue();
+      const payload = {
+        name: value.name.trim(),
+        phone: value.phone.trim(),
+        email: value.email.trim(),
+        message: value.message.trim(),
+      };
+      const hash = Array.from(
+        new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(JSON.stringify(payload)))),
+      ).join('.');
+      let eventId = crypto.randomUUID();
+      try {
+        const saved = JSON.parse(sessionStorage.getItem('contact-key') || 'null');
+        if (saved?.hash === hash && typeof saved.eventId === 'string' && saved.eventId) eventId = saved.eventId;
+        sessionStorage.setItem('contact-key', JSON.stringify({ hash, eventId }));
+      } catch {}
       const response = await firstValueFrom(
         this.contactApi.submitMessage({
-          name: value.name.trim(),
-          phone: value.phone.trim(),
-          email: value.email.trim(),
-          message: value.message.trim(),
+          ...payload,
           attribution: page ? this.analytics.leadRecord(page.page_path) : undefined,
         }),
       );
@@ -119,8 +131,11 @@ export class ContactSectionComponent {
       this.analytics.track(
         'contact_request',
         { page_section: 'contact' },
-        { page, eventId: response.data.messageId, section: 'contact' },
+        { page, eventId, section: 'contact' },
       );
+      try {
+        sessionStorage.removeItem('contact-key');
+      } catch {}
       this.form.reset({ name: '', phone: '', email: '', message: '' });
     } catch (error) {
       this.submitError.set(error instanceof Error ? error.message : this.i18n.t('simpleContact.failed'));

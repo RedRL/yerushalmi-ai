@@ -5,6 +5,7 @@ import { pipeline } from 'node:stream/promises';
 import { createRemoteJWKSet, jwtVerify } from 'jose';
 import { db } from './db';
 import { storage, digest } from './storage';
+import { journeyReport } from './report';
 
 export function staffConfig() {
   const {
@@ -47,6 +48,36 @@ const cell = (value: unknown) => {
 };
 export const production = Router();
 let active = 0;
+async function staffAllowed(req: { hostname: string; get(name: string): string | undefined }) {
+  const config = staffConfig();
+  const token = req.get('Cf-Access-Jwt-Assertion');
+  return Boolean(
+    config &&
+      token &&
+      req.hostname === new URL(config.origin).hostname &&
+      (await verifyStaff(token, config).catch(() => false)),
+  );
+}
+production.get('/production/journey-report', async (req, res) => {
+  res.set({
+    'Cache-Control': 'private, no-store',
+    'X-Content-Type-Options': 'nosniff',
+    'Referrer-Policy': 'no-referrer',
+  });
+  if (!(await staffAllowed(req))) {
+    res.sendStatus(403);
+    return;
+  }
+  const to = req.query.to ? new Date(String(req.query.to)) : new Date();
+  const from = req.query.from
+    ? new Date(String(req.query.from))
+    : new Date(to.getTime() - 30 * 24 * 60 * 60 * 1000);
+  if (Number.isNaN(from.getTime()) || Number.isNaN(to.getTime()) || from >= to) {
+    res.sendStatus(400);
+    return;
+  }
+  res.json(await journeyReport(db, from, to));
+});
 production.get('/production/:id.zip', async (req, res) => {
   res.set({
     'Cache-Control': 'private, no-store',

@@ -84,13 +84,14 @@ describe('analytics controller', () => {
     controller.start();
     const page = controller.capturePage('configurator');
     path = '/weddings';
-    controller.track('generate_lead', { value: 1390, currency: 'ILS', product_id: 'video_new_song', coupon_applied: false }, { page: page ?? undefined, eventId: 'lead-1' });
-    controller.track('generate_lead', { value: 1, currency: 'ILS' }, { eventId: 'lead-1' });
+    controller.track('generate_lead', { quoted_price_ils: 1390, product_id: 'video_new_song', coupon_applied: false }, { page: page ?? undefined, eventId: 'lead-1' });
+    controller.track('generate_lead', { quoted_price_ils: 1 }, { eventId: 'lead-1' });
     const leads = controller.dispatched.filter((event) => event.name === 'generate_lead' && event.destination === 'ga4');
     expect(leads).toHaveLength(1);
     expect(leads[0]?.params['page_path']).toBe('/clips');
-    expect(leads[0]?.params['value']).toBe(1390);
-    expect(leads[0]?.params['currency']).toBe('ILS');
+    expect(leads[0]?.params['quoted_price_ils']).toBe(1390);
+    expect(leads[0]?.params['value']).toBeUndefined();
+    expect(leads[0]?.params['currency']).toBeUndefined();
   });
 
   it('does not treat notice acknowledgement as consent', () => {
@@ -556,6 +557,23 @@ describe('analytics delivery', () => {
     expect(entries).toHaveLength(1);
     expect(entries[0]?.params).toEqual({ page_path: '/clips', locale: 'he' });
     expect(delivered.some((event) => event.name === 'Lead' || event.name === 'Purchase')).toBe(false);
+  });
+
+  it('does not measure the collection path, including after in-app navigation', async () => {
+    let path = '/clips';
+    const controller = new AnalyticsController(host({ path: () => path, initialPath: '/clips' }));
+    controller.start();
+    controller.acceptAll();
+    controller.noteNavigation({ id: 1, path: '/clips' });
+    path = '/collect';
+    controller.noteNavigation({ id: 2, path: '/collect' });
+    controller.track('page_view');
+    controller.track('generate_lead', { value: 180, currency: 'ILS' }, { eventId: 'lead-1' });
+    expect(controller.dispatched.filter((event) => event.params['page_path'] === '/collect')).toEqual([]);
+    expect(controller.dispatched.some((event) => event.name === 'generate_lead')).toBe(false);
+    path = '/clips/projects';
+    controller.noteNavigation({ id: 3, path: '/clips/projects' });
+    expect(controller.dispatched.some((event) => event.params['page_path'] === '/clips/projects')).toBe(true);
   });
 });
 

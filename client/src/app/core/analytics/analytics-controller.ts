@@ -8,7 +8,7 @@ import {
   type LeadAttribution,
 } from './attribution';
 import { ANALYTICS_CATALOG, type AnalyticsEventName } from './analytics-catalog';
-import { navigationPath, pageNameFromPath, sanitizeParams, type AnalyticsParamValue } from './analytics-sanitize';
+import { isCollectionPath, navigationPath, pageNameFromPath, sanitizeParams, type AnalyticsParamValue } from './analytics-sanitize';
 import {
   acknowledgeNotice,
   bannerMode,
@@ -146,6 +146,18 @@ export class AnalyticsController {
 
   uiState(): AnalyticsUiState {
     const config = this.policyConfig();
+    if (this.collectionPaused()) {
+      return {
+        banner: 'hidden',
+        preferencesOpen: false,
+        bannerForced: false,
+        showSettings: false,
+        analyticsGranted: false,
+        marketingGranted: false,
+        analyticsChoiceRequired: config.analytics === 'consent-required',
+        marketingChoiceRequired: config.marketing === 'consent-required',
+      };
+    }
     return {
       banner: this.visibleBanner(config),
       preferencesOpen: this.preferencesOpen,
@@ -216,8 +228,13 @@ export class AnalyticsController {
     this.lastPagePath = path;
     this.acquisition = noteLandingPath(this.acquisition, path);
     this.persistAttribution();
+    if (this.collectionPaused()) {
+      this.applyProviderConsent();
+      return;
+    }
     if (!this.marketingAllowed()) this.host.transport.revokeMarketing();
     this.emitPageView(path);
+    void this.syncProviders();
   }
 
   track(
@@ -225,7 +242,7 @@ export class AnalyticsController {
     params: Record<string, AnalyticsParamValue | null | undefined> = {},
     options: { page?: PageSnapshot; eventId?: string; section?: string } = {},
   ): void {
-    if (!this.host.enabled) return;
+    if (!this.host.enabled || this.collectionPaused()) return;
     const spec = ANALYTICS_CATALOG[name];
     const page = options.page ?? this.capturePage(options.section);
     const eventId = options.eventId?.trim();
@@ -247,7 +264,12 @@ export class AnalyticsController {
     const occurredAt = Date.now();
     if (spec.ga4 && this.analyticsAllowed() && this.gaState !== 'blocked') {
       if (!this.pageViewAlreadyQueued('ga4', name)) {
-        const gaParams = name === 'page_view' ? this.gaPageViewParams(page, clean) : clean;
+        const gaParams =
+          name === 'page_view'
+            ? this.gaPageViewParams(page, clean)
+            : name === 'generate_lead'
+              ? withoutQuoteValue(clean)
+              : clean;
         this.dispatched.push({ name, destination: 'ga4', params: gaParams, eventId });
         this.enqueueGa({
           name,
@@ -311,12 +333,22 @@ export class AnalyticsController {
     return { analytics: this.host.analyticsPolicy, marketing: this.host.marketingPolicy };
   }
 
+  private collectionPaused(): boolean {
+    return isCollectionPath(this.lastPagePath ?? this.host.path() ?? this.host.initialPath);
+  }
+
   private analyticsAllowed(): boolean {
-    return providerActive(this.host.enabled, this.host.analyticsPolicy, this.consent.analytics);
+    return (
+      !this.collectionPaused() &&
+      providerActive(this.host.enabled, this.host.analyticsPolicy, this.consent.analytics)
+    );
   }
 
   private marketingAllowed(): boolean {
-    return providerActive(this.host.enabled, this.host.marketingPolicy, this.consent.marketing);
+    return (
+      !this.collectionPaused() &&
+      providerActive(this.host.enabled, this.host.marketingPolicy, this.consent.marketing)
+    );
   }
 
   private afterConsentChange(): void {
@@ -568,6 +600,13 @@ export class AnalyticsController {
   }
 }
 
+function withoutQuoteValue(params: Record<string, AnalyticsParamValue>): Record<string, AnalyticsParamValue> {
+  const rest = { ...params };
+  delete rest['value'];
+  delete rest['currency'];
+  return rest;
+}
+
 function choice(value: unknown): ConsentChoices['analytics'] {
   return value === 'granted' || value === 'denied' ? value : 'unset';
 }
@@ -578,8 +617,6 @@ function metaParameters(
 ): Record<string, AnalyticsParamValue> {
   if (name === 'generate_lead') {
     return sanitizeParams({
-      value: params['value'],
-      currency: 'ILS',
       content_ids: params['product_id'],
       content_type: 'product',
       page_path: params['page_path'],
@@ -592,8 +629,6 @@ function metaParameters(
   if (name === 'select_product') {
     return sanitizeParams({
       content_ids: params['product_id'],
-      value: params['list_price_ils'],
-      currency: 'ILS',
       page_path: params['page_path'],
     });
   }

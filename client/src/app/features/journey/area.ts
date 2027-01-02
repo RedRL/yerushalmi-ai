@@ -99,6 +99,10 @@ export interface Project {
   updated_at: string;
   data: Partial<Details>;
   missing: string[];
+  photo_started_at?: string | null;
+  photo_completed_at?: string | null;
+  photo_legacy?: boolean;
+  materials_submitted_at?: string | null;
 }
 @Component({
   imports: [EventDate, FormsModule, VideoFramePreviewComponent, Photos],
@@ -1080,14 +1084,39 @@ export class Area extends View {
     dialog.close();
     const p = this.current!;
     await this.run(async () => {
-      await api('finish', { id: p.id, version: p.version });
+      try {
+        await api('finish', { id: p.id, version: p.version });
+      } catch (failure) {
+        if (failure !== 409) throw failure;
+        const rows = await api<Project[]>('projects', { language: this.i.locale() });
+        const fresh = rows.find((row) => row.id === p.id);
+        if (fresh?.status !== 'ready') throw failure;
+      }
       p.status = 'ready';
       this.close();
-      this.analytics.track('materials_submitted', {
+      this.reportMaterialsSubmitted(p);
+    });
+  }
+  private reportMaterialsSubmitted(p: Project) {
+    const key = 'yerushalmi.materials-report.v1';
+    let reported: Record<string, string> = {};
+    try {
+      reported = JSON.parse(localStorage.getItem(key) || '{}');
+    } catch {}
+    if (reported[p.id]) return;
+    const eventId = crypto.randomUUID();
+    reported[p.id] = eventId;
+    try {
+      localStorage.setItem(key, JSON.stringify(reported));
+    } catch {}
+    this.analytics.track(
+      'materials_submitted',
+      {
         experience: p.experience,
         product_id: p.product,
-      });
-    });
+      },
+      { eventId },
+    );
   }
   status(p: Project) {
     return (

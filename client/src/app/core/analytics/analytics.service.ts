@@ -7,7 +7,7 @@ import { LocaleService } from '../i18n/locale.service';
 import { AnalyticsController, mapStorage, type AnalyticsUiState } from './analytics-controller';
 import type { AnalyticsEventName } from './analytics-catalog';
 import type { AnalyticsParamValue } from './analytics-sanitize';
-import { navigationPath } from './analytics-sanitize';
+import { isCollectionPath, navigationPath } from './analytics-sanitize';
 import type { LeadAttribution } from './attribution';
 import { BrowserAnalyticsTransport } from './browser-analytics-transport';
 import type { PageSnapshot } from './analytics-controller';
@@ -41,8 +41,8 @@ export class AnalyticsService {
     }
     const analytics = environment.analytics;
     this.controller = new AnalyticsController({
-      enabled: analytics.enabled && location.pathname !== '/collect',
-      showNotice: true,
+      enabled: analytics.enabled,
+      showNotice: !isCollectionPath(location.pathname),
       ga4MeasurementId: analytics.ga4MeasurementId,
       metaPixelId: analytics.metaPixelId,
       analyticsPolicy: analytics.analyticsPolicy,
