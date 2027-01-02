@@ -1,28 +1,24 @@
 <div class="file-upload" [class.file-upload--preview-only]="previewOnly()">
   @if (!previewOnly() && !readOnly()) {
-    <div
+    <label
       class="file-upload__dropzone"
       [class.file-upload__dropzone--dragging]="isDragging()"
-      role="button"
-      [attr.aria-disabled]="disabled() || isImporting()"
-      tabindex="0"
+      [attr.aria-disabled]="disabled() || isImporting() || selectBlocked()"
       [attr.aria-label]="uploadAriaLabel()"
-      (click)="openFileDialog()"
-      (keydown)="onKeydown($event)"
       (dragover)="onDragOver($event)"
       (dragleave)="onDragLeave()"
       (drop)="onDrop($event)"
     >
       <input
         #fileInput
-        (click)="$event.stopPropagation()"
-        [disabled]="disabled()"
+        (click)="onNativePickerClick($event)"
+        [disabled]="disabled() || readOnly()"
         type="file"
         multiple
-        class="visually-hidden"
+        class="file-upload__native"
         [attr.accept]="accept()"
+        (input)="onFileInputChange($event)"
         (change)="onFileInputChange($event)"
-        tabindex="-1"
       />
 
       <div
@@ -32,7 +28,7 @@
         @if (isImporting()) {
           <span class="file-upload__importing">
             <span class="file-upload__tile-spinner" aria-hidden="true"></span>
-            <span>{{ i18n.t('fileUpload.importing') }}</span>
+            <span>{{ i18n.t('fileUpload.importing') }} <bdi>{{ importProgress() }}</bdi></span>
           </span>
         } @else {
           <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
@@ -55,7 +51,10 @@
           </p>
         }
       </div>
-    </div>
+    </label>
+    @if (pickerHint()) {
+      <p class="file-upload__hint" role="status">{{ pickerHint() }}</p>
+    }
   }
 
   @if (!previewOnly() && (files().length > 0 || allErrors().length > 0)) {
@@ -126,11 +125,28 @@
                     }
 
                     @switch (file.status) {
+                      @case ('pending') {
+                        <span class="file-upload__badge file-upload__badge--uploading">{{ i18n.isEnglish() ? 'Preparing' : 'מכינים' }}</span>
+                      }
                       @case ('uploading') {
-                        <span class="file-upload__badge file-upload__badge--uploading">{{ i18n.isEnglish() ? 'Uploading' : 'מעלה' }}</span>
+                        <span class="file-upload__overlay" aria-hidden="true">
+                          @if (file.progress) {
+                            <span class="file-upload__overlay-bar" [style.width.%]="file.progress"></span>
+                          } @else {
+                            <span class="file-upload__tile-spinner"></span>
+                          }
+                        </span>
+                        <span class="file-upload__badge file-upload__badge--uploading">{{ i18n.isEnglish() ? 'Uploading' : 'מעלים' }}</span>
                       }
                       @case ('error') {
-                        <span class="file-upload__badge file-upload__badge--error">{{ i18n.isEnglish() ? 'Error' : 'שגיאה' }}</span>
+                        <span class="file-upload__badge file-upload__badge--error">{{ i18n.isEnglish() ? 'Retry' : 'נסו שוב' }}</span>
+                        <button
+                          type="button"
+                          class="file-upload__retry"
+                          (click)="retryFile.emit(file.id); $event.stopPropagation()"
+                        >
+                          {{ i18n.isEnglish() ? 'Retry' : 'נסו שוב' }}
+                        </button>
                       }
                     }
 

@@ -11,8 +11,8 @@ import { config as loadDotenv } from 'dotenv';
 async function main() {
   if (process.env.NODE_ENV === 'production') throw Error('Development only');
   const mail = process.argv.includes('--mail');
-  const origin = mail ? 'http://localhost:4221' : 'http://localhost:4220';
-  const port = mail ? 44222 : 44221;
+  const origin = process.env.DEMO_ORIGIN || (mail ? 'http://localhost:4221' : 'http://localhost:4220');
+  const port = Number(process.env.DEMO_PORT || (mail ? 44222 : 44221));
   if (mail) loadDotenv();
   Object.assign(process.env, {
     NODE_ENV: 'development', CLIENT_ORIGIN: origin, STORAGE_PROVIDER: 'mock',
@@ -90,8 +90,14 @@ async function main() {
     async login(req, res) {
       const address = email.parse(req.body.email);
       if (req.body.code === undefined) {
-        const existing = mail ? '' : await currentLoginCode(db, address);
-        const code = existing || (await issueLoginCode(db, address));
+        let code = '';
+        try {
+          code = await issueLoginCode(db, address);
+        } catch (error) {
+          if (!(error instanceof Failure) || error.status !== 429) throw error;
+          code = await currentLoginCode(db, address);
+          if (!code) throw error;
+        }
         if (mail) {
           await send({
             to: [address],
@@ -166,7 +172,7 @@ async function main() {
   app.use('/api', healthRouter, routes);
   app.use(errorHandler);
   app.listen(port, '127.0.0.1', () =>
-    console.log(mail ? `Local pilot with email delivery ready on localhost:${port}` : 'Local demo ready on localhost:44221'),
+    console.log(mail ? `Local pilot with email delivery ready on localhost:${port}` : `Local demo ready on localhost:${port}`),
   );
 }
 void main();

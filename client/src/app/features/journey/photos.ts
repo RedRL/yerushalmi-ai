@@ -3,6 +3,9 @@ import { FileUploadComponent } from '../../shared/components/file-upload/file-up
 import { PhotoOrder } from './photo-order';
 import type { UploadedFileReference } from '../../shared/models/upload.model';
 import { compressImageForUpload } from '../../shared/utils/compress-image.util';
+import { cloneUploadFile } from '../../shared/utils/upload-file-store.util';
+import { clearQueuedPhotos, deleteQueuedPhoto, listQueuedPhotos, saveQueuedPhoto } from '../../shared/utils/photo-queue.util';
+import { photoCorrelationId, reportPhotoStage } from '../../shared/utils/photo-diagnostics.util';
 import { Component, Input, Output, EventEmitter, ElementRef, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { api, View, type Limits } from './common';
@@ -45,6 +48,9 @@ interface Upload {
   progress: number;
   failed?: number;
   done?: boolean;
+  active?: boolean;
+  xhr?: XMLHttpRequest;
+  localId?: string;
 }
 @Component({
   selector: 'app-photos',
@@ -61,13 +67,32 @@ export class Photos extends View {
   get unsent() {
     return this.local.size;
   }
+  get uploadingNow() {
+    return this.queue.filter((item) => !item.done && !item.failed).length;
+  }
+  get failedUploads() {
+    return this.queue.filter((item) => item.failed && !item.done).length;
+  }
+  permissionHint = '';
+  pickerActive = false;
+  undoPhoto?: Photo;
+  private undoTimer?: ReturnType<typeof setTimeout>;
+  placeholders: UploadedFileReference[] = [];
   pendingRemovals: Photo[] = [];
   get visiblePhotos() {
     const gone = new Set(this.pendingRemovals.map((photo) => photo.id));
     return this.photos.filter((photo) => !gone.has(photo.id));
   }
   get hasPhotoChanges() {
-    return this.waiting.length > 0 || this.pendingRemovals.length > 0;
+    return this.waiting.length > 0 || this.pendingRemovals.length > 0 || this.uploadingNow > 0 || this.failedUploads > 0;
+  }
+  get canAutoUpload() {
+    if (!this.rights) return false;
+    if (this.project) return this.project.status === 'inquiry';
+    return !!this.contributor.trim() && !this.guestFull;
+  }
+  get queueScope() {
+    return this.project?.id ?? '';
   }
   get receivedCount() {
     return this.project ? this.visiblePhotos.length : this.received;
@@ -87,7 +112,17 @@ export class Photos extends View {
     next.splice(index, 0, id);
     this.orderChange.emit(next);
   }
-  @Input() rights = false;
+  private permitted = false;
+  @Input() set rights(value: boolean) {
+    this.permitted = value;
+    if (value) {
+      this.permissionHint = '';
+      this.pumpUploads();
+    }
+  }
+  get rights() {
+    return this.permitted;
+  }
   @Input() saveBlocked = false;
   @Output() expired = new EventEmitter<void>();
   get retryable() {
@@ -119,7 +154,10 @@ export class Photos extends View {
       : this.guestSlots === 1
         ? this.t('אפשר להעלות עוד תמונה אחת.', 'You can upload one more photo.')
         : this.t('אפשר להעלות עד ', 'You can upload up to ') + this.guestSlots + this.t(' תמונות נוספות.', ' more photos.');
-    return uploaded ? uploaded + ' ' + left : left;
+    const pending = this.local.size
+      ? ' ' + this.t('ממתינות לשמירה: ', 'Still saving: ') + this.local.size + this.t(' מהתמונות שבחרתם.', ' of the photos you selected.')
+      : '';
+    return (uploaded ? uploaded + ' ' + left : left) + pending;
   }
   private guestCheck = 0;
   private checkingGuest = false;
@@ -130,7 +168,7 @@ export class Photos extends View {
   get guestFull() {
     return !this.project && this.valid && this.guestSlots === 0;
   }
-  private async refreshGuest(background = false) {
+  async refreshGuest(background = false) {
     if (background && this.checkingGuest) return;
     const check = ++this.guestCheck;
     this.checkingGuest = true;
@@ -174,14 +212,50 @@ export class Photos extends View {
       return this.t('אין מספיק מקום. הסירו תמונות מהבחירה.', 'Not enough space. Remove some selected photos.');
     if (this.busy || this.pending)
       return this.t('ממתינים לסיום עדכון התמונות…', 'Waiting for photo updates…');
-    if (this.saveBlocked) return this.t('שומרים את הפרטים…', 'Saving details…');
-    if (this.project && !this.hasPhotoChanges)
-      return this.t('אין שינויים לשמירה', 'No changes to save');
     if (this.uploadMissing)
       return this.i.tf('validation.completeFields', { fields: this.uploadMissing });
-    if (!this.project && !this.waiting.length)
-      return this.t('בחרו תמונות לשמירה', 'Choose photos to save');
     return '';
+  }
+  get uploadStatus() {
+    const total = this.queue.length;
+    const done = this.queue.filter((item) => item.done).length;
+    const active = this.uploadingNow;
+    if (active)
+      return this.t(
+        'מעלים ' + (done + 1) + ' מתוך ' + Math.max(total, done + active) + ' תמונות…',
+        'Uploading ' + (done + 1) + ' of ' + Math.max(total, done + active) + ' photos…',
+      );
+    if (this.failedUploads)
+      return this.t('חלק מהתמונות לא נשמרו. אפשר לנסות שוב.', 'Some photos were not saved. You can retry.');
+    if (done && !this.local.size) return this.t('כל התמונות נשמרו', 'All photos saved');
+    return '';
+  }
+  onPickerOpened() {
+    this.pickerActive = true;
+  }
+  onPickerClosed() {
+    this.pickerActive = false;
+  }
+  onSelectionBlocked() {
+    this.permissionHint = !this.project && !this.contributor.trim()
+      ? this.t('כתבו קודם את השם שלכם, ואז אפשר לבחור תמונות.', 'Enter your name first, then choose photos.')
+      : this.t(
+          'אשרו קודם את הרשות להשתמש בחומרים, ואז אפשר לבחור תמונות.',
+          'Confirm permission to use the materials first, then choose photos.',
+        );
+    this.cd.markForCheck();
+  }
+  onFilesChosen(files: File[]) {
+    this.placeholders = files.map((file, index) => ({
+      id: 'placeholder-' + index + '-' + file.size,
+      name: file.name || this.t('תמונה', 'Photo'),
+      type: 'image',
+      sizeBytes: file.size,
+      storageKey: '',
+      status: 'pending',
+      uploader: this.t('מכינים', 'Preparing'),
+    }));
+    this.cd.markForCheck();
   }
   destroyed = false;
   @Input() recipients: string[] = [];
@@ -233,9 +307,10 @@ export class Photos extends View {
     }
   }
   private syncPhotos() {
-    if (!this.project && !document.hidden && this.valid && !this.busy)
+    if (this.pickerActive || document.hidden) return;
+    if (!this.project && this.valid && !this.busy)
       void this.refreshGuest(true);
-    if (!document.hidden && this.project?.status === 'inquiry' && this.valid && !this.busy)
+    if (this.project?.status === 'inquiry' && this.valid && !this.busy)
       void this.refresh(true).catch((e) => {
         if (e === 401) this.expired.emit();
         /* Retry on the next interval. */
@@ -246,7 +321,22 @@ export class Photos extends View {
       if (this.project) await this.refresh();
       else await this.refreshGuest();
       this.valid = true;
+      await this.restoreQueued();
     });
+  }
+  private async restoreQueued() {
+    if (!this.queueScope || !this.rights) return;
+    try {
+      const files = await listQueuedPhotos(this.queueScope);
+      const pending = files.filter(
+        (file) =>
+          ![...this.local.keys()].some((item) => item.name === file.name && item.size === file.size) &&
+          !this.queue.some((item) => item.file.name === file.name && item.file.size === file.size),
+      );
+      if (pending.length) this.stage(pending);
+    } catch {
+      /* IndexedDB is optional. */
+    }
   }
   ngOnDestroy() {
     clearInterval(this.syncTimer);
@@ -254,6 +344,8 @@ export class Photos extends View {
     document.removeEventListener('visibilitychange', this.syncVisible);
     window.removeEventListener('focus', this.syncVisible);
     this.destroyed = true;
+    clearTimeout(this.undoTimer);
+    for (const item of this.queue) item.xhr?.abort();
     for (const tile of this.sent)
       if (tile.lightboxPreviewUrl) URL.revokeObjectURL(tile.lightboxPreviewUrl);
     for (const id of this.local.keys()) this.releaseLocal(id);
@@ -494,7 +586,34 @@ export class Photos extends View {
     if (this.pendingRemovals.some((item) => item.id === photo.id)) return;
     this.pendingRemovals = [...this.pendingRemovals, photo];
     if (this.order.includes(photo.id)) this.pick(photo.id);
+    this.undoPhoto = photo;
+    clearTimeout(this.undoTimer);
+    this.undoTimer = setTimeout(() => void this.persistRemoval(photo), 6000);
     this.working.emit(true);
+    this.cd.markForCheck();
+  }
+  private async persistRemoval(photo: Photo) {
+    if (!this.pendingRemovals.some((item) => item.id === photo.id) || !this.project) return;
+    try {
+      await api('edit', {
+        id: this.project.id,
+        photo: photo.id,
+        version: photo.version,
+        remove: true,
+        position: photo.position,
+        note: photo.note,
+        favorite: photo.favorite,
+      });
+      if (photo.url) URL.revokeObjectURL(photo.url);
+      this.pendingRemovals = this.pendingRemovals.filter((item) => item.id !== photo.id);
+      this.photos = this.photos.filter((item) => item.id !== photo.id);
+      if (this.undoPhoto?.id === photo.id) this.undoPhoto = undefined;
+      this.project.count = this.photos.length;
+    } catch (e) {
+      this.pendingRemovals = this.pendingRemovals.filter((item) => item.id !== photo.id);
+      this.message = this.t('לא ניתן להסיר את התמונה. נסו שוב.', 'Could not remove the photo. Please retry.');
+      if (e === 401) this.expired.emit();
+    }
     this.cd.markForCheck();
   }
   changed(ph: Photo) {
@@ -535,11 +654,12 @@ export class Photos extends View {
     this.local.delete(file);
   }
   private preparing: File[] = [];
+  private localSequence = 0;
   private prepareWorkers = 0;
   private prepare(files: File[]) {
     this.preparing.push(...files);
     const device = navigator as Navigator & { deviceMemory?: number };
-    const limit = (device.deviceMemory ?? 4) >= 8 ? 6 : 3;
+    const limit = navigator.maxTouchPoints > 0 ? 1 : (device.deviceMemory ?? 4) >= 8 ? 6 : 3;
     while (this.prepareWorkers < limit && this.prepareWorkers < this.preparing.length) {
       this.prepareWorkers++;
       void this.prepareNext().finally(() => this.prepareWorkers--);
@@ -556,13 +676,17 @@ export class Photos extends View {
           URL.revokeObjectURL(preview.lightboxPreviewUrl);
         else Object.assign(tile, preview);
       } catch {
-        if (tile.status === 'pending') tile.status = 'error';
+        reportPhotoStage('preview_failed', { name: file.name, type: file.type, category: 'preview' });
+        /* A missing preview must not discard a valid photo. */
       }
+      if (tile.thumbnailDataUrl || tile.lightboxPreviewUrl)
+        reportPhotoStage('preview_succeeded', { name: file.name, type: file.type });
       this.cd.markForCheck();
     }
   }
   get gallery(): UploadedFileReference[] {
     return [
+      ...this.placeholders,
       ...this.local.values(),
       ...this.sent,
       ...this.visiblePhotos.map((ph): UploadedFileReference => ({
@@ -581,17 +705,20 @@ export class Photos extends View {
     ];
   }
   removeById(id: string) {
-    if (this.busy) return;
     for (const [file, tile] of this.local) {
       if (tile.id !== id) continue;
+      const queued = this.queue.find((item) => item.file === file);
+      queued?.xhr?.abort();
       this.releaseLocal(file);
       this.waiting = this.waiting.filter((f) => f !== file);
       this.queue = this.queue.filter((u) => u.file !== file);
-      this.working.emit(this.pending || this.busy || this.hasPhotoChanges || this.unsent > 0);
+      if (tile.id) void deleteQueuedPhoto(this.queueScope, tile.id).catch(() => undefined);
+      this.working.emit(this.hasPhotoChanges || this.unsent > 0);
+      this.cd.markForCheck();
       return;
     }
     const ph = this.visiblePhotos.find((item) => item.id === id);
-    if (!ph || this.busy) return;
+    if (!ph) return;
     if (this.order.includes(ph.id)) {
       this.removing = ph;
       this.removeDialog().nativeElement.showModal();
@@ -599,10 +726,38 @@ export class Photos extends View {
     }
     this.stageRemoval(ph);
   }
+  retryById(id: string) {
+    const item = this.queue.find((entry) => this.local.get(entry.file)?.id === id);
+    if (!item) return;
+    item.failed = undefined;
+    item.done = false;
+    item.active = false;
+    const tile = this.local.get(item.file);
+    if (tile) tile.status = 'pending';
+    this.pumpUploads();
+  }
+  retryFailed() {
+    for (const item of this.queue) {
+      if (!item.failed || item.done) continue;
+      item.failed = undefined;
+      item.active = false;
+      const tile = this.local.get(item.file);
+      if (tile) tile.status = 'pending';
+    }
+    this.pumpUploads();
+  }
+  undoRemoval() {
+    if (!this.undoPhoto) return;
+    this.pendingRemovals = this.pendingRemovals.filter((photo) => photo.id !== this.undoPhoto?.id);
+    this.undoPhoto = undefined;
+    clearTimeout(this.undoTimer);
+    this.cd.markForCheck();
+  }
   private readonly duplicateDialog = viewChild<ElementRef<HTMLDialogElement>>('duplicateDialog');
   private selection: File[] = [];
   private duplicates: File[] = [];
   private skipped = new Set<File>();
+  private incoming: File[] = [];
   duplicateForAll = false;
   get duplicate() {
     return this.duplicates[0];
@@ -611,7 +766,13 @@ export class Photos extends View {
     return Math.max(0, this.duplicates.length - 1);
   }
   choose(files: File[]) {
-    if (this.duplicates.length) return;
+    this.placeholders = this.placeholders.filter(
+      (tile) => !files.some((file) => (file.name || '') === tile.name && file.size === tile.sizeBytes),
+    );
+    if (this.duplicates.length) {
+      this.incoming.push(...files);
+      return;
+    }
     const key = (name: string) => name.trim().toLowerCase();
     const known = new Set(this.gallery.map((tile) => key(tile.name)));
     const duplicates = files.filter((file) => {
@@ -646,6 +807,11 @@ export class Photos extends View {
     const dialog = this.duplicateDialog()?.nativeElement;
     if (dialog?.open) dialog.close();
     if (files.length) this.stage(files);
+    if (this.incoming.length) {
+      const next = this.incoming;
+      this.incoming = [];
+      this.choose(next);
+    }
   }
   skipDuplicates() {
     if (!this.duplicates.length) return;
@@ -657,7 +823,7 @@ export class Photos extends View {
     this.working.emit(true);
     for (const file of files)
       this.local.set(file, {
-        id: crypto.randomUUID(),
+        id: `local-${++this.localSequence}`,
         name: file.name,
         type: 'image',
         sizeBytes: file.size,
@@ -665,22 +831,40 @@ export class Photos extends View {
         status: 'pending',
         uploader: this.t('טרם נשמרה', 'Not saved'),
       });
+    this.cd.markForCheck();
     void this.prepare(files);
+    for (const file of files) {
+      const tile = this.local.get(file);
+      if (tile && this.queueScope) void saveQueuedPhoto(this.queueScope, tile.id, file).catch(() => undefined);
+    }
+    this.pumpUploads();
   }
   submitFiles() {
-    if (
-      this.saveBlocked ||
-      (!this.project && (!this.contributor.trim() || this.waiting.length > this.guestSlots)) ||
-      !this.rights ||
-      this.busy ||
-      this.pending ||
-      (this.project ? !this.hasPhotoChanges : !this.waiting.length)
-    )
+    this.pumpUploads();
+  }
+  pumpUploads() {
+    if (!this.canAutoUpload) {
+      this.working.emit(this.hasPhotoChanges || this.unsent > 0);
       return;
-    const items = this.waiting.splice(0).map((file) => ({ file, progress: 0 }));
-    this.received = 0;
-    this.queue.push(...items);
-    this.send(items);
+    }
+    const fresh = this.waiting.splice(0).map((file) => ({
+      file,
+      progress: 0,
+      localId: this.local.get(file)?.id,
+    }));
+    this.queue.push(...fresh);
+    const limit = navigator.maxTouchPoints > 0 ? 1 : 2;
+    while (this.queue.filter((item) => item.active).length < limit) {
+      const next = this.queue.find((item) => !item.done && !item.failed && !item.active);
+      if (!next) break;
+      next.active = true;
+      void this.uploadOne(next).finally(() => {
+        next.active = false;
+        this.pumpUploads();
+      });
+    }
+    this.working.emit(this.uploadingNow > 0 || this.failedUploads > 0);
+    this.cd.markForCheck();
   }
 
   saving?: { items: Upload[]; removals: number; removed: number };
@@ -701,96 +885,95 @@ export class Photos extends View {
     return Math.min(100, Math.floor((units / this.saveTotal) * 100));
   }
   send(items: Upload[]) {
-    if (this.guestFull) return;
-    void this.run(async () => {
-      for (const item of items) {
-        item.progress = 0;
-        item.failed = undefined;
-      }
-      this.saving = { items, removals: this.project ? this.pendingRemovals.length : 0, removed: 0 };
-      this.cd.markForCheck();
-      try {
-        await this.saveBatch(items);
-      } finally {
-        this.saving = undefined;
-      }
-    });
-  }
-  private async saveBatch(items: Upload[]) {
-    const p = this.project;
-    if (p) {
-      try {
-        await this.commitRemovals();
-      } catch (e) {
-        for (const item of items) item.failed = Number(e) || 500;
-        throw e;
-      }
-    }
-    let paused = 0;
     for (const item of items) {
-      if (this.destroyed) return;
-      if (paused) {
-        item.failed = paused;
-        continue;
-      }
       item.failed = undefined;
-      const tile = this.local.get(item.file);
-      if (tile) tile.status = 'uploading';
+      item.done = false;
+      item.active = false;
+    }
+    this.pumpUploads();
+  }
+  private async uploadOne(item: Upload) {
+    if (this.destroyed || this.guestFull) return;
+    const p = this.project;
+    const tile = this.local.get(item.file);
+    if (tile) {
+      tile.status = 'uploading';
+      tile.progress = undefined;
+    }
+    item.failed = undefined;
+    this.cd.markForCheck();
+    try {
+      if (item.file.type.startsWith('video/')) throw 415;
+      if (item.file.size > 50 * 1024 * 1024) throw 413;
+      let source = item.file;
       try {
-        if (
-          item.file.type.startsWith('video/') ||
-          !/[.](jpe?g|png|webp|heic|heif)$/i.test(item.file.name)
-        )
-          throw 415;
-        if (item.file.size > 50 * 1024 * 1024) throw 413;
-        item.progress = 5;
-        this.cd.markForCheck();
-        const compressed = await compressImageForUpload(item.file);
-        item.progress = 15;
-        this.cd.markForCheck();
-        await retryUpload(
-          () => this.upload(item, compressed),
-          () => this.destroyed,
-        );
-        item.done = true;
-        if (tile) {
-          tile.status = 'complete';
-          tile.uploader = this.t('נשמרה', 'Saved');
-        }
-        this.received++;
-      } catch (e) {
-        if (tile) tile.status = 'error';
-        item.failed = Number(e) || 500;
-        if ([401, 403, 422, 429, 500, 502, 503, 504].includes(item.failed)) paused = item.failed;
+        source = await cloneUploadFile(item.file);
+      } catch {
+        source = item.file;
+      }
+      let compressed = source;
+      try {
+        compressed = await compressImageForUpload(source);
+        reportPhotoStage('compress_succeeded', { name: source.name, type: source.type });
+      } catch {
+        reportPhotoStage('compress_failed', { name: source.name, type: source.type, category: 'compress' });
+        compressed = source;
       }
       this.cd.markForCheck();
-    }
-    for (const item of items) {
-      if (!item.done) continue;
-      const tile = this.local.get(item.file);
-      if (!p && tile) {
+      reportPhotoStage('upload_started', { name: item.file.name, type: item.file.type });
+      await retryUpload(
+        () => this.upload(item, compressed),
+        () => this.destroyed || !this.local.has(item.file),
+      );
+      item.done = true;
+      reportPhotoStage('upload_succeeded', { name: item.file.name, type: item.file.type });
+      if (tile) {
         tile.status = 'complete';
+        tile.progress = undefined;
+        tile.uploader = this.t('נשמרה', 'Saved');
+        if (tile.id) void deleteQueuedPhoto(this.queueScope, tile.id).catch(() => undefined);
+      }
+      this.received++;
+      if (!p && tile) {
         tile.readOnly = true;
         tile.uploader = this.t('מאת ', 'From ') + this.contributor.trim();
         this.sent.push(tile);
         this.local.delete(item.file);
-      } else if (p && tile?.lightboxPreviewUrl && paused !== 401) {
-        const list = this.uploaded.get(item.file.name) ?? [];
-        list.push({ url: tile.lightboxPreviewUrl, thumb: tile.thumbnailDataUrl });
-        this.uploaded.set(item.file.name, list);
-        this.local.delete(item.file);
-      } else this.releaseLocal(item.file);
-    }
-    this.queue = this.queue.filter((item) => !item.done);
-    if (!p) await this.refreshGuest();
-    if (p) {
-      if (paused === 401) {
-        this.expired.emit();
-        return;
+        await this.refreshGuest(true);
+      } else if (p) {
+        if (tile?.lightboxPreviewUrl) {
+          const list = this.uploaded.get(item.file.name) ?? [];
+          list.push({ url: tile.lightboxPreviewUrl, thumb: tile.thumbnailDataUrl });
+          this.uploaded.set(item.file.name, list);
+        }
+        await this.refresh(true).catch(() => undefined);
+        if (this.photos.some((photo) => photo.filename === item.file.name) && tile) {
+          this.local.delete(item.file);
+        } else if (tile && !tile.lightboxPreviewUrl) {
+          tile.status = 'complete';
+          tile.uploader = this.t('נשמרה', 'Saved');
+        }
+        reportPhotoStage('persist_confirmed', { name: item.file.name, type: item.file.type });
       }
-      await this.refresh();
-      if (!this.queue.length) this.message = this.t('התמונות נשמרו', 'Photos saved');
+    } catch (e) {
+      if (!this.local.has(item.file)) return;
+      if (tile) tile.status = 'error';
+      item.failed = Number(e) || 500;
+      reportPhotoStage('upload_failed', {
+        name: item.file.name,
+        type: item.file.type,
+        category: item.failed === 401 || item.failed === 403 ? 'auth' : item.failed === 422 ? 'limit' : 'network',
+      });
+      if (item.failed === 401) this.expired.emit();
+      this.message =
+        this.t('העלאה נכשלה. אפשר לנסות שוב. מזהה: ', 'Upload failed. You can retry. Reference: ') +
+        photoCorrelationId();
     }
+    this.queue = this.queue.filter((entry) => !entry.done);
+    if (!this.uploadingNow && !this.failedUploads && this.project)
+      this.message = this.t('כל התמונות נשמרו', 'All photos saved');
+    this.working.emit(this.uploadingNow > 0 || this.failedUploads > 0);
+    this.cd.markForCheck();
   }
   private async commitRemovals() {
     for (const ph of [...this.pendingRemovals]) {
@@ -818,6 +1001,7 @@ export class Photos extends View {
         return;
       }
       const req = new XMLHttpRequest();
+      item.xhr = req;
       req.open('POST', journeyBaseUrl + '/photo');
       req.withCredentials = !!this.project;
       req.timeout = 120000;
@@ -836,11 +1020,15 @@ export class Photos extends View {
         btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(meta)))),
       );
       req.upload.onprogress = (e) => {
+        if (!e.lengthComputable) return;
         item.progress = Math.max(item.progress, Math.min(95, 15 + Math.round((e.loaded / (file.size || 1)) * 80)));
+        const tile = this.local.get(item.file);
+        if (tile) tile.progress = item.progress;
         this.cd.markForCheck();
       };
       req.onload = () => (req.status === 200 ? resolve() : reject(req.status));
-      req.onerror = req.ontimeout = req.onabort = () => reject(500);
+      req.onerror = req.ontimeout = () => reject(500);
+      req.onabort = () => reject(499);
       req.send(file);
     });
   }

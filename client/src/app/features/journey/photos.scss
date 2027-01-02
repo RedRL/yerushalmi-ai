@@ -153,6 +153,15 @@ button.primary.upload-action {
     color: var(--color-text-secondary);
   }
 }
+.permission-hint,
+.upload-status,
+.undo-removal {
+  margin: 0.75rem 0;
+  color: var(--color-text-secondary);
+}
+.undo-removal button {
+  margin-inline-start: 0.5rem;
+}
 .contributor-name small {
   color: var(--color-text-secondary);
   font-size: var(--font-size-small);

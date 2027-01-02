@@ -1,18 +1,18 @@
 @if (project; as p) {
   <h2>{{ t('תמונות', 'Photos') }} · {{ visiblePhotos.length }}</h2>
+  @if (p.status === 'inquiry') {
+    <p>
+      {{
+        t(
+          'התמונות נשמרות אוטומטית. אפשר להוסיף, להסיר ולסדר אותן עד לשליחת הטופס.',
+          'Photos save automatically. You can add, remove, and arrange them until you submit the form.'
+        )
+      }}
+    </p>
+  }
   @if (p.limits; as q) {
     <p>{{ quantities(q) }}</p>
     <p>{{ photoAdvice }}</p>
-    @if (p.status === 'inquiry') {
-      <p>
-        {{
-          t(
-            'שמירת התמונות שומרת את מצב התמונות הנוכחי. תמיד אפשר להוסיף או להסיר תמונות בהמשך.',
-            'Saving photos keeps the current photo selection. You can always add or remove photos later.'
-          )
-        }}
-      </p>
-    }
     <progress
       [attr.aria-label]="t('תמונות שהועלו', 'Photos uploaded')"
       [value]="visiblePhotos.length"
@@ -116,9 +116,10 @@
       aria-labelledby="contributor-label"
       aria-describedby="contributor-note"
       [(ngModel)]="contributor"
+      (ngModelChange)="pumpUploads()"
   /></label>
   <label class="check consent-checkbox"
-    ><input type="checkbox" [disabled]="busy" [(ngModel)]="rights" />{{
+    ><input type="checkbox" [(ngModel)]="rights" (ngModelChange)="pumpUploads()" />{{
       t(
         'יש לי רשות לשתף את התמונות עם בעלי הפרויקט וצוות ההפקה לשימוש בפרויקט.',
         'I have permission to share these photos with the owner and team for this project.'
@@ -129,6 +130,23 @@
   }
 }
 @if (valid) {
+  @if (project && project.status === 'inquiry') {
+    <label class="check consent-checkbox"
+      ><input
+        type="checkbox"
+        [ngModel]="rights"
+        (ngModelChange)="rightsChange.emit($event); pumpUploads()"
+      />{{
+        t(
+          'יש לי רשות לשתף את החומרים ולהשתמש בהם בהפקה.',
+          'I have permission to share and use these materials for production.'
+        )
+      }}</label
+    >
+  }
+  @if (permissionHint) {
+    <p class="permission-hint" role="status">{{ permissionHint }}</p>
+  }
   <app-file-upload
     accept=".jpg,.jpeg,.png,.webp,.heic,.heif,image/jpeg,image/png,image/webp,image/heic,image/heif"
     acceptDescriptionHe="JPEG, PNG, WebP, HEIC, HEIF"
@@ -136,101 +154,35 @@
     [readOnly]="guestFull || (!!project && project.status !== 'inquiry')"
     [maxSizeMb]="50"
     [files]="gallery"
-    [disabled]="busy || pending || guestFull"
+    [disabled]="guestFull"
+    [selectBlocked]="!rights || (!project && !contributor.trim())"
+    (filesChosen)="onFilesChosen($event)"
     (filesSelected)="choose($event)"
     (removeFile)="removeById($event)"
+    (retryFile)="retryById($event)"
+    (pickerOpened)="onPickerOpened()"
+    (pickerClosed)="onPickerClosed()"
+    (selectionBlocked)="onSelectionBlocked()"
   />
   @if (!guestFull && (!project || project.status === 'inquiry')) {
-    @if (project) {
-      <label class="check consent-checkbox"
-        ><input
-          type="checkbox"
-          [disabled]="busy"
-          [ngModel]="rights"
-          (ngModelChange)="rightsChange.emit($event)"
-        />{{
-          t(
-            'יש לי רשות לשתף את החומרים ולהשתמש בהם בהפקה.',
-            'I have permission to share and use these materials for production.'
-          )
-        }}</label
-      >
+    @if (uploadStatus) {
+      <p class="upload-status" role="status">{{ uploadStatus }}</p>
     }
-    @if (waiting.length) {
-      <p role="status">
-        {{ t('תמונות שנבחרו לשמירה', 'Photos selected to save') }} ·
-        {{ waiting.length }}
+    @if (undoPhoto) {
+      <p class="undo-removal" role="status">
+        {{ t('התמונה הוסרה.', 'Photo removed.') }}
+        <button type="button" (click)="undoRemoval()">{{ t('ביטול', 'Undo') }}</button>
       </p>
-    }
-    @if (pendingRemovals.length) {
-      <p role="status">
-        {{ t('תמונות שסומנו להסרה', 'Photos marked for removal') }} ·
-        {{ pendingRemovals.length }}
-      </p>
-    }
-    @if (saving && saveTotal) {
-      <div class="save-progress">
-        <div class="save-progress__head">
-          <strong id="save-progress-label">{{ t('שומרים את התמונות…', 'Saving photos…') }}</strong>
-          <span dir="ltr">{{ savePercent }}%</span>
-        </div>
-        <progress aria-labelledby="save-progress-label" [value]="savePercent" max="100"></progress>
-        <small role="status">
-          {{
-            t(
-              'נשמרו ' + saveDone + ' מתוך ' + saveTotal + '. השאירו את הדף פתוח.',
-              saveDone + ' of ' + saveTotal + ' photos saved. Keep this page open.'
-            )
-          }}
-        </small>
-      </div>
-    } @else if (project || waiting.length) {
-      @let tip = uploadTip;
-      <div class="configurator__submit-wrap" [class.configurator__submit-wrap--blocked]="!!tip">
-        @if (tip) {
-          <span id="upload-tip" class="configurator__nav-tooltip" role="tooltip">{{ tip }}</span>
-        }
-        <button
-          class="primary upload-action"
-          [attr.aria-disabled]="!!tip"
-          [attr.aria-describedby]="tip ? 'upload-tip' : null"
-          (click)="submitFiles()"
-        >
-          {{ t('שמירת תמונות', 'Save photos') }}
-        </button>
-      </div>
     }
   }
 }
 @if (project && receivedCount) {
   <p role="status">✓ {{ t('תמונות שהתקבלו', 'Photos received') }} · {{ receivedCount }}</p>
 }
-@if (!guestFull && !busy && retryable.length > 1) {
-  <button type="button" class="primary" [disabled]="saveBlocked || pending || !rights || (!project && !contributor.trim())" (click)="send(retryable)">
-    {{ t('המשך העלאת התמונות שנותרו','Resume remaining uploads') }} · {{retryable.length}}
+@if (!guestFull && retryable.length > 1) {
+  <button type="button" class="primary" [disabled]="!rights || (!project && !contributor.trim())" (click)="retryFailed()">
+    {{ t('ניסיון חוזר לכל התמונות שנכשלו','Retry all failed photos') }} · {{retryable.length}}
   </button>
-}
-@for (u of queue; track u) {
-  @if (u.failed && !u.done) {
-    <p>
-      {{ u.file.name }} ·
-      {{
-        u.failed === 413
-          ? t('קובץ גדול מדי', 'File too large')
-          : u.failed === 415
-            ? t('תמונה לא תקינה', 'Invalid image')
-            : u.failed === 422
-              ? t('האוסף מלא', 'Collection full')
-              : t('העלאה נכשלה', 'Upload failed')
-      }}
-      <button
-        [disabled]="guestFull || saveBlocked || busy || pending || !rights || (!project && !contributor.trim())"
-        (click)="send([u])"
-      >
-        {{ t('נסו שוב', 'Retry') }}
-      </button>
-    </p>
-  }
 }
 <p role="status">{{ message }}</p>
 @if (visiblePhotos.length && project) {

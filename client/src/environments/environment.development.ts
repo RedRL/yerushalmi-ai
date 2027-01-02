@@ -6,6 +6,8 @@ export const environment = {
     ? 'http://localhost:44222/api'
     : typeof location !== 'undefined' && location.origin === 'http://localhost:4220'
     ? 'http://localhost:44221/api'
+    : typeof location !== 'undefined' && location.origin === 'http://localhost:4223'
+    ? 'http://localhost:44223/api'
     : 'http://localhost:3000/api',
   analytics: {
     /** Local development must not send hits to the production properties. */

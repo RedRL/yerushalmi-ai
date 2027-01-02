@@ -112,8 +112,15 @@ async function renderFile(file: File, url: string): Promise<string> {
  * When rendering fails, the original image is used for both.
  */
 export async function createImagePreviewSet(file: File): Promise<ImagePreviewSet> {
-  // Most browsers cannot decode HEIC in <img>/createImageBitmap — convert first.
-  const decodable = isHeicLikeFile(file) ? await convertHeicToJpegFile(file) : file;
+  try {
+    return await previewFromFile(file);
+  } catch (error) {
+    if (!isHeicLikeFile(file)) throw error;
+    return previewFromFile(await convertHeicToJpegFile(file));
+  }
+}
+
+async function previewFromFile(decodable: File): Promise<ImagePreviewSet> {
   const lightboxPreviewUrl = URL.createObjectURL(decodable);
   try {
     return { thumbnailDataUrl: await renderFile(decodable, lightboxPreviewUrl), lightboxPreviewUrl };
