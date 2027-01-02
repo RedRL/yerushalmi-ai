@@ -448,7 +448,7 @@ export function createJourney({ db, transaction, user, login, logout, drain } = 
         },
         false,
       );
-      if (duplicate) return;
+      if (duplicate) return { duplicate: true };
       const id = randomUUID(),
         key = 'journey/' + project + '/' + id;
       const job = (
@@ -486,6 +486,40 @@ export function createJourney({ db, transaction, user, login, logout, drain } = 
       });
       void previewOf(key, image.bytes).catch(() => undefined);
       void drain();
+      return { id };
+    }),
+  );
+  journey.post(
+    '/photo-event',
+    uploadsRateLimiter,
+    route(async (req) => {
+      const event = z
+        .object({
+          correlation: z.string().regex(/^[a-z0-9]{4,16}$/i),
+          stage: z.enum([
+            'picker_opened',
+            'selection_received',
+            'selection_empty',
+            'read_started',
+            'read_succeeded',
+            'read_failed',
+            'preview_succeeded',
+            'preview_failed',
+            'compress_succeeded',
+            'compress_failed',
+            'upload_started',
+            'upload_succeeded',
+            'upload_failed',
+            'persist_confirmed',
+            'picker_returned_without_selection',
+          ]),
+          count: z.number().int().min(0).max(200).optional(),
+          category: z.enum(['timeout', 'unreadable', 'empty', 'network', 'auth', 'limit', 'invalid', 'quota', 'preview', 'compress', 'cancelled', 'unknown']).optional(),
+          kind: z.enum(['heic', 'heif', 'png', 'webp', 'jpeg', 'missing-mime', 'other']).optional(),
+        })
+        .parse(req.body);
+      console.info('Photo diagnostic', event);
+      return {};
     }),
   );
   journey.post(

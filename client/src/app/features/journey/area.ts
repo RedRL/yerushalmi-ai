@@ -329,6 +329,7 @@ export class Area extends View {
       await api('logout', {});
       this.projects = undefined;
       this.email = '';
+      void import('../../shared/utils/photo-queue.util').then((queue) => queue.clearQueuedPhotos()).catch(() => undefined);
       this.close();
     });
   }
@@ -450,6 +451,15 @@ export class Area extends View {
   }
   get locked() {
     return this.saving || this.dirty || this.uploading || this.busy;
+  }
+  leaveOpen = false;
+  requestClose() {
+    if (this.photos()?.uploadingNow || this.photos()?.unsent) {
+      this.leaveOpen = true;
+      this.cd.markForCheck();
+      return;
+    }
+    this.close();
   }
   @HostListener('window:beforeunload', ['$event']) prevent(e: BeforeUnloadEvent) {
     if (this.locked) e.preventDefault();
@@ -1040,7 +1050,11 @@ export class Area extends View {
     if (this.failed)
       return this.t('השמירה נכשלה. נסו לשמור שוב', 'Save failed. Please retry saving');
     if (this.saving || this.dirty) return this.t('שומרים את הפרטים…', 'Saving details…');
-    if (this.photos()?.busy || this.photos()?.pending || this.photos()?.pendingRemovals.length)
+    if (this.photos()?.uploadingNow)
+      return this.t('ממתינים לסיום העלאת התמונות…', 'Waiting for photo uploads to finish…');
+    if (this.photos()?.failedUploads)
+      return this.t('יש תמונות שהעלאתן נכשלה. נסו שוב לפני השליחה.', 'Some photo uploads failed. Retry before submitting.');
+    if (this.photos()?.pendingRemovals.length)
       return this.t('ממתינים לסיום עדכון התמונות…', 'Waiting for photo updates…');
     return '';
   }
@@ -1049,7 +1063,7 @@ export class Area extends View {
     const removing = this.photos()?.pendingRemovals.length || 0;
     return [
       local
-        ? this.t('תמונות שנבחרו ולא יישלחו · ', 'Selected photos that will not be sent · ') + local
+        ? this.t('תמונות שעדיין לא נשמרו · ', 'Photos that are not saved yet · ') + local
         : '',
       removing
         ? this.t(
@@ -1081,6 +1095,7 @@ export class Area extends View {
     const p = this.current!;
     await this.run(async () => {
       await api('finish', { id: p.id, version: p.version });
+      void import('../../shared/utils/photo-queue.util').then((queue) => queue.clearQueuedPhotos(p.id)).catch(() => undefined);
       p.status = 'ready';
       this.close();
       this.analytics.track('materials_submitted', {

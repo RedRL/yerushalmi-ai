@@ -7,6 +7,7 @@ import sharp from "sharp";
 import { createApp } from "../app";
 import { env } from "../config/env";
 import { lead, quote, limits, missing, recipients } from "./model";
+import { storage } from "./storage";
 
 const sql = new PGlite();
 function client(c: any) {
@@ -383,6 +384,18 @@ it("persists once, enforces ownership, version, link scope, real image bytes and
   const photos = await post("photos", { id }, "owner");
   expect(photos).toHaveLength(1);
   expect(photos[0].shared).toBe(true);
+  const stored = (
+    await sql.query("select object_key from journey.photos where id=$1", [photos[0].id])
+  ).rows[0] as { object_key: string };
+  expect((await storage.get(stored.object_key)).length).toBeGreaterThan(0);
+  expect(
+    (
+      await sql.query(
+        "select 1 from journey.jobs where kind='delete' and object_key=$1",
+        [stored.object_key],
+      )
+    ).rows,
+  ).toHaveLength(0);
   const previews = await post("previews", { id, photos: [photos[0].id, randomUUID()] }, "owner");
   expect(Object.keys(previews)).toEqual([photos[0].id]);
   expect((await sharp(Buffer.from(previews[photos[0].id], "base64")).metadata()).format).toBe("jpeg");
@@ -393,7 +406,15 @@ it("persists once, enforces ownership, version, link scope, real image bytes and
     recipients: ["a"],
   });
   const beforeRetry = await sql.query("select id from journey.jobs");
-  expect(await post("photo", meta, "", png)).toEqual({});
+  expect(await post("photo", meta, "", png)).toEqual({ duplicate: true });
+  expect(
+    await post("photo-event", {
+      correlation: "abc12345",
+      stage: "picker_opened",
+      count: 1,
+      kind: "jpeg",
+    }),
+  ).toEqual({});
   expect((await sql.query("select id from journey.jobs")).rows.length).toBe(
     beforeRetry.rows.length,
   );
@@ -413,6 +434,16 @@ it("persists once, enforces ownership, version, link scope, real image bytes and
     "owner",
   );
   expect(await post("photos", { id }, "owner")).toEqual([]);
+  expect(
+    (
+      await sql.query(
+        "select 1 from journey.jobs where kind='delete' and object_key=$1",
+        [stored.object_key],
+      )
+    ).rows,
+  ).toHaveLength(1);
+  await storage.remove(stored.object_key);
+  await expect(storage.get(stored.object_key)).rejects.toThrow();
   await sql.query("update journey.links set expires=now()-interval '1 minute'");
   expect(await post("collection", { token })).toBe(403);
   const next = await post("link", { id }, "owner");

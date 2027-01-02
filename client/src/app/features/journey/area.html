@@ -1,7 +1,7 @@
 <main class="sheet project-area">
   <nav>
     @if (current) {
-      <button [disabled]="locked" (click)="close()">‹ {{ t('חזרה', 'Back') }}</button>
+      <button [disabled]="busy" (click)="requestClose()">‹ {{ t('חזרה', 'Back') }}</button>
     }
     @if (projects && !current) {
       <button [disabled]="busy" (click)="logout()">{{ t('יציאה', 'Log out') }}</button>
@@ -826,7 +826,7 @@
         (rightsChange)="d.rights = $event; change()"
         [order]="d.photoOrder || []"
         (orderChange)="d.photoOrder = $event; change()"
-        [saveBlocked]="saving || dirty || conflict || failed"
+        [saveBlocked]="false"
         (working)="uploading = $event"
       />
     }
@@ -890,6 +890,16 @@
         </div>
       </dialog>
     }
+  }
+  @if (leaveOpen) {
+    <dialog class="project-dialog" open aria-labelledby="leave-heading">
+      <h2 id="leave-heading">{{ t('יש תמונות שעדיין נשמרות', 'Some photos are still saving') }}</h2>
+      <p>{{ t('אם תצאו עכשיו, ייתכן שהעלאה שעדיין לא הסתיימה לא תושלם. להישאר בדף?', 'If you leave now, an unfinished upload may not complete. Stay on this page?') }}</p>
+      <div class="actions">
+        <button type="button" class="primary" (click)="leaveOpen = false">{{ t('להישאר', 'Stay') }}</button>
+        <button type="button" (click)="leaveOpen = false; close()">{{ t('לצאת בכל זאת', 'Leave anyway') }}</button>
+      </div>
+    </dialog>
   }
   @if (busy) {
     <p role="status">{{ t('רק רגע…', 'One moment…') }}</p>

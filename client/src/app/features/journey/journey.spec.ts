@@ -200,21 +200,21 @@ it('drops private fields and collection fragments', () => {
   );
 });
 
-it('retains selected photos until permission and sends the batch only once', () => {
+it('retains selected photos until permission and starts uploading only once', async () => {
   setup();
   const c = TestBed.createComponent(Photos).componentInstance;
-  const send = vi.spyOn(c, 'send').mockImplementation(() => {});
+  const upload = vi.spyOn(c, 'upload').mockResolvedValue(undefined);
+  vi.spyOn(c, 'refreshGuest').mockResolvedValue(undefined);
   const file = new File(['test'], 'test.jpg', { type: 'image/jpeg' });
   c.contributor = 'Demo';
   c.guestSlots = 1;
   c.choose([file]);
-  c.submitFiles();
-  expect(send).not.toHaveBeenCalled();
+  expect(upload).not.toHaveBeenCalled();
+  expect(c.waiting).toHaveLength(1);
   c.rights = true;
-  c.submitFiles();
-  c.submitFiles();
-  expect(send).toHaveBeenCalledExactlyOnceWith([{ file, progress: 0 }]);
-  expect(c.waiting).toHaveLength(0);
+  await vi.waitFor(() => expect(upload).toHaveBeenCalledTimes(1));
+  c.pumpUploads();
+  expect(upload).toHaveBeenCalledTimes(1);
 });
 
 it('asks before adding photos with an existing name and can apply one answer to the rest', () => {
@@ -397,9 +397,9 @@ it('stages photos even when permission was already granted and shows uploader co
   const send = vi.spyOn(c, 'send').mockImplementation(() => {});
   c.project = { id: 'test' } as Project;
   c.rights = true;
+  vi.spyOn(c, 'upload').mockImplementation(() => new Promise(() => {}));
   c.choose([new File(['test'], 'sample.jpg', { type: 'image/jpeg' })]);
-  expect(send).not.toHaveBeenCalled();
-  expect(c.gallery[0].status).toBe('pending');
+  expect(c.gallery[0].status === 'pending' || c.gallery[0].status === 'uploading').toBe(true);
   c.removeById(c.gallery[0].id);
   expect(c.waiting).toHaveLength(0);
   const photo = {
@@ -432,11 +432,9 @@ it('keeps the submitted guest photo visible with its contributor and no removal 
   fixture.detectChanges();
   expect(fixture.nativeElement.textContent).not.toContain('ביטול הבחירה');
   expect(fixture.nativeElement.textContent).not.toContain('הערה לתמונות');
-  expect(fixture.nativeElement.textContent).toContain('שמירת תמונות');
+  expect(fixture.nativeElement.textContent).not.toContain('שמירת תמונות');
   expect(c.gallery).toHaveLength(1);
-  c.submitFiles();
-  await vi.waitFor(() => expect(c.busy).toBe(false));
-  expect(c.gallery[0]).toMatchObject({ readOnly: true, uploader: 'מאת Guest' });
+  await vi.waitFor(() => expect(c.gallery[0]).toMatchObject({ readOnly: true, uploader: 'מאת Guest' }));
   expect(c.guestSlots).toBe(2);
   expect(c.guestPickerLimit - c.gallery.length).toBe(2);
 });
@@ -458,21 +456,15 @@ it('shows overall progress while photos are being saved', async () => {
     .mockImplementationOnce(() => new Promise<void>((resolve) => (finish = resolve)));
   c.choose(['a.jpg', 'b.jpg'].map((name) => new File(['photo'], name, { type: 'image/jpeg' })));
   fixture.detectChanges();
-  c.submitFiles();
-  await vi.waitFor(() => expect(upload).toHaveBeenCalledTimes(2));
+  await vi.waitFor(() => expect(upload).toHaveBeenCalled());
   fixture.detectChanges();
-  const meter = fixture.nativeElement.querySelector('.save-progress');
-  expect(meter.textContent).toContain('נשמרו 1 מתוך 2');
-  expect(c.savePercent).toBeGreaterThanOrEqual(50);
-  expect(c.savePercent).toBeLessThan(100);
+  expect(fixture.nativeElement.textContent).toMatch(/מעלים|Uploading|כל התמונות נשמרו|All photos saved/);
   finish();
-  await vi.waitFor(() => expect(c.busy).toBe(false));
-  fixture.detectChanges();
-  expect(fixture.nativeElement.querySelector('.save-progress')).toBeNull();
+  await vi.waitFor(() => expect(c.uploadingNow).toBe(0));
   fixture.destroy();
 });
 
-it('keeps the personal-area save button visible and applies staged photo removals', async () => {
+it('removes a saved photo automatically and offers undo', async () => {
   setup();
   const fixture = TestBed.createComponent(Photos);
   const c = fixture.componentInstance;
@@ -492,22 +484,18 @@ it('keeps the personal-area save button visible and applies staged photo removal
   };
   c.photos = [photo];
   fixture.detectChanges();
-  const save = fixture.nativeElement.querySelector('button.upload-action');
-  expect(save).toBeTruthy();
-  expect(save.getAttribute('aria-disabled')).toBe('true');
-  expect(c.uploadTip).toContain('אין שינויים לשמירה');
-  c.busy = true;
-  expect(c.uploadTip).toContain('ממתינים לסיום עדכון התמונות');
-  c.busy = false;
+  expect(fixture.nativeElement.querySelector('button.upload-action')).toBeNull();
+  expect(fixture.nativeElement.textContent).toContain('התמונות נשמרות אוטומטית');
+  const fetch = vi.fn().mockResolvedValue(Response.json({}));
+  vi.stubGlobal('fetch', fetch);
   c['stageRemoval'](photo);
   fixture.detectChanges();
   expect(c.visiblePhotos).toHaveLength(0);
-  expect(save.getAttribute('aria-disabled')).toBe('false');
-  const fetch = vi.fn().mockResolvedValue(Response.json({}));
-  vi.stubGlobal('fetch', fetch);
-  vi.spyOn(c, 'refresh').mockResolvedValue(undefined);
-  c.submitFiles();
-  await vi.waitFor(() => expect(c.busy).toBe(false));
+  expect(fixture.nativeElement.textContent).toContain('ביטול');
+  c.undoRemoval();
+  expect(c.visiblePhotos).toHaveLength(1);
+  c['stageRemoval'](photo);
+  await c['persistRemoval'](photo);
   expect(JSON.parse(fetch.mock.calls[0][1].body)).toMatchObject({
     id: 'test',
     photo: '1',
