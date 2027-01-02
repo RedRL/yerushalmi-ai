@@ -12,6 +12,8 @@ export interface UploadedFileReference {
   storageKey: string;
   url?: string;
   status: UploadStatus;
+  /** Actual upload ratio 0-100 when the browser reports it. */
+  progress?: number;
   /** Duration in seconds for video files (client-measured). */
   durationSeconds?: number;
   /** Local preview URL (object URL) - must be revoked with URL.revokeObjectURL on cleanup. */

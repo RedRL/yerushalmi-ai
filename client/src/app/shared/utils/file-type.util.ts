@@ -59,6 +59,7 @@ export function isAcceptedFileType(file: File, accept: string): boolean {
 
   const mime = (file.type || '').toLowerCase();
   const extension = fileExtension(file.name);
+  const imageAccept = accepted.some((token) => token.startsWith('image/') || ['.jpg', '.jpeg', '.png', '.webp', '.heic', '.heif'].includes(token));
 
   for (const token of accepted) {
     if (token.startsWith('.')) {
@@ -85,6 +86,11 @@ export function isAcceptedFileType(file: File, accept: string): boolean {
       return true;
     }
   }
+
+  // iPhone Photos can omit both MIME type and extension, especially for iCloud items.
+  if (imageAccept && !mime && !extension && file.size >= 0) return true;
+  if (imageAccept && (mime === 'application/octet-stream' || mime === 'image/*') && (!extension || ['.jpg', '.jpeg', '.png', '.webp', '.heic', '.heif'].includes(extension)))
+    return true;
 
   return false;
 }

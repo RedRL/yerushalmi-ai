@@ -18,6 +18,7 @@ import { l10n } from '../../../core/i18n/locale.types';
 import type { UploadedFileReference } from '../../models/upload.model';
 import { isAcceptedFileType } from '../../utils/file-type.util';
 import { cloneUploadFile } from '../../utils/upload-file-store.util';
+import { reportPhotoStage } from '../../utils/photo-diagnostics.util';
 import {
   resolveUploadedFileLightboxUrl,
   resolveUploadedFileTileUrl,
@@ -65,12 +66,19 @@ export class FileUploadComponent implements OnDestroy {
   readonly maxSizeMb = input(0);
   readonly files = input<UploadedFileReference[]>([]);
   readonly extraErrors = input<string[]>([]);
+  readonly selectBlocked = input(false);
   /** Lightbox host only — hide dropzone/gallery chrome. */
   readonly previewOnly = input(false);
 
   readonly filesSelected = output<File[]>();
+  readonly filesChosen = output<File[]>();
   readonly removeFile = output<string>();
+  readonly retryFile = output<string>();
   readonly selectionStarted = output<void>();
+  readonly pickerOpened = output<void>();
+  readonly pickerClosed = output<void>();
+  readonly selectionBlocked = output<void>();
+  readonly pickerHint = signal('');
 
   readonly promptNoun = computed(() => {
     return this.i18n.t('fileUpload.noun.image');
@@ -124,6 +132,7 @@ export class FileUploadComponent implements OnDestroy {
   private pinnedWindowY = 0;
 
   ngOnDestroy(): void {
+    clearTimeout(this.pickerWatch);
     this.abortFlight();
     this.finishClose(true);
   }
@@ -555,7 +564,53 @@ export class FileUploadComponent implements OnDestroy {
   }
 
   openFileDialog(): void {
-    if (!this.disabled() && !this.isImporting()) this.fileInput()?.nativeElement.click();
+    if (this.selectBlocked()) {
+      this.selectionBlocked.emit();
+      return;
+    }
+    if (!this.disabled() && !this.isImporting()) {
+      this.markPickerOpened();
+      this.fileInput()?.nativeElement.click();
+    }
+  }
+
+  onNativePickerClick(event: Event): void {
+    event.stopPropagation();
+    if (this.selectBlocked() || this.disabled() || this.readOnly()) {
+      event.preventDefault();
+      if (this.selectBlocked()) this.selectionBlocked.emit();
+      return;
+    }
+    this.markPickerOpened();
+  }
+
+  private pickerWatch?: ReturnType<typeof setTimeout>;
+  private pickerOpenedAt = 0;
+  private markPickerOpened(): void {
+    this.pickerOpenedAt = Date.now();
+    this.pickerHint.set('');
+    this.pickerOpened.emit();
+    reportPhotoStage('picker_opened');
+    clearTimeout(this.pickerWatch);
+    const check = () => {
+      if (document.hidden) {
+        this.pickerWatch = setTimeout(check, 400);
+        return;
+      }
+      this.pickerWatch = setTimeout(() => {
+        if (this.isImporting() || Date.now() - this.pickerOpenedAt < 600) return;
+        const input = this.fileInput()?.nativeElement;
+        if (input?.files?.length) return;
+        this.pickerClosed.emit();
+        this.pickerHint.set(
+          this.i18n.isEnglish()
+            ? 'If you selected a photo and nothing appeared, tap here and choose it again.'
+            : 'אם בחרתם תמונה והיא לא הופיעה, לחצו כאן ובחרו אותה שוב.',
+        );
+        reportPhotoStage('picker_returned_without_selection');
+      }, 900);
+    };
+    this.pickerWatch = setTimeout(check, 400);
   }
 
   onKeydown(event: KeyboardEvent): void {
@@ -590,6 +645,10 @@ export class FileUploadComponent implements OnDestroy {
     if (!this.isExternalFileDrag(event)) return;
 
     const files = event.dataTransfer?.files;
+    if (this.selectBlocked()) {
+      this.selectionBlocked.emit();
+      return;
+    }
     if (files?.length && !this.disabled() && !this.isImporting()) {
       void this.importFiles(Array.from(files));
     }
@@ -606,11 +665,19 @@ export class FileUploadComponent implements OnDestroy {
     const input = event.target as HTMLInputElement;
     const picked = input.files ? Array.from(input.files) : [];
     // Safari may deliver both input and change for the same selection.
-    if (!picked.length || this.isImporting()) return;
+    if (!picked.length) {
+      if (event.type === 'change') reportPhotoStage('selection_empty');
+      return;
+    }
+    if (this.isImporting()) return;
+    this.pickerHint.set('');
+    clearTimeout(this.pickerWatch);
+    reportPhotoStage('selection_received', { count: picked.length });
     try {
       await this.importFiles(picked);
     } finally {
       input.value = '';
+      this.pickerClosed.emit();
     }
   }
 
@@ -619,18 +686,32 @@ export class FileUploadComponent implements OnDestroy {
     this.beginSelection();
     try {
       const accepted = this.validateFiles(picked);
-      const ready: File[] = [];
-      for (const [index, file] of accepted.entries()) {
-        this.importProgress.set(`${index + 1}/${accepted.length}`);
-        try {
-          ready.push(await cloneUploadFile(file));
-        } catch {
-          this.addError(this.i18n.isEnglish()
-            ? `Could not read "${file.name}". Download it to your device and select it again.`
-            : `לא ניתן לקרוא את "${file.name}". הורידו את הקובץ למכשיר ובחרו אותו שוב.`);
-        }
-      }
-      if (ready.length) this.filesSelected.emit(ready);
+      if (accepted.length) this.filesChosen.emit(accepted);
+      let finished = 0;
+      await Promise.all(
+        accepted.map(async (file) => {
+          reportPhotoStage('read_started', { name: file.name, type: file.type });
+          try {
+            const cloned = await cloneUploadFile(file);
+            reportPhotoStage('read_succeeded', { name: cloned.name, type: cloned.type });
+            this.filesSelected.emit([cloned]);
+          } catch (error) {
+            reportPhotoStage('read_failed', {
+              name: file.name,
+              type: file.type,
+              category: String(error).includes('timed out') ? 'timeout' : 'unreadable',
+            });
+            this.addError(
+              this.i18n.isEnglish()
+                ? `Could not read "${file.name || 'photo'}". Download it to your device and select it again.`
+                : `לא ניתן לקרוא את "${file.name || 'תמונה'}". הורידו את הקובץ למכשיר ובחרו אותו שוב.`,
+            );
+          } finally {
+            finished++;
+            this.importProgress.set(`${finished}/${accepted.length}`);
+          }
+        }),
+      );
     } finally {
       this.importProgress.set('');
       this.isImporting.set(false);
@@ -669,7 +750,7 @@ export class FileUploadComponent implements OnDestroy {
         continue;
       }
 
-      if (file.size <= 0) {
+      if (file.size < 0) {
         this.addError(`לא ניתן לקרוא את הקובץ "${file.name}". נסו לבחור אותו שוב.`);
         continue;
       }
