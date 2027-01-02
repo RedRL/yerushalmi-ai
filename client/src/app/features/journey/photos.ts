@@ -76,7 +76,8 @@ export class Photos extends View {
   permissionHint = '';
   pickerActive = false;
   undoPhoto?: Photo;
-  private undoTimer?: ReturnType<typeof setTimeout>;
+  private undoTimers = new Map<string, ReturnType<typeof setTimeout>>();
+  private removalInFlight = new Set<string>();
   placeholders: UploadedFileReference[] = [];
   pendingRemovals: Photo[] = [];
   get visiblePhotos() {
@@ -344,7 +345,9 @@ export class Photos extends View {
     document.removeEventListener('visibilitychange', this.syncVisible);
     window.removeEventListener('focus', this.syncVisible);
     this.destroyed = true;
-    clearTimeout(this.undoTimer);
+    for (const timer of this.undoTimers.values()) clearTimeout(timer);
+    this.undoTimers.clear();
+    void this.commitRemovals();
     for (const item of this.queue) item.xhr?.abort();
     for (const tile of this.sent)
       if (tile.lightboxPreviewUrl) URL.revokeObjectURL(tile.lightboxPreviewUrl);
@@ -587,13 +590,22 @@ export class Photos extends View {
     this.pendingRemovals = [...this.pendingRemovals, photo];
     if (this.order.includes(photo.id)) this.pick(photo.id);
     this.undoPhoto = photo;
-    clearTimeout(this.undoTimer);
-    this.undoTimer = setTimeout(() => void this.persistRemoval(photo), 6000);
+    const previous = this.undoTimers.get(photo.id);
+    if (previous) clearTimeout(previous);
+    this.undoTimers.set(
+      photo.id,
+      setTimeout(() => void this.persistRemoval(photo), 6000),
+    );
     this.working.emit(true);
     this.cd.markForCheck();
   }
   private async persistRemoval(photo: Photo) {
+    if (this.removalInFlight.has(photo.id)) return;
     if (!this.pendingRemovals.some((item) => item.id === photo.id) || !this.project) return;
+    const timer = this.undoTimers.get(photo.id);
+    if (timer) clearTimeout(timer);
+    this.undoTimers.delete(photo.id);
+    this.removalInFlight.add(photo.id);
     try {
       await api('edit', {
         id: this.project.id,
@@ -613,6 +625,8 @@ export class Photos extends View {
       this.pendingRemovals = this.pendingRemovals.filter((item) => item.id !== photo.id);
       this.message = this.t('לא ניתן להסיר את התמונה. נסו שוב.', 'Could not remove the photo. Please retry.');
       if (e === 401) this.expired.emit();
+    } finally {
+      this.removalInFlight.delete(photo.id);
     }
     this.cd.markForCheck();
   }
@@ -748,9 +762,11 @@ export class Photos extends View {
   }
   undoRemoval() {
     if (!this.undoPhoto) return;
+    const timer = this.undoTimers.get(this.undoPhoto.id);
+    if (timer) clearTimeout(timer);
+    this.undoTimers.delete(this.undoPhoto.id);
     this.pendingRemovals = this.pendingRemovals.filter((photo) => photo.id !== this.undoPhoto?.id);
     this.undoPhoto = undefined;
-    clearTimeout(this.undoTimer);
     this.cd.markForCheck();
   }
   private readonly duplicateDialog = viewChild<ElementRef<HTMLDialogElement>>('duplicateDialog');
@@ -976,23 +992,7 @@ export class Photos extends View {
     this.cd.markForCheck();
   }
   private async commitRemovals() {
-    for (const ph of [...this.pendingRemovals]) {
-      await api('edit', {
-        id: this.project!.id,
-        photo: ph.id,
-        version: ph.version,
-        remove: true,
-        position: ph.position,
-        note: ph.note,
-        favorite: ph.favorite,
-      });
-      if (ph.url) URL.revokeObjectURL(ph.url);
-      this.pendingRemovals = this.pendingRemovals.filter((item) => item.id !== ph.id);
-      this.photos = this.photos.filter((item) => item.id !== ph.id);
-      if (this.saving) this.saving.removed++;
-      this.cd.markForCheck();
-    }
-    if (this.project) this.project.count = this.photos.length;
+    for (const ph of [...this.pendingRemovals]) await this.persistRemoval(ph);
   }
   upload(item: Upload, file: File) {
     return new Promise<void>((resolve, reject) => {

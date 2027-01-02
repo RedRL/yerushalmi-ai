@@ -572,6 +572,39 @@ it('removes a saved photo automatically and offers undo', async () => {
   fixture.destroy();
 });
 
+it('persists every photo removed during the undo window', async () => {
+  setup();
+  const fixture = TestBed.createComponent(Photos);
+  const c = fixture.componentInstance;
+  c.project = { id: 'test', status: 'inquiry', count: 2 } as Project;
+  c.rights = true;
+  c.valid = true;
+  vi.spyOn(c, 'refreshList').mockImplementation(() => {});
+  const photos = [1, 2].map((n) => ({
+    id: String(n),
+    shared: false,
+    contributor: '',
+    version: 0,
+    filename: `demo-${n}.jpg`,
+    note: '',
+    favorite: false,
+    position: n,
+  }));
+  c.photos = photos;
+  fixture.detectChanges();
+  const fetch = vi.fn().mockImplementation(() => Promise.resolve(Response.json({})));
+  vi.stubGlobal('fetch', fetch);
+  vi.useFakeTimers();
+  c['stageRemoval'](photos[0]);
+  c['stageRemoval'](photos[1]);
+  expect(c.visiblePhotos).toHaveLength(0);
+  await vi.advanceTimersByTimeAsync(6000);
+  expect(fetch.mock.calls.map((call) => JSON.parse(call[1].body).photo).sort()).toEqual(['1', '2']);
+  expect(c.pendingRemovals).toHaveLength(0);
+  vi.useRealTimers();
+  fixture.destroy();
+});
+
 it('asks before removing a sequenced photo and removes other photos immediately', () => {
   setup();
   const fixture = TestBed.createComponent(Photos);
