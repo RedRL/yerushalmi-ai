@@ -54,27 +54,30 @@ function runTransaction<T>(
 
 /** Copies a picker File into a durable File. iOS can invalidate the original after the input event. */
 export async function cloneUploadFile(file: File): Promise<File> {
-  const buffer = await file.arrayBuffer();
+  // Keep the input intact while reading. A stalled cloud-backed file must be abortable.
+  const buffer = await new Promise<ArrayBuffer>((resolve, reject) => {
+    const reader = new FileReader();
+    const timer = setTimeout(() => {
+      reader.abort();
+      reject(new Error('File read timed out'));
+    }, 30000);
+    reader.onloadend = () => {
+      clearTimeout(timer);
+      const result = reader.result;
+      if (result instanceof ArrayBuffer && result.byteLength === file.size) resolve(result);
+      else reject(reader.error ?? new Error('Incomplete file read'));
+    };
+    try {
+      reader.readAsArrayBuffer(file);
+    } catch (error) {
+      clearTimeout(timer);
+      reject(error);
+    }
+  });
   return new File([buffer], file.name, {
     type: file.type || 'application/octet-stream',
     lastModified: file.lastModified,
   });
-}
-
-/**
- * Clones every picker file before the file input is cleared.
- * iOS Safari can empty FileList entries once the change handler yields and the input resets.
- */
-export async function cloneUploadFiles(files: File[]): Promise<File[]> {
-  const cloned: File[] = [];
-  for (const file of files) {
-    try {
-      cloned.push(await cloneUploadFile(file));
-    } catch {
-      cloned.push(file);
-    }
-  }
-  return cloned;
 }
 
 /** Persists a selected file locally until the inquiry is submitted. */

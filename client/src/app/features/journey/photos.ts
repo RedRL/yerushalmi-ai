@@ -503,11 +503,12 @@ export class Photos extends View {
     this.local.delete(file);
   }
   private preparing: File[] = [];
+  private localSequence = 0;
   private prepareWorkers = 0;
   private prepare(files: File[]) {
     this.preparing.push(...files);
     const device = navigator as Navigator & { deviceMemory?: number };
-    const limit = (device.deviceMemory ?? 4) >= 8 ? 6 : 3;
+    const limit = navigator.maxTouchPoints > 0 ? 1 : (device.deviceMemory ?? 4) >= 8 ? 6 : 3;
     while (this.prepareWorkers < limit && this.prepareWorkers < this.preparing.length) {
       this.prepareWorkers++;
       void this.prepareNext().finally(() => this.prepareWorkers--);
@@ -625,7 +626,7 @@ export class Photos extends View {
     this.working.emit(true);
     for (const file of files)
       this.local.set(file, {
-        id: crypto.randomUUID(),
+        id: `local-${++this.localSequence}`,
         name: file.name,
         type: 'image',
         sizeBytes: file.size,
@@ -633,6 +634,7 @@ export class Photos extends View {
         status: 'pending',
         uploader: this.t('טרם נשמרה', 'Not saved'),
       });
+    this.cd.markForCheck();
     void this.prepare(files);
   }
   submitFiles() {

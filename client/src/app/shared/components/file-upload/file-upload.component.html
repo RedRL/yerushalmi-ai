@@ -21,6 +21,7 @@
         multiple
         class="visually-hidden"
         [attr.accept]="accept()"
+        (input)="onFileInputChange($event)"
         (change)="onFileInputChange($event)"
         tabindex="-1"
       />
@@ -32,7 +33,7 @@
         @if (isImporting()) {
           <span class="file-upload__importing">
             <span class="file-upload__tile-spinner" aria-hidden="true"></span>
-            <span>{{ i18n.t('fileUpload.importing') }}</span>
+            <span>{{ i18n.t('fileUpload.importing') }} <bdi>{{ importProgress() }}</bdi></span>
           </span>
         } @else {
           <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
