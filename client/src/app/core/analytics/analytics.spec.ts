@@ -659,6 +659,24 @@ describe('browser analytics transport', () => {
       document.head.appendChild = appendChild;
     }
   });
+
+  it('adds event-level debug_mode only while GA debug is enabled', () => {
+    const win = window as unknown as Record<string, unknown>;
+    const commands: unknown[][] = [];
+    win['gtag'] = (...args: unknown[]) => commands.push(args);
+    sessionStorage.setItem('yerushalmi.ga_debug', '1');
+    const transport = new BrowserAnalyticsTransport();
+    transport.updateConsent({ analytics: true, marketing: false });
+    transport.gaEvent('generate_lead', { quoted_price_ils: 180, product_id: 'song_only' });
+    expect(commands.at(-1)?.[2]).toMatchObject({
+      quoted_price_ils: 180,
+      product_id: 'song_only',
+      debug_mode: true,
+    });
+    sessionStorage.removeItem('yerushalmi.ga_debug');
+    transport.gaEvent('generate_lead', { quoted_price_ils: 180 });
+    expect(commands.at(-1)?.[2]).toEqual({ quoted_price_ils: 180 });
+  });
 });
 
 describe('tracking cookies', () => {

@@ -130,7 +130,13 @@ export class BrowserAnalyticsTransport implements AnalyticsTransport {
   gaEvent(name: string, params: Record<string, AnalyticsParamValue>, options?: { eventId?: string }): void {
     if (!this.gaConsented) return;
     const win = window as GtagWindow;
-    win.gtag?.('event', name, options?.eventId ? { ...params, event_id: options.eventId } : params);
+    const payload: Record<string, AnalyticsParamValue> = options?.eventId
+      ? { ...params, event_id: options.eventId }
+      : { ...params };
+    // Config-level debug_mode did not put site events into DebugView. Event-level
+    // debug_mode did, and it stays off the page_location query.
+    if (window.sessionStorage.getItem('yerushalmi.ga_debug') === '1') payload['debug_mode'] = true;
+    win.gtag?.('event', name, payload);
   }
 
   metaEvent(

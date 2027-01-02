@@ -184,7 +184,7 @@ The historical `Lead-first funnel` from 31 Dec 2026 was left intact. Direct link
 
 Session source/medium is available and differs from first-user medium. Last 28 days key events were attributed mainly to `(direct)/(none)` at session level, while first-user medium attributed them to `(none)`.
 
-DebugView: `?debug_mode=true` on the previous live site did not enable debug collection. The new client sets `debug_mode` when the landing URL has `debug_mode=true` or sessionStorage `yerushalmi.ga_debug=1`, without putting the query into `page_location`. `generate_lead` itself still has to be confirmed in DebugView after deploy. Standard Events reports can lag DebugView and the browser network panel.
+DebugView: `?debug_mode=true` on the previous live site did not enable debug collection. The client sets sessionStorage `yerushalmi.ga_debug=1` when the landing URL has `debug_mode=true`, without putting the query into `page_location`. Config-level `debug_mode` alone did not put site events into DebugView. After deploy, each GA4 event also sends event-level `debug_mode` while that session flag is set. Confirm `generate_lead` and `quoted_price_ils` in DebugView after that client is live. Standard Events reports can lag DebugView and the browser network panel.
 
 ### Meta account state on 2 Jan 2027
 
